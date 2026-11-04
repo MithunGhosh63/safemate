@@ -14,7 +14,9 @@ This repository has the web app (a mobile-first PWA), the API, and the device AP
 - Test alert: the first contacts get a notification clearly marked TEST, and it never spreads further.
 - No internet? SOS opens "SMS Rima" buttons that open the phone's SMS app with her location filled in, and the alert goes out by itself when the connection is back. The app opens offline too.
 - "Text them from your phone" during an alert, for people who haven't turned on notifications.
-- Safe trip: "I'm going home, 30 minutes". If she doesn't tap "I'm here" in time, she gets a reminder, and 5 minutes later the server alerts her people with her last location, even if her phone is off. "+15 min" and cancel; the alert PIN and duress PIN work here too.
+- Safety check on Home: what is missing for an alert to really reach someone (people who can't get alerts yet, location, notifications, PIN, install, a recent test), each with a button that fixes it.
+- Safe trip: "I'm going home, 30 minutes". If she doesn't tap "I'm here" in time, she gets a reminder, and 5 minutes later the server alerts her people with her last location, even if her phone is off. "+15 min" and cancel; the alert PIN and duress PIN work here too. Up to 3 people can follow the trip live through a link (told by notification or SMS), and hear "arrived safely".
+- Sound recording (opt-in): during an alert her phone records 30-second clips and uploads each at once; her people can listen while the alert is on, she keeps them in History (download). Encrypted, 30 minutes at most, deleted after 30 days, never during a duress alert.
 - Fake call: her phone rings like a real incoming call (now, or in 10 s / 30 s / 1 min) with the caller name she chooses, so she has a reason to walk away.
 - Helplines: 999, 109 (violence against women and children), 1098 and 16430, one tap to call, offline too.
 - Optional alert PIN, plus a secret duress PIN: if someone forces her to stop the alert, the duress PIN makes her phone look normal while everyone is warned and her location keeps going.
@@ -132,6 +134,7 @@ npm test                         # API tests (needs the safemate_test database)
 npm run typecheck
 # Browser test at Pixel 5 size, with the server running on :8080 and serving the built web app:
 BASE_URL=http://localhost:8080 npx tsx --env-file=.env tools/e2e/run.mts
+# Many runs in one day hit the dev SMS cap (300/day): start the server with SMS_DAILY_LIMIT=100000 for testing.
 ```
 
 ## The SafeMate Guard device

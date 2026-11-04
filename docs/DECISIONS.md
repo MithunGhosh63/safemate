@@ -70,3 +70,15 @@ A check-in timer on the phone fails exactly when it is needed: the phone is swit
 
 ### D23. Fake call and helplines stay on the phone
 A fake call is only useful if nobody can tell it is fake, so the screen is a plain, generic call screen (not SafeMate's look and not a copy of any phone brand), and the caller only "speaks" when the phone has a voice for her language; a wrong-language voice would give it away. Nothing is sent to the server: there is nothing to log and nothing to leak. The sound is made in the browser (no audio files), started from her tap because browsers block sound that a tap didn't start. The helpline numbers are part of the app, so they work with no internet; they need checking once a year.
+
+### D24. Safety check is worked out on the phone
+An alert is only as good as the people it reaches. Most of what can go wrong is on her phone (location or notifications blocked, not installed) or visible to her already (who opened their invite), so the check is computed in the app from data it has, plus two facts from the server: whether her own phone gets notifications and when she last tested. Every missing piece has a button that fixes it there and then, and the card shrinks to one line when all is set, so it never nags.
+
+### D25. Sound recording: short clips, opt-in, never in secret mode
+Clips of about 30 seconds are uploaded as soon as each ends, so a phone that is taken or smashed loses at most the last 30 seconds; a long recording uploaded at the end could be lost entirely. It is off by default and the microphone is asked for when she turns it on, so no permission prompt appears in an emergency. Clips are encrypted with their own key derived from APP_SECRET, tied to their alert and position, capped at 30 minutes per alert, and deleted with the location trail after 30 days. Her people hear them only while the alert is on, like her location. It never runs in a duress alert, because the microphone indicator on Android could show that the alert is still going.
+
+### D26. Trip follow is per trip, chosen by her
+Watching someone get home is different from tracking them. She picks the followers each time (at most 3), they see her only while that trip is on, and the link closes 6 hours after it ends. Followers are told by notification, or by SMS when the server can send one, with an "SMS the link" button for anyone else. After the duress PIN they are never told she arrived; the follow page shows the alert instead.
+
+### D27. The app server compresses its own files
+Production runs behind Caddy, which compresses, but demos and simple setups don't. The build writes brotli and gzip copies and the server sends them (`preCompressed`), so the app is small on the wire however it is run. The offline copy keeps only the Latin fonts; Bangla fonts are cached the first time they are used, which keeps a first visit on slow data light.
