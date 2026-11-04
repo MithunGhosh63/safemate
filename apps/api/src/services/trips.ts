@@ -1,10 +1,10 @@
-import type { LocationInput, Trip, TripInfo } from "@safemate/shared";
-import { TRIP_GRACE_SEC, TRIP_MAX_HOURS } from "@safemate/shared";
+import type { LocationInput, Trip, TripFollower, TripFollowStatus, TripFollowView, TripInfo } from "@safemate/shared";
+import { TRIP_GRACE_SEC, TRIP_MAX_HOURS, smsNameFor } from "@safemate/shared";
 import type { FastifyRequest } from "fastify";
 import type { Ctx } from "../ctx.ts";
 import { tx, type Queryable } from "../db/pool.ts";
 import { badRequest, conflict, notFound } from "../lib/http.ts";
-import { duressAlert, startAlert } from "./alerts.ts";
+import { duressAlert, startAlert, watchUrl } from "./alerts.ts";
 import { enqueueJob } from "./jobs.ts";
 import { checkAlertPin } from "./pin.ts";
 
@@ -35,8 +35,9 @@ interface TripRow {
 
 const iso = (t: string | Date) => new Date(t).toISOString();
 
-function toTrip(r: TripRow): Trip {
+function toTrip(r: TripRow, followers: TripFollower[] = []): Trip {
   return {
+    followers,
     id: r.id,
     note: r.note,
     startedAt: iso(r.started_at),
@@ -58,17 +59,140 @@ async function scheduleJobs(db: Queryable, t: TripRow): Promise<void> {
   await enqueueJob(db, "trip_overdue", payload, new Date(due.getTime() + t.grace_sec * 1000));
 }
 
-export async function getOpenTrip(db: Queryable, userId: string): Promise<Trip | null> {
-  const r = await db.query<TripRow>("SELECT * FROM trips WHERE user_id = $1 AND ended_at IS NULL", [userId]);
-  return r.rows[0] ? toTrip(r.rows[0]) : null;
+export async function getOpenTrip(ctx: Ctx, userId: string): Promise<Trip | null> {
+  const r = await ctx.db.query<TripRow>("SELECT * FROM trips WHERE user_id = $1 AND ended_at IS NULL", [userId]);
+  return r.rows[0] ? toTrip(r.rows[0], await followersOf(ctx, ctx.db, r.rows[0].id)) : null;
+}
+
+// ---------------------------------------------------------------------------
+// Followers: people she lets watch the trip live
+// ---------------------------------------------------------------------------
+
+/** A follow link stays open this long after the trip ends, to show "arrived safely". */
+const FOLLOW_GRACE_MS = 6 * 3600_000;
+
+interface FollowerRow {
+  id: string;
+  trip_id: string;
+  contact_id: string | null;
+  contact_name: string;
+  pushed_at: string | null;
+  sms_at: string | null;
+  opened_at: string | null;
+}
+
+export const followUrl = (ctx: Ctx, followerId: string) => `${ctx.config.publicUrl}/f/${ctx.keys.signLink("follow", followerId)}`;
+
+async function followersOf(ctx: Ctx, db: Queryable, tripId: string): Promise<TripFollower[]> {
+  const r = await db.query<FollowerRow>("SELECT * FROM trip_followers WHERE trip_id = $1 ORDER BY contact_name", [tripId]);
+  return r.rows.map((f) => ({
+    contactId: f.contact_id ?? f.id,
+    name: f.contact_name,
+    url: followUrl(ctx, f.id),
+    told: !!(f.pushed_at || f.sms_at),
+    openedAt: f.opened_at ? iso(f.opened_at) : null,
+  }));
+}
+
+const dhakaTime = (t: string | Date) =>
+  new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Dhaka" }).format(new Date(t));
+
+/**
+ * Tell followers: the trip started (notification, or an SMS when the server can send one),
+ * she arrived, or she ended it. The end messages go only by the channel that reached them.
+ */
+async function tellFollowers(ctx: Ctx, tripId: string, kind: "start" | "arrived" | "cancelled"): Promise<void> {
+  const t = (
+    await ctx.db.query<TripRow & { owner_name: string; sms_name: string | null }>(
+      "SELECT t.*, u.name AS owner_name, u.sms_name FROM trips t JOIN users u ON u.id = t.user_id WHERE t.id = $1",
+      [tripId],
+    )
+  ).rows[0];
+  if (!t) return;
+  const rows = (await ctx.db.query<FollowerRow>("SELECT * FROM trip_followers WHERE trip_id = $1", [tripId])).rows;
+  const who = t.owner_name;
+  const whoSms = smsNameFor(t.owner_name, t.sms_name) || t.owner_name;
+  for (const f of rows) {
+    if (!f.contact_id) continue;
+    const url = followUrl(ctx, f.id);
+    if (kind === "start" || f.pushed_at) {
+      const n = await ctx.push
+        .toContact(f.contact_id, {
+          title:
+            kind === "start" ? `🧭 ${who} is on her way` : kind === "arrived" ? `✅ ${who} arrived safely` : `${who} ended her trip`,
+          body:
+            kind === "start"
+              ? `${t.note ? `${t.note}. ` : ""}She should arrive by ${dhakaTime(t.due_at)}. Tap to follow her on the map. ${who} রওনা দিয়েছে।`
+              : kind === "arrived"
+                ? `She tapped "I'm here". ${who} নিরাপদে পৌঁছেছে।`
+                : "She ended her safe trip.",
+          url,
+          tag: `trip-${t.id}`,
+          requireInteraction: false,
+        })
+        .catch(() => 0);
+      if (n > 0 && kind === "start") await ctx.db.query("UPDATE trip_followers SET pushed_at = now() WHERE id = $1", [f.id]);
+      if (n > 0) continue;
+    }
+    if (!ctx.sms.enabled || (kind !== "start" && !f.sms_at)) continue;
+    const phone = (await ctx.db.query<{ phone_enc: Buffer }>("SELECT phone_enc FROM contacts WHERE id = $1", [f.contact_id])).rows[0];
+    if (!phone) continue;
+    const text =
+      kind === "start"
+        ? `SafeMate: ${whoSms} is on her way${t.note ? ` (${t.note})` : ""}, due by ${dhakaTime(t.due_at)}. Follow her: ${url}`
+        : kind === "arrived"
+          ? `SafeMate: ${whoSms} arrived safely.`
+          : `SafeMate: ${whoSms} ended her trip.`;
+    if ((await ctx.sms.send(ctx.keys.openPhone(phone.phone_enc), text, "trip")) && kind === "start") {
+      await ctx.db.query("UPDATE trip_followers SET sms_at = now() WHERE id = $1", [f.id]);
+    }
+  }
+}
+
+/** What a follower sees. Null when the link is wrong or has expired. */
+export async function getFollowView(ctx: Ctx, token: string): Promise<TripFollowView | null> {
+  const id = ctx.keys.verifyLink("follow", token);
+  if (!id) return null;
+  const r = await ctx.db.query<
+    FollowerRow & TripRow & { follower_id: string; owner_name: string; owner_phone_enc: Buffer; alert_contact_id: string | null }
+  >(
+    `SELECT f.id AS follower_id, f.contact_id, f.contact_name, t.*, u.name AS owner_name, u.phone_enc AS owner_phone_enc,
+       (SELECT ac.id FROM alert_contacts ac WHERE ac.alert_id = t.alert_id AND ac.contact_id = f.contact_id) AS alert_contact_id
+     FROM trip_followers f JOIN trips t ON t.id = f.trip_id JOIN users u ON u.id = t.user_id WHERE f.id = $1`,
+    [id],
+  );
+  const v = r.rows[0];
+  if (!v) return null;
+  if (v.ended_at && Date.now() - new Date(v.ended_at).getTime() > FOLLOW_GRACE_MS) return null;
+  await ctx.db.query("UPDATE trip_followers SET opened_at = COALESCE(opened_at, now()) WHERE id = $1", [v.follower_id]);
+  const status: TripFollowStatus = v.alert_id
+    ? "alerted"
+    : v.ended_at
+      ? (v.end_reason as "arrived" | "cancelled")
+      : Date.now() >= new Date(v.due_at).getTime()
+        ? "overdue"
+        : "on_the_way";
+  const open = !v.ended_at;
+  return {
+    ownerName: v.owner_name,
+    ownerPhone: ctx.keys.openPhone(v.owner_phone_enc),
+    contactName: v.contact_name,
+    note: open ? v.note : null,
+    startedAt: iso(v.started_at),
+    dueAt: iso(v.due_at),
+    status,
+    endedAt: v.ended_at ? iso(v.ended_at) : null,
+    lastLocation: open ? toTrip(v).lastLocation : null,
+    alertUrl: v.alert_id && v.alert_contact_id ? watchUrl(ctx, v.alert_contact_id) : null,
+  };
 }
 
 export async function startTrip(
   ctx: Ctx,
   userId: string,
-  input: { minutes: number; note?: string; location?: LocationInput },
+  input: { minutes: number; note?: string; location?: LocationInput; followers?: string[] },
 ): Promise<Trip> {
-  return tx(ctx.db, async (c) => {
+  const trip = await tx(ctx.db, async (c) => {
     await c.query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE", [userId]);
     const open = await c.query("SELECT 1 FROM trips WHERE user_id = $1 AND ended_at IS NULL", [userId]);
     if (open.rowCount) throw conflict("trip_active");
@@ -82,8 +206,19 @@ export async function startTrip(
       )
     ).rows[0]!;
     await scheduleJobs(c, t);
-    return toTrip(t);
+    if (input.followers?.length) {
+      const own = await c.query(
+        `INSERT INTO trip_followers(trip_id, contact_id, contact_name)
+         SELECT $1, id, name FROM contacts WHERE user_id = $2 AND id = ANY($3::uuid[]) RETURNING id`,
+        [t.id, userId, input.followers],
+      );
+      if (own.rowCount !== new Set(input.followers).size) throw badRequest("unknown_contact");
+    }
+    return t;
   });
+  if (input.followers?.length)
+    await tellFollowers(ctx, trip.id, "start").catch((err) => ctx.log(`trip followers: ${(err as Error).message}`));
+  return toTrip(trip, await followersOf(ctx, ctx.db, trip.id));
 }
 
 async function lockOwnTrip(c: Queryable, tripId: string, userId: string): Promise<TripRow> {
@@ -109,7 +244,7 @@ export async function extendTrip(ctx: Ctx, userId: string, tripId: string, minut
       throw badRequest("trip_too_long"); // rolls the update back
     }
     await scheduleJobs(c, t);
-    return toTrip(t);
+    return toTrip(t, await followersOf(ctx, c, t.id));
   });
 }
 
@@ -168,6 +303,9 @@ export async function endTrip(
       await c.query(END_SQL, [t.id, input.reason, null]);
     }
   });
+  // After the duress PIN her people get the warning instead; "arrived" would be a lie.
+  if (!silentAlertId)
+    await tellFollowers(ctx, tripId, input.reason).catch((err) => ctx.log(`trip followers: ${(err as Error).message}`));
   return { silentAlertId };
 }
 

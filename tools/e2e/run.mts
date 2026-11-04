@@ -285,11 +285,23 @@ step("safe trip: start");
 await page.getByRole("button", { name: /Safe trip/ }).click();
 await page.getByText("15 min", { exact: true }).click();
 await page.getByLabel("Where are you going? (optional)").fill("Home from campus");
+await page.getByRole("dialog").getByText("Rima Akter", { exact: true }).click();
 await shot(page, "21-trip-start");
 await page.getByRole("button", { name: "Start trip" }).click();
 await page.getByText("Safe trip: Home from campus").waitFor();
 await page.getByText(/1[45] min left/).waitFor();
 await shot(page, "22-trip-on");
+await page.getByText("Rima Akter can follow your trip").waitFor();
+
+step("trip follow: Rima sees the trip live");
+const followToken: string = await page.evaluate(
+  async () => (await (await fetch("/api/trips/active")).json()).trip.followers[0].url.split("/f/")[1],
+);
+await cpage.goto(`${BASE}/f/${followToken}`);
+await cpage.getByText("Farha is on her way").waitFor();
+await cpage.getByText("Home from campus").waitFor();
+await cpage.waitForTimeout(600);
+await shot(cpage, "22b-follow");
 
 step("safe trip: +15 min");
 await page.getByRole("button", { name: "+15 min" }).click();
@@ -314,6 +326,10 @@ step("safe trip: time is up");
 }
 await page.getByText("You didn't check in from your safe trip").waitFor({ timeout: 20_000 });
 await shot(page, "24-trip-alert");
+await cpage.goto(`${BASE}/f/${followToken}`);
+await cpage.getByText("Farha may need help").waitFor();
+await cpage.getByRole("link", { name: "Open her live alert" }).waitFor();
+await shot(cpage, "24b-follow-alerted");
 
 step("contact sees why");
 await cpage.goto(`${BASE}/a/${await watchToken("Rima Akter")}`);

@@ -10,6 +10,7 @@ import { Home } from "./pages/Home";
 // Everything except Home loads on demand, so the first screen opens fast on slow networks.
 const Watch = lazy(() => import("./pages/Watch").then((m) => ({ default: m.Watch })));
 const Invite = lazy(() => import("./pages/Invite").then((m) => ({ default: m.Invite })));
+const TripFollow = lazy(() => import("./pages/TripFollow").then((m) => ({ default: m.TripFollow })));
 const Welcome = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Welcome })));
 const Register = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Register })));
 const Login = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Login })));
@@ -97,6 +98,7 @@ const router = createBrowserRouter([
   // Trusted contacts: no account needed.
   { path: "/a/:token", element: L(<Watch />) },
   { path: "/c/:token", element: L(<Invite />) },
+  { path: "/f/:token", element: L(<TripFollow />) },
   {
     element: <GuestOnly />,
     children: [

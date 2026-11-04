@@ -7,7 +7,7 @@ import type { Keys } from "../lib/crypto.ts";
  * contacts who can't get notifications. Off in production until a gateway is configured.
  * (The SafeMate Guard sends its own SMS from its SIM; that path doesn't use this.)
  */
-export type SmsPurpose = "code" | "invite" | "alert";
+export type SmsPurpose = "code" | "invite" | "alert" | "trip";
 
 export interface SmsProvider {
   readonly name: string;

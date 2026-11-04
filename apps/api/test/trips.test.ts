@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { LogProvider } from "../src/services/sms.ts";
 import { Client, json, registerUser, runDueJobs, setup, type TestEnv } from "./helpers.ts";
 
 let env: TestEnv;
@@ -25,7 +26,10 @@ async function owner(phone: string, name: string) {
     ids.push(json(await c.post("/api/contacts", { name: n, phone: `01713${phone.slice(-4)}${i}0` })).contact.id);
   }
   const invite: string = json(await c.get(`/api/contacts/${ids[0]}/invite`)).url;
-  await new Client(env.app).post(`/api/invite/${invite.split("/c/")[1]}/push`, { endpoint: `https://push.example.com/c${phone}`, keys: PUSH_KEYS });
+  await new Client(env.app).post(`/api/invite/${invite.split("/c/")[1]}/push`, {
+    endpoint: `https://push.example.com/c${phone}`,
+    keys: PUSH_KEYS,
+  });
   await c.post("/api/me/push", { endpoint: `https://push.example.com/u${phone}`, keys: PUSH_KEYS });
   const userId: string = json(await c.get("/api/me")).me.id;
   return { c, ids, userId };
@@ -197,5 +201,89 @@ describe("safe trip", () => {
     const t = (await env.ctx.db.query("SELECT end_reason, alert_id FROM trips WHERE id = $1", [trip.id])).rows[0];
     expect(t).toEqual({ end_reason: "alerted", alert_id: sos.id });
     await c.post(`/api/alerts/${sos.id}/resolve`, { reason: "safe" });
+  });
+});
+
+describe("following a trip", () => {
+  const followToken = (url: string) => url.split("/f/")[1]!;
+  const follow = (url: string) => new Client(env.app).get(`/api/follow/${followToken(url)}`);
+
+  it("tells the people she picks, by notification or SMS, and shows them her trip live", async () => {
+    const { c, ids } = await owner("01711400101", "Moumita");
+    const log = env.ctx.sms.provider as LogProvider;
+    log.sent.length = 0;
+    env.ctx.push.sent.length = 0;
+    const trip = json(
+      await c.post("/api/trips", { minutes: 30, note: "CNG to Uttara", location: DHAKA, followers: [ids[0], ids[1]] }),
+    ).trip;
+    expect(trip.followers.map((f: { name: string; told: boolean }) => [f.name, f.told])).toEqual([
+      ["Hasan", true],
+      ["Rima", true],
+    ]);
+    // Rima has notifications: a push. Hasan doesn't: an SMS with his link.
+    expect(env.ctx.push.sent.find((p) => p.target === `contact:${ids[0]}`)?.msg.title).toBe("🧭 Moumita is on her way");
+    const sms = log.sent.find((s) => s.text.includes("is on her way"));
+    expect(sms?.text).toMatch(
+      /^SafeMate: Moumita is on her way \(CNG to Uttara\), due by .+ Follow her: https:\/\/safemate\.test\/f\//,
+    );
+
+    const rima = trip.followers.find((f: { name: string }) => f.name === "Rima");
+    let v = json(await follow(rima.url)).view;
+    expect(v).toMatchObject({
+      ownerName: "Moumita",
+      contactName: "Rima",
+      note: "CNG to Uttara",
+      status: "on_the_way",
+      alertUrl: null,
+    });
+    expect(v.lastLocation.lat).toBeCloseTo(DHAKA.lat);
+    expect(
+      json(await c.get("/api/trips/active")).trip.followers.find((f: { name: string }) => f.name === "Rima").openedAt,
+    ).not.toBeNull();
+
+    env.ctx.push.sent.length = 0;
+    await c.post(`/api/trips/${trip.id}/end`, { reason: "arrived" });
+    expect(env.ctx.push.sent.find((p) => p.target === `contact:${ids[0]}`)?.msg.title).toBe("✅ Moumita arrived safely");
+    expect(log.sent.some((s) => s.text === "SafeMate: Moumita arrived safely.")).toBe(true);
+    v = json(await follow(rima.url)).view;
+    expect(v).toMatchObject({ status: "arrived", lastLocation: null, note: null });
+
+    // the link closes a few hours after the trip
+    await env.ctx.db.query("UPDATE trips SET ended_at = now() - interval '7 hours' WHERE id = $1", [trip.id]);
+    expect((await follow(rima.url)).statusCode).toBe(404);
+    expect((await new Client(env.app).get("/api/follow/not-a-token")).statusCode).toBe(404);
+  });
+
+  it("only her own people can follow, and nothing starts if one is not", async () => {
+    const a = await owner("01711400102", "Shapla");
+    const b = await owner("01711400103", "Keya");
+    const res = await a.c.post("/api/trips", { minutes: 30, followers: [b.ids[0]] });
+    expect(res.statusCode).toBe(400);
+    expect(json(res).error).toBe("unknown_contact");
+    expect(json(await a.c.get("/api/trips/active")).trip).toBeNull();
+  });
+
+  it("when she doesn't check in, followers see the alert and get its live page", async () => {
+    const { c, ids } = await owner("01711400104", "Tisha");
+    const trip = json(await c.post("/api/trips", { minutes: 15, followers: [ids[0]] })).trip;
+    await runDueJobs(env);
+    const v = json(await follow(trip.followers[0].url)).view;
+    expect(v.status).toBe("alerted");
+    expect(v.alertUrl).toMatch(/^https:\/\/safemate\.test\/a\//);
+    const a = json(await c.get("/api/alerts/active")).alert;
+    await c.post(`/api/alerts/${a.id}/resolve`, { reason: "safe" });
+  });
+
+  it("after the duress PIN, followers are not told she arrived", async () => {
+    const { c, ids } = await owner("01711400105", "Nipa");
+    await c.put("/api/me/pin", { password: "correct horse 1", safePin: "2468", duressPin: "1357" });
+    const trip = json(await c.post("/api/trips", { minutes: 30, followers: [ids[0]] })).trip;
+    env.ctx.push.sent.length = 0;
+    await c.post(`/api/trips/${trip.id}/end`, { reason: "arrived", pin: "1357" });
+    const titles = env.ctx.push.sent.filter((p) => p.target === `contact:${ids[0]}`).map((p) => p.msg.title);
+    expect(titles.some((t) => t.includes("arrived"))).toBe(false);
+    expect(titles.some((t) => t.includes("may be forced"))).toBe(true);
+    expect(json(await follow(trip.followers[0].url)).view.status).toBe("alerted");
+    await c.post("/api/alerts/silent/end", { pin: "2468" });
   });
 });

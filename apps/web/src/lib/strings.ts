@@ -130,6 +130,10 @@ export const en = {
     explain:
       "Tap “I'm here” by {time}. If you don't, you get a reminder, and 5 minutes later your people are alerted with your last location, even if your phone is off.",
     needPeople: "Add the people you trust first, so someone can be alerted.",
+    followLabel: "Who can follow your trip? (optional)",
+    followHint: "They get a link with your live location until you arrive. Up to 3 people.",
+    following: "{names} can follow your trip",
+    smsLink: "SMS {name} the link",
     start: "Start trip",
     on: "Safe trip on",
     onWithNote: "Safe trip: {note}",
@@ -183,6 +187,22 @@ export const en = {
     testOk: "Tested in the last 30 days",
     testWhy: "Check that everything works, once a month.",
     sendTest: "Test",
+  },
+
+  follow: {
+    badge: "Safe trip",
+    onTheWay: "{name} is on her way",
+    overdue: "{name} hasn't checked in yet",
+    arrived: "{name} arrived safely",
+    cancelled: "{name} ended her trip",
+    alerted: "{name} may need help",
+    due: "She should arrive by {time}",
+    overdueBody: "She should have arrived by {time} and hasn't tapped “I'm here”. Try calling her. If she doesn't check in, her people are alerted in a few minutes.",
+    alertedBody: "{name} didn't check in, so her people were alerted. Call her, or go to her last location.",
+    openAlert: "Open her live alert",
+    endedBody: "Her location is no longer shared.",
+    whenOpen: "Her location updates while SafeMate is open on her phone.",
+    noLocation: "No location yet. It appears when her phone sends it.",
   },
 
   fakeCall: {
@@ -584,6 +604,10 @@ export const bn: Strings = {
     explain:
       "{time}-এর মধ্যে “পৌঁছেছি” চাপুন। না চাপলে আপনাকে মনে করিয়ে দেওয়া হবে, আর ৫ মিনিট পর আপনার শেষ লোকেশনসহ প্রিয়জনদের জানানো হবে, ফোন বন্ধ থাকলেও।",
     needPeople: "আগে বিশ্বস্ত মানুষদের যোগ করুন, যাতে কাউকে জানানো যায়।",
+    followLabel: "কে আপনার যাত্রা অনুসরণ করবে? (ঐচ্ছিক)",
+    followHint: "পৌঁছানো পর্যন্ত তারা আপনার লাইভ লোকেশনসহ একটি লিংক পাবে। সর্বোচ্চ ৩ জন।",
+    following: "{names} আপনার যাত্রা অনুসরণ করতে পারে",
+    smsLink: "{name}-কে লিংক SMS করুন",
     start: "যাত্রা শুরু করুন",
     on: "নিরাপদ যাত্রা চালু",
     onWithNote: "নিরাপদ যাত্রা: {note}",
@@ -637,6 +661,22 @@ export const bn: Strings = {
     testOk: "গত ৩০ দিনে পরীক্ষা করা হয়েছে",
     testWhy: "মাসে একবার দেখে নিন সব ঠিকমতো কাজ করছে।",
     sendTest: "পরীক্ষা",
+  },
+
+  follow: {
+    badge: "নিরাপদ যাত্রা",
+    onTheWay: "{name} রওনা দিয়েছে",
+    overdue: "{name} এখনো পৌঁছানোর খবর দেয়নি",
+    arrived: "{name} নিরাপদে পৌঁছেছে",
+    cancelled: "{name} যাত্রা শেষ করেছে",
+    alerted: "{name}-এর সাহায্য লাগতে পারে",
+    due: "{time}-এর মধ্যে পৌঁছানোর কথা",
+    overdueBody: "{time}-এর মধ্যে পৌঁছানোর কথা ছিল, কিন্তু সে “পৌঁছেছি” চাপেনি। তাকে ফোন করুন। কিছুক্ষণের মধ্যে না জানালে তার প্রিয়জনদের জানানো হবে।",
+    alertedBody: "{name} সময়মতো জানায়নি, তাই তার প্রিয়জনদের জানানো হয়েছে। তাকে ফোন করুন, বা তার শেষ লোকেশনে যান।",
+    openAlert: "তার লাইভ অ্যালার্ট খুলুন",
+    endedBody: "তার লোকেশন আর শেয়ার হচ্ছে না।",
+    whenOpen: "তার ফোনে SafeMate খোলা থাকলে লোকেশন আপডেট হয়।",
+    noLocation: "এখনো লোকেশন আসেনি। তার ফোন পাঠালে দেখা যাবে।",
   },
 
   fakeCall: {

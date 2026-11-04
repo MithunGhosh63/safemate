@@ -1,15 +1,23 @@
 import { TripEndInput, TripExtendInput, TripLocationInput, TripStartInput } from "@safemate/shared";
 import type { FastifyInstance } from "fastify";
 import type { Ctx } from "../ctx.ts";
-import { parse } from "../lib/http.ts";
+import { noStore, notFound, parse } from "../lib/http.ts";
 import { requireUser } from "../services/auth.ts";
-import { addTripLocation, endTrip, extendTrip, getOpenTrip, startTrip } from "../services/trips.ts";
+import { addTripLocation, endTrip, extendTrip, getFollowView, getOpenTrip, startTrip } from "../services/trips.ts";
 
 /** Safe trip: a check-in timer that alerts her people if she does not arrive. */
 export async function tripRoutes(app: FastifyInstance, ctx: Ctx) {
   app.get("/trips/active", async (req) => {
     const user = requireUser(req);
-    return { trip: await getOpenTrip(ctx.db, user.id) };
+    return { trip: await getOpenTrip(ctx, user.id) };
+  });
+
+  /** A follower's page (no account): her trip, live while it is on. */
+  app.get<{ Params: { token: string } }>("/follow/:token", async (req, reply) => {
+    noStore(reply);
+    const view = await getFollowView(ctx, req.params.token);
+    if (!view) throw notFound("link_invalid_or_expired");
+    return { view };
   });
 
   app.post("/trips", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req, reply) => {

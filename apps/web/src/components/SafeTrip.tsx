@@ -5,11 +5,12 @@ import { useEffect, useState } from "react";
 import { get, post } from "../lib/api";
 import { getQuickLocation, toInput } from "../lib/geo";
 import { useNow } from "../lib/hooks";
-import { useI18n } from "../lib/i18n";
+import { useI18n, useNameList } from "../lib/i18n";
 import { isUnreachable } from "../lib/offline";
 import { pushSupport, subscribeToPush } from "../lib/push";
-import { keys, useActiveTrip, useMe } from "../lib/queries";
+import { keys, useActiveTrip, useContacts, useMe } from "../lib/queries";
 import { setSilentAlert } from "../lib/silent";
+import { smsHref } from "../lib/sms";
 import { TripIcon } from "./Icons";
 import { Button, Field, Notice, Sheet } from "./ui";
 
@@ -45,18 +46,21 @@ function StartTrip({ canStart }: { canStart: boolean }) {
   const [open, setOpen] = useState(false);
   const [minutes, setMinutes] = useState(30);
   const [note, setNote] = useState("");
+  const [followers, setFollowers] = useState<string[]>([]);
+  const contacts = useContacts().data ?? [];
   const now = useNow(30_000);
 
   const start = useMutation({
     mutationFn: async () => {
       void ensureReminders();
       const { location } = await getQuickLocation(3000);
-      return (await post<{ trip: Trip }>("/trips", { minutes, note: note.trim() || undefined, location })).trip;
+      return (await post<{ trip: Trip }>("/trips", { minutes, note: note.trim() || undefined, location, followers })).trip;
     },
     onSuccess: (t) => {
       qc.setQueryData(keys.trip, t);
       setOpen(false);
       setNote("");
+      setFollowers([]);
     },
   });
 
@@ -99,8 +103,19 @@ function StartTrip({ canStart }: { canStart: boolean }) {
                     minutes === m ? "border-ink bg-ink text-white" : "border-line bg-card text-ink"
                   }`}
                 >
-                  <input type="radio" name="minutes" value={m} checked={minutes === m} onChange={() => setMinutes(m)} className="sr-only" />
-                  {m < 60 ? f(s.trip.min, { n: m }) : m % 60 ? f(s.trip.hoursMin, { h: Math.floor(m / 60), m: m % 60 }) : f(s.trip.hours, { h: m / 60 })}
+                  <input
+                    type="radio"
+                    name="minutes"
+                    value={m}
+                    checked={minutes === m}
+                    onChange={() => setMinutes(m)}
+                    className="sr-only"
+                  />
+                  {m < 60
+                    ? f(s.trip.min, { n: m })
+                    : m % 60
+                      ? f(s.trip.hoursMin, { h: Math.floor(m / 60), m: m % 60 })
+                      : f(s.trip.hours, { h: m / 60 })}
                 </label>
               ))}
             </div>
@@ -112,6 +127,35 @@ function StartTrip({ canStart }: { canStart: boolean }) {
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
+          {contacts.length ? (
+            <fieldset>
+              <legend className="mb-1 text-[15px] font-medium text-ink-2">{s.trip.followLabel}</legend>
+              <p className="mb-2 text-[13.5px] text-muted">{s.trip.followHint}</p>
+              <div className="flex flex-wrap gap-2">
+                {contacts.map((c) => {
+                  const on = followers.includes(c.id);
+                  const full = !on && followers.length >= 3;
+                  return (
+                    <label
+                      key={c.id}
+                      className={`flex h-10 cursor-pointer items-center rounded-full border px-4 text-[15px] font-medium has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-turmeric-bright ${
+                        on ? "border-ink bg-ink text-white" : full ? "border-line bg-card text-muted" : "border-line bg-card text-ink"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="sr-only"
+                        checked={on}
+                        disabled={full}
+                        onChange={() => setFollowers(on ? followers.filter((x) => x !== c.id) : [...followers, c.id])}
+                      />
+                      {c.name}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ) : null}
           <p className="text-[15px] text-ink-2">{f(s.trip.explain, { time: time(now + minutes * 60_000) })}</p>
           {!canStart ? <Notice tone="warn">{s.trip.needPeople}</Notice> : null}
           {start.error ? <Notice tone="error">{errorText(start.error)}</Notice> : null}
@@ -125,7 +169,7 @@ function StartTrip({ canStart }: { canStart: boolean }) {
 }
 
 /** While the trip screen is open, her phone tells the server where she is (at most once a minute). */
-function useTripLocation(tripId: string) {
+function useTripLocation(tripId: string, everyMs: number) {
   const qc = useQueryClient();
   useEffect(() => {
     if (!("geolocation" in navigator)) return;
@@ -133,7 +177,7 @@ function useTripLocation(tripId: string) {
     let stopped = false;
     const id = navigator.geolocation.watchPosition(
       (p) => {
-        if (stopped || Date.now() - last < 60_000) return;
+        if (stopped || Date.now() - last < everyMs) return;
         last = Date.now();
         post(`/trips/${tripId}/location`, { location: toInput(p) }).catch((err: { status?: number }) => {
           if (err.status === 404 || err.status === 409) {
@@ -150,7 +194,7 @@ function useTripLocation(tripId: string) {
       stopped = true;
       navigator.geolocation.clearWatch(id);
     };
-  }, [tripId, qc]);
+  }, [tripId, qc, everyMs]);
 }
 
 function TripCard({ trip }: { trip: Trip }) {
@@ -164,7 +208,10 @@ function TripCard({ trip }: { trip: Trip }) {
   const now = useNow(fast ? 1000 : 15_000);
   const overdue = now >= due;
   useEffect(() => setFast(Date.now() >= due - 60_000), [now, due]);
-  useTripLocation(trip.id);
+  // Followers watch the map: send the location more often while someone is following.
+  useTripLocation(trip.id, trip.followers.length ? 30_000 : 60_000);
+  const contacts = useContacts().data ?? [];
+  const names = useNameList();
 
   // The alert has started on the server: show it as soon as possible.
   useEffect(() => {
@@ -213,54 +260,83 @@ function TripCard({ trip }: { trip: Trip }) {
 
   return (
     <>
-    <section
-      aria-live="polite"
-      className={`rounded-[22px] px-5 py-5 ${overdue ? "border-2 border-thread bg-thread-wash" : "hero-ink text-white shadow-[var(--shadow-float)]"}`}
-    >
-      <p className={`flex items-center gap-2 text-[15px] ${overdue ? "text-thread-deep" : "opacity-90"}`}>
-        <TripIcon size={18} />
-        {trip.note ? f(s.trip.onWithNote, { note: trip.note }) : s.trip.on}
-      </p>
-      {overdue ? (
-        <>
-          <p className="mt-1 text-[24px] font-bold leading-tight text-thread-deep">{s.trip.timeUp}</p>
-          <p className="mt-1 text-[16px] text-ink">
-            {graceLeft > 0 ? f(s.trip.alertIn, { time: mmss }) : s.trip.alerting}
-          </p>
-        </>
-      ) : (
-        <>
-          <p className="mt-1 text-[28px] font-bold leading-tight">
-            {left >= 60 ? f(s.trip.leftHours, { h: Math.floor(left / 60), m: left % 60 }) : f(s.trip.left, { n: left })}
-          </p>
-          <p className="text-[15px] opacity-90">{f(s.trip.checkInBy, { time })}</p>
-        </>
-      )}
+      <section
+        aria-live="polite"
+        className={`rounded-[22px] px-5 py-5 ${overdue ? "border-2 border-thread bg-thread-wash" : "hero-ink text-white shadow-[var(--shadow-float)]"}`}
+      >
+        <p className={`flex items-center gap-2 text-[15px] ${overdue ? "text-thread-deep" : "opacity-90"}`}>
+          <TripIcon size={18} />
+          {trip.note ? f(s.trip.onWithNote, { note: trip.note }) : s.trip.on}
+        </p>
+        {overdue ? (
+          <>
+            <p className="mt-1 text-[24px] font-bold leading-tight text-thread-deep">{s.trip.timeUp}</p>
+            <p className="mt-1 text-[16px] text-ink">{graceLeft > 0 ? f(s.trip.alertIn, { time: mmss }) : s.trip.alerting}</p>
+          </>
+        ) : (
+          <>
+            <p className="mt-1 text-[28px] font-bold leading-tight">
+              {left >= 60 ? f(s.trip.leftHours, { h: Math.floor(left / 60), m: left % 60 }) : f(s.trip.left, { n: left })}
+            </p>
+            <p className="text-[15px] opacity-90">{f(s.trip.checkInBy, { time })}</p>
+          </>
+        )}
 
-      <div className="mt-4 flex flex-col gap-2">
-        <Button tone="leaf" size="lg" block busy={end.isPending && end.variables?.reason === "arrived"} onClick={() => finish("arrived")}>
-          {s.trip.arrived}
-        </Button>
-        <div className="grid grid-cols-2 gap-2">
-          <Button tone="outline" busy={extend.isPending} onClick={() => extend.mutate()}>
-            {s.trip.more}
-          </Button>
+        {trip.followers.length ? (
+          <div className={`mt-3 text-[14.5px] ${overdue ? "text-ink-2" : "text-white/85"}`}>
+            <p>{f(s.trip.following, { names: names(trip.followers.map((x) => x.name)) })}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {trip.followers
+                .filter((x) => !x.told && !x.openedAt)
+                .map((x) => {
+                  const phone = contacts.find((c) => c.id === x.contactId)?.phone;
+                  return phone ? (
+                    <a
+                      key={x.contactId}
+                      href={smsHref(
+                        [phone],
+                        `I'm on my way${trip.note ? ` (${trip.note})` : ""}. Follow my trip on SafeMate: ${x.url}`,
+                      )}
+                      className={`rounded-full px-3 py-1 text-[14px] font-semibold ${overdue ? "bg-ink text-white" : "bg-white text-ink"}`}
+                    >
+                      {f(s.trip.smsLink, { name: x.name })}
+                    </a>
+                  ) : null;
+                })}
+            </div>
+          </div>
+        ) : null}
+
+        <div className="mt-4 flex flex-col gap-2">
           <Button
-            tone="outline"
-            className={overdue ? "" : "border-white/30 bg-transparent text-white hover:border-white/60"}
-            onClick={() => finish("cancelled")}
+            tone="leaf"
+            size="lg"
+            block
+            busy={end.isPending && end.variables?.reason === "arrived"}
+            onClick={() => finish("arrived")}
           >
-            {s.trip.cancel}
+            {s.trip.arrived}
           </Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button tone="outline" busy={extend.isPending} onClick={() => extend.mutate()}>
+              {s.trip.more}
+            </Button>
+            <Button
+              tone="outline"
+              className={overdue ? "" : "border-white/30 bg-transparent text-white hover:border-white/60"}
+              onClick={() => finish("cancelled")}
+            >
+              {s.trip.cancel}
+            </Button>
+          </div>
         </div>
-      </div>
 
-      {error && !ending ? (
-        <div className="mt-3">
-          <Notice tone="error">{isUnreachable(error) ? f(s.trip.offline, { time }) : i.errorText(error)}</Notice>
-        </div>
-      ) : null}
-    </section>
+        {error && !ending ? (
+          <div className="mt-3">
+            <Notice tone="error">{isUnreachable(error) ? f(s.trip.offline, { time }) : i.errorText(error)}</Notice>
+          </div>
+        ) : null}
+      </section>
 
       <Sheet open={ending !== null} onClose={() => setEnding(null)} title={s.active.pinTitle}>
         <form

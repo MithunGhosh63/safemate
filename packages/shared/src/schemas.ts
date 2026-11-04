@@ -142,6 +142,8 @@ export const TripStartInput = z.object({
   minutes: z.number().int().min(TRIP_MINUTES_MIN).max(TRIP_MINUTES_MAX),
   note: z.string().trim().max(TRIP_NOTE_MAX).optional(),
   location: LocationInput.optional(),
+  /** contacts who may follow the trip live (her own contact ids) */
+  followers: z.array(z.uuid()).max(3).optional(),
 });
 
 export const TripExtendInput = z.object({

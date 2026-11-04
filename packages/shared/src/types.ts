@@ -161,6 +161,36 @@ export interface Trip extends TripInfo {
   graceSec: number;
   extendCount: number;
   lastLocation: LocationPoint | null;
+  /** people she lets follow the trip live */
+  followers: TripFollower[];
+}
+
+export interface TripFollower {
+  contactId: string;
+  name: string;
+  /** their follow link (only she sees it, to send it herself) */
+  url: string;
+  /** told by notification or SMS already */
+  told: boolean;
+  openedAt: string | null;
+}
+
+export type TripFollowStatus = "on_the_way" | "overdue" | "arrived" | "cancelled" | "alerted";
+
+/** What a follower sees. */
+export interface TripFollowView {
+  ownerName: string;
+  ownerPhone: string;
+  contactName: string;
+  note: string | null;
+  startedAt: string;
+  dueAt: string;
+  status: TripFollowStatus;
+  endedAt: string | null;
+  /** only while the trip is on */
+  lastLocation: LocationPoint | null;
+  /** when the trip became an alert: this follower's live alert page, if they are on it */
+  alertUrl: string | null;
 }
 
 /** Settings the web app needs before login (map tiles, push key). */

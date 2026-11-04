@@ -18,7 +18,7 @@ import { useInstallPrompt } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
 import { isUnreachable, type PendingSos } from "../lib/offline";
 import { usePendingSos } from "../lib/pendingSos";
-import { keys, useActiveAlert, useContacts, useDevices, useMe } from "../lib/queries";
+import { keys, useActiveAlert, useActiveTrip, useContacts, useDevices, useMe } from "../lib/queries";
 
 export function Home() {
   const active = useActiveAlert();
@@ -47,6 +47,7 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
   const install = useInstallPrompt();
   const [geo, setGeo] = useState<GeoState>("idle");
   const [sheet, setSheet] = useState<"fake" | "help" | null>(null);
+  const tripOn = !!useActiveTrip().data;
 
   const start = useMutation({
     mutationFn: async (source: "app_button" | "app_test") => {
@@ -142,11 +143,22 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
 
       <div className="relative -mt-7 rounded-t-[28px] bg-paper px-5 pt-6">
         <div className="mx-auto w-full max-w-[34rem]">
-          <SafetyCheck onTest={() => start.mutate("app_test")} testing={start.isPending} />
-
-          <div className="mt-3">
-            <SafeTrip canStart={people.length > 0} />
-          </div>
+          {/* A trip that is on is the most urgent thing here: it goes first. */}
+          {tripOn ? (
+            <>
+              <SafeTrip canStart={people.length > 0} />
+              <div className="mt-3">
+                <SafetyCheck onTest={() => start.mutate("app_test")} testing={start.isPending} />
+              </div>
+            </>
+          ) : (
+            <>
+              <SafetyCheck onTest={() => start.mutate("app_test")} testing={start.isPending} />
+              <div className="mt-3">
+                <SafeTrip canStart={people.length > 0} />
+              </div>
+            </>
+          )}
 
           <div className="mt-3 grid grid-cols-2 gap-3">
             <button

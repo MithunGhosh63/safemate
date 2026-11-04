@@ -31,7 +31,7 @@ function precacheList(): Plugin {
         .filter((f) => f.startsWith("assets/"))
         .filter((f) => {
           const name = f.slice("assets/".length);
-          if (/\.(js|css)$/.test(name)) return !/^(MapViewImpl|Watch|Invite)-/.test(name);
+          if (/\.(js|css)$/.test(name)) return !/^(MapViewImpl|Watch|Invite|TripFollow)-/.test(name);
           return /\.woff2$/.test(name) && /-(bengali|latin)-\d00-normal/.test(name);
         })
         .map((f) => `/${f}`)
