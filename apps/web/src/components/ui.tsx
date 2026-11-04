@@ -167,7 +167,14 @@ export function LanguageSwitch() {
           aria-pressed={lang === l}
           className={`rounded-full px-3 py-1 font-medium ${lang === l ? "bg-ink text-white" : "text-muted"}`}
         >
-          {l === "bn" ? "বাংলা" : "English"}
+          {l === "bn" ? (
+            // The phone's own Bangla font: this one word must not pull a 70 KB web font into English pages.
+            <span lang="bn" style={lang === "bn" ? undefined : { fontFamily: "system-ui, sans-serif" }}>
+              বাংলা
+            </span>
+          ) : (
+            "English"
+          )}
         </button>
       ))}
     </div>

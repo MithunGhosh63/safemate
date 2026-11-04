@@ -168,6 +168,8 @@ export async function buildApp(ctx: Ctx): Promise<FastifyInstance> {
     await app.register(fastifyStatic, {
       root: webDist,
       index: false,
+      // dist has .br and .gz copies (tools/compress-dist.mjs): sent to browsers that accept them.
+      preCompressed: true,
       setHeaders(res, filePath) {
         if (filePath.includes(`${path.sep}assets${path.sep}`)) {
           res.header("Cache-Control", "public, max-age=31536000, immutable");

@@ -17,6 +17,7 @@ RUN npm ci --no-audit --no-fund
 COPY tsconfig.base.json ./
 COPY packages packages
 COPY apps apps
+COPY tools/compress-dist.mjs tools/
 RUN npm run build
 
 # ---- runtime stage ----------------------------------------------------------

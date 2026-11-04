@@ -32,7 +32,9 @@ function precacheList(): Plugin {
         .filter((f) => {
           const name = f.slice("assets/".length);
           if (/\.(js|css)$/.test(name)) return !/^(MapViewImpl|Watch|Invite|TripFollow)-/.test(name);
-          return /\.woff2$/.test(name) && /-(bengali|latin)-\d00-normal/.test(name);
+          // Latin fonts only: the Bangla ones (~290 KB) are cached when first used, so English
+          // users never download them, and a first visit on slow data stays light.
+          return /\.woff2$/.test(name) && /-latin-\d00-normal/.test(name);
         })
         .map((f) => `/${f}`)
         .sort();
