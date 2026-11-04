@@ -80,7 +80,8 @@ export async function buildApp(ctx: Ctx): Promise<FastifyInstance> {
     hsts: config.isProd ? { maxAge: 31536000, includeSubDomains: true } : false,
   });
   app.addHook("onSend", async (_req, reply) => {
-    reply.header("Permissions-Policy", "geolocation=(self), camera=(), microphone=(), payment=()");
+    // Microphone: only for the opt-in sound recording during an alert, and only on this site.
+    reply.header("Permissions-Policy", "geolocation=(self), camera=(), microphone=(self), payment=()");
   });
 
   await app.register(rateLimit, {

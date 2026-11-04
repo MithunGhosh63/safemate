@@ -114,7 +114,9 @@ export function Watch() {
                 time: new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(new Date(v.trip.dueAt)),
               })}
             </p>
-            {v.trip.note ? <p className="mt-1 text-[15px] font-semibold text-ink">{f(s.watch.tripNote, { note: v.trip.note })}</p> : null}
+            {v.trip.note ? (
+              <p className="mt-1 text-[15px] font-semibold text-ink">{f(s.watch.tripNote, { note: v.trip.note })}</p>
+            ) : null}
           </section>
         ) : null}
 
@@ -126,7 +128,11 @@ export function Watch() {
 
         {last ? (
           <>
-            <MapView points={v.locations.length ? v.locations : [last]} height={280} label={f(s.watch.needsHelp, { name: v.ownerName })} />
+            <MapView
+              points={v.locations.length ? v.locations : [last]}
+              height={280}
+              label={f(s.watch.needsHelp, { name: v.ownerName })}
+            />
             <div className="mt-2 flex items-center justify-between gap-3 text-[15px]">
               <span className="text-muted">{f(s.watch.updated, { time: rel(last.recordedAt, now) })}</span>
               <a
@@ -154,6 +160,22 @@ export function Watch() {
           )
         ) : null}
 
+        {v.audio.length ? (
+          <section className="mt-5" aria-labelledby="audio-h">
+            <h2 id="audio-h" className="mb-2 text-[17px] font-semibold">
+              {s.watch.audioTitle}
+            </h2>
+            <ul className="flex flex-col gap-3">
+              {[...v.audio].reverse().map((c) => (
+                <li key={c.id} className="surface px-3 py-3">
+                  <p className="mb-1.5 text-[14px] text-muted">{f(s.watch.clip, { n: c.seq + 1, time: rel(c.at, now) })}</p>
+                  <audio controls preload="none" src={`/api/watch/${token}/audio/${c.id}`} className="w-full" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         <section className="mt-6 flex flex-col gap-3">
           {v.myAck === "coming" ? (
             <Notice tone="ok">{f(s.watch.youAreComing, { name: first })}</Notice>
@@ -162,7 +184,13 @@ export function Watch() {
           ) : null}
 
           {v.myAck !== "coming" ? (
-            <Button tone="leaf" size="lg" block busy={ack.isPending && ack.variables === "coming"} onClick={() => ack.mutate("coming")}>
+            <Button
+              tone="leaf"
+              size="lg"
+              block
+              busy={ack.isPending && ack.variables === "coming"}
+              onClick={() => ack.mutate("coming")}
+            >
               {s.watch.iAmComing}
             </Button>
           ) : null}

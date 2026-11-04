@@ -98,6 +98,26 @@ export function AlertDetailPage() {
               <MapView points={a.locations} height={240} label={s.history.title} />
             </div>
           ) : null}
+          {a.audio.length ? (
+            <section className="mt-6" aria-labelledby="audio-h">
+              <h2 id="audio-h" className="mb-3 text-lg font-semibold">
+                {s.history.audioTitle}
+              </h2>
+              <ul className="flex flex-col gap-3">
+                {a.audio.map((c) => (
+                  <li key={c.id} className="surface px-3 py-3">
+                    <div className="mb-1.5 flex items-center justify-between gap-3 text-[14px]">
+                      <span className="text-muted">{f(s.history.clip, { n: c.seq + 1, time: dt(c.at) })}</span>
+                      <a href={`/api/alerts/${a.id}/audio/${c.id}?download=1`} className="font-semibold underline underline-offset-4">
+                        {s.history.download}
+                      </a>
+                    </div>
+                    <audio controls preload="none" src={`/api/alerts/${a.id}/audio/${c.id}`} className="w-full" />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <h2 className="mb-3 mt-6 text-lg font-semibold">{s.history.timeline}</h2>
           <ol className="flex flex-col">
             {a.events.map((e, idx) => {

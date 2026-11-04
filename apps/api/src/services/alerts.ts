@@ -17,6 +17,7 @@ import type pg from "pg";
 import type { Ctx } from "../ctx.ts";
 import { tx, type Queryable } from "../db/pool.ts";
 import { conflict, notFound } from "../lib/http.ts";
+import { listClips } from "./audio.ts";
 import { enqueueJob } from "./jobs.ts";
 import type { PushMessage } from "./push.ts";
 import { publish } from "./realtime.ts";
@@ -722,6 +723,7 @@ export async function getAlertDetail(ctx: Ctx, alertId: string, userId: string):
   const open = a.status !== "resolved" && !masked;
   return {
     ...(await toSummary(db, a, true)),
+    audio: await listClips(db, alertId, masked ? a.duress_at : null),
     locations: await getLocations(db, alertId, 500, masked),
     contacts: contacts.rows.map(
       (r): AlertContactState => ({
@@ -830,6 +832,7 @@ export async function getWatchView(ctx: Ctx, alertContactId: string): Promise<Wa
     helpers: helpers.rows.map((h) => ({ name: h.contact_name, ackType: h.ack_type, at: h.ack_at })),
     duress: open && a.duress_at !== null,
     trip: a.source === "trip_timer" ? await tripForAlert(db, a.id) : null,
+    audio: open ? await listClips(db, a.id) : [],
   };
 }
 

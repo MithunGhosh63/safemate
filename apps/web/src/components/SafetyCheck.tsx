@@ -48,7 +48,8 @@ function usePhoneState() {
   }, [tick]);
 
   const installed =
-    window.matchMedia?.("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    window.matchMedia?.("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
   return { geo, push, installed, recheck };
 }
 
@@ -194,7 +195,9 @@ export function SafetyCheck({ onTest, testing }: { onTest: () => void; testing: 
             {allSet ? s.check.allSet : f(s.check.progress, { done, total: items.length })}
           </span>
         </span>
-        <span className="text-[14px] font-medium text-muted underline underline-offset-4">{open ? s.check.hide : s.check.showAll}</span>
+        <span className="text-[14px] font-medium text-muted underline underline-offset-4">
+          {open ? s.check.hide : s.check.showAll}
+        </span>
       </button>
 
       <div className="mt-3 flex gap-1" aria-hidden="true">

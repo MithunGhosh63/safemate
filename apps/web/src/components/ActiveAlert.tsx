@@ -1,4 +1,5 @@
 import { smsNameFor } from "@safemate/shared/text";
+import { useAudioEvidence } from "../lib/audioEvidence";
 import type { AlertContactState, AlertDetail } from "@safemate/shared/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -44,6 +45,7 @@ export function ActiveAlert({ alert }: { alert: AlertDetail }) {
   const rel = useRelativeTime();
   const names = useNameList();
   const geo = useLocationSharing(alert.id);
+  const audio = useAudioEvidence(alert.id, !!me?.settings.recordAudio);
 
   type Reason = "safe" | "false_alarm";
   const resolve = useMutation({
@@ -106,6 +108,18 @@ export function ActiveAlert({ alert }: { alert: AlertDetail }) {
             <span className={`inline-block h-2.5 w-2.5 rounded-full ${geo === "ok" ? "bg-white" : "bg-white/40"}`} />
             {geo === "ok" || alert.lastLocation ? s.active.sharing : s.active.notSharing}
           </p>
+          {audio.state === "recording" || audio.state === "starting" ? (
+            <p className="mt-1 flex items-center gap-2 text-[15px]">
+              <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-white" />
+              {audio.sent === 0
+                ? s.active.recording
+                : audio.sent === 1
+                  ? s.active.recordingSentOne
+                  : f(s.active.recordingSent, { n: audio.sent })}
+            </p>
+          ) : audio.state === "denied" ? (
+            <p className="mt-1 text-[15px] opacity-90">{s.active.micBlocked}</p>
+          ) : null}
         </div>
       </section>
 
@@ -167,7 +181,9 @@ export function ActiveAlert({ alert }: { alert: AlertDetail }) {
                 <Initials name={c.name} className={c.notifiedAt ? "" : "bg-ink/40"} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{c.name}</p>
-                  <p className="text-sm text-muted">{s.people.relations[c.relation as keyof typeof s.people.relations] ?? c.relation}</p>
+                  <p className="text-sm text-muted">
+                    {s.people.relations[c.relation as keyof typeof s.people.relations] ?? c.relation}
+                  </p>
                 </div>
                 <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-medium ${stateStyle[st]}`}>{s.active.state[st]}</span>
               </li>

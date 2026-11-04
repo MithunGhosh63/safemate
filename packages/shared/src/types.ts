@@ -7,6 +7,16 @@ export type ResolveReason = "safe" | "false_alarm";
 export interface UserSettings {
   escalateAfterSec: number;
   initialNotifyCount: number;
+  /** record sound as evidence while an alert is on (her phone, opt-in) */
+  recordAudio: boolean;
+}
+
+/** A sound clip her phone recorded during an alert. */
+export interface AudioClip {
+  id: string;
+  seq: number;
+  at: string;
+  durationMs: number;
 }
 
 export interface Me {
@@ -105,6 +115,7 @@ export interface AlertSummary {
 }
 
 export interface AlertDetail extends AlertSummary {
+  audio: AudioClip[];
   locations: LocationPoint[];
   contacts: AlertContactState[];
   events: AlertEvent[];
@@ -131,6 +142,8 @@ export interface WatchView {
   duress: boolean;
   /** the alert came from a safe trip she did not check in from */
   trip: TripInfo | null;
+  /** sound from her phone; hidden once the alert is resolved, like her location */
+  audio: AudioClip[];
 }
 
 export type TripEndReason = "arrived" | "cancelled" | "alerted";

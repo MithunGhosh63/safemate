@@ -3,7 +3,8 @@ import type { FastifyInstance } from "fastify";
 import type { Ctx } from "../ctx.ts";
 import { Keys } from "../lib/crypto.ts";
 import { noStore, notFound, parse } from "../lib/http.ts";
-import { acknowledge, getWatchView, markOpened, resolveWatchToken } from "../services/alerts.ts";
+import { acknowledge, getAlertRow, getWatchView, markOpened, resolveWatchToken } from "../services/alerts.ts";
+import { readClip } from "../services/audio.ts";
 
 /**
  * Routes used by trusted contacts. They have no account: access is through signed links.
@@ -22,6 +23,16 @@ export async function watchRoutes(app: FastifyInstance, ctx: Ctx) {
     const w = await watch(req.params.token);
     await markOpened(ctx, w.alertContactId);
     return { view: await getWatchView(ctx, w.alertContactId) };
+  });
+
+  /** A sound clip from her phone, while the alert is open (like her location). */
+  app.get<{ Params: { token: string; clipId: string } }>("/watch/:token/audio/:clipId", async (req, reply) => {
+    noStore(reply);
+    const w = await watch(req.params.token);
+    const a = await getAlertRow(ctx.db, w.alertId);
+    if (!a || a.status === "resolved") throw notFound("clip_not_found");
+    const c = await readClip(ctx, a.id, req.params.clipId);
+    return reply.type(c.mime).send(c.data);
   });
 
   app.post<{ Params: { token: string } }>(

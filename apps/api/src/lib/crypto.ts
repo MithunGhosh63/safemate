@@ -30,6 +30,8 @@ export class Keys {
   readonly indexKey: Buffer;
   /** Key for one-time SMS codes (stored only as an HMAC). */
   readonly codeKey: Buffer;
+  /** Key for files stored encrypted (audio clips). */
+  private readonly bytesKey: Buffer;
 
   constructor(appSecret: string) {
     const ikm = Buffer.from(appSecret, "utf8");
@@ -37,6 +39,7 @@ export class Keys {
     this.encKey = Buffer.from(hkdfSync("sha256", ikm, "safemate", "secret-encryption-v1", 32));
     this.indexKey = Buffer.from(hkdfSync("sha256", ikm, "safemate", "phone-index-v1", 32));
     this.codeKey = Buffer.from(hkdfSync("sha256", ikm, "safemate", "sms-codes-v1", 32));
+    this.bytesKey = Buffer.from(hkdfSync("sha256", ikm, "safemate", "file-encryption-v1", 32));
   }
 
   /**
@@ -49,6 +52,22 @@ export class Keys {
     if (aad) cipher.setAAD(Buffer.from(aad, "utf8"));
     const ct = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
     return Buffer.concat([iv, cipher.getAuthTag(), ct]);
+  }
+
+  /** AES-256-GCM for files (audio clips). `aad` ties the file to its row, e.g. "audio:<alert id>:<seq>". */
+  sealBytes(data: Buffer, aad: string): Buffer {
+    const iv = randomBytes(12);
+    const cipher = createCipheriv("aes-256-gcm", this.bytesKey, iv);
+    cipher.setAAD(Buffer.from(aad, "utf8"));
+    const ct = Buffer.concat([cipher.update(data), cipher.final()]);
+    return Buffer.concat([iv, cipher.getAuthTag(), ct]);
+  }
+
+  openBytes(blob: Buffer, aad: string): Buffer {
+    const decipher = createDecipheriv("aes-256-gcm", this.bytesKey, blob.subarray(0, 12));
+    decipher.setAAD(Buffer.from(aad, "utf8"));
+    decipher.setAuthTag(blob.subarray(12, 28));
+    return Buffer.concat([decipher.update(blob.subarray(28)), decipher.final()]);
   }
 
   decrypt(blob: Buffer, aad?: string): string {

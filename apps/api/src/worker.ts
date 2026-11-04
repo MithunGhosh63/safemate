@@ -1,5 +1,6 @@
 import type { Ctx } from "./ctx.ts";
 import { escalate, purgeOldLocations } from "./services/alerts.ts";
+import { purgeOldAudio } from "./services/audio.ts";
 import { enqueueJob } from "./services/jobs.ts";
 import { tripDue, tripOverdue } from "./services/trips.ts";
 
@@ -24,6 +25,7 @@ export function setupJobs(ctx: Ctx): void {
     await ctx.db.query("DELETE FROM phone_codes WHERE created_at < now() - interval '1 day'");
     await ctx.db.query("DELETE FROM sms_log WHERE created_at < now() - interval '90 days'");
     await ctx.db.query("DELETE FROM trips WHERE ended_at < now() - interval '30 days'");
+    await purgeOldAudio(ctx.db, 30);
     const purged = await purgeOldLocations(ctx.db, 30);
     if (purged) ctx.log(`cleanup: removed location trails of ${purged} old alerts`);
     await enqueueJob(ctx.db, "cleanup", {}, new Date(Date.now() + 10 * 60_000));

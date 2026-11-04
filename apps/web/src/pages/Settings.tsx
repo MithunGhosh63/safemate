@@ -1,4 +1,5 @@
 import type { Me } from "@safemate/shared/types";
+import { askForMicrophone, recordingMime } from "../lib/audioEvidence";
 import { smsNameFor } from "@safemate/shared/text";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
@@ -63,9 +64,15 @@ export function Settings() {
 
   const update = useMutation({
     mutationFn: (
-      body: Partial<{ name: string; smsName: string; language: string; escalateAfterSec: number; initialNotifyCount: number }>,
-    ) =>
-      patch<{ me: Me }>("/me", body),
+      body: Partial<{
+        name: string;
+        smsName: string;
+        language: string;
+        escalateAfterSec: number;
+        initialNotifyCount: number;
+        recordAudio: boolean;
+      }>,
+    ) => patch<{ me: Me }>("/me", body),
     onSuccess: (d) => qc.setQueryData(keys.me, d.me),
   });
 
@@ -103,6 +110,7 @@ export function Settings() {
     },
   });
 
+  const [micDenied, setMicDenied] = useState(false);
   const [pushState, setPushState] = useState<"idle" | "on" | "blocked" | "unsupported" | "error">(
     pushSupport() === "unsupported" ? "unsupported" : pushSupport() === "denied" ? "blocked" : "idle",
   );
@@ -189,9 +197,61 @@ export function Settings() {
             </Button>
           )}
         </div>
-        {pushState === "blocked" ? <div className="mt-3"><Notice tone="warn">{s.invite.blocked}</Notice></div> : null}
-        {pushState === "unsupported" ? <div className="mt-3"><Notice tone="warn">{s.invite.unsupported}</Notice></div> : null}
-        {pushState === "error" ? <div className="mt-3"><Notice tone="warn">{s.invite.notConfigured}</Notice></div> : null}
+        {pushState === "blocked" ? (
+          <div className="mt-3">
+            <Notice tone="warn">{s.invite.blocked}</Notice>
+          </div>
+        ) : null}
+        {pushState === "unsupported" ? (
+          <div className="mt-3">
+            <Notice tone="warn">{s.invite.unsupported}</Notice>
+          </div>
+        ) : null}
+        {pushState === "error" ? (
+          <div className="mt-3">
+            <Notice tone="warn">{s.invite.notConfigured}</Notice>
+          </div>
+        ) : null}
+      </Section>
+
+      <Section title={s.settings.audioTitle}>
+        <p className="text-[15px] text-ink-2">{s.settings.audioBody}</p>
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <p className="text-[15px] font-medium">{s.settings.audioLabel}</p>
+          {me.settings.recordAudio ? (
+            <span className="flex items-center gap-3">
+              <span className="font-semibold text-leaf">{s.settings.on}</span>
+              <Button size="sm" tone="outline" onClick={() => update.mutate({ recordAudio: false })} disabled={update.isPending}>
+                {s.settings.turnOff}
+              </Button>
+            </span>
+          ) : (
+            <Button
+              size="sm"
+              tone="outline"
+              disabled={!recordingMime() || update.isPending}
+              onClick={async () => {
+                // Ask for the microphone now, not in the middle of an emergency.
+                const ok = await askForMicrophone();
+                setMicDenied(!ok);
+                if (ok) update.mutate({ recordAudio: true });
+              }}
+            >
+              {s.settings.turnOn}
+            </Button>
+          )}
+        </div>
+        {micDenied ? (
+          <div className="mt-3">
+            <Notice tone="warn">{s.settings.audioDenied}</Notice>
+          </div>
+        ) : null}
+        {!recordingMime() ? (
+          <div className="mt-3">
+            <Notice tone="warn">{s.settings.audioUnsupported}</Notice>
+          </div>
+        ) : null}
+        <p className="mt-3 text-[13.5px] text-muted">{s.settings.audioNote}</p>
       </Section>
 
       <PinSection me={me} />
@@ -289,8 +349,7 @@ function PinSection({ me }: { me: Me }) {
   });
   const [silentSecret, setSilentSecret] = useState("");
   const endSilent = useMutation({
-    mutationFn: () =>
-      post<{ ok: true }>("/alerts/silent/end", me.pinSet ? { pin: silentSecret } : { password: silentSecret }),
+    mutationFn: () => post<{ ok: true }>("/alerts/silent/end", me.pinSet ? { pin: silentSecret } : { password: silentSecret }),
     onSuccess: () => {
       setSilentSecret("");
       void qc.invalidateQueries({ queryKey: keys.alerts });
@@ -324,7 +383,11 @@ function PinSection({ me }: { me: Me }) {
               {s.settings.pinOff}
             </Button>
           </form>
-          {turnOff.error ? <div className="mt-3"><Notice tone="error">{i.errorText(turnOff.error)}</Notice></div> : null}
+          {turnOff.error ? (
+            <div className="mt-3">
+              <Notice tone="error">{i.errorText(turnOff.error)}</Notice>
+            </div>
+          ) : null}
         </>
       ) : (
         <form
@@ -399,7 +462,11 @@ function PinSection({ me }: { me: Me }) {
             <Notice tone="ok">{s.settings.silentDone}</Notice>
           </div>
         ) : null}
-        {endSilent.error ? <div className="mt-3"><Notice tone="error">{i.errorText(endSilent.error)}</Notice></div> : null}
+        {endSilent.error ? (
+          <div className="mt-3">
+            <Notice tone="error">{i.errorText(endSilent.error)}</Notice>
+          </div>
+        ) : null}
       </details>
     </Section>
   );

@@ -37,13 +37,14 @@ function assert(cond: unknown, msg: string): asserts cond {
   if (!cond) throw new Error(`FAILED: ${msg}`);
 }
 
-const browser = await chromium.launch();
+// A fake microphone, so the sound recording can be tested.
+const browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
 // A Bangladeshi phone: the app still opens in English, which is the default.
 const phoneDevice = { ...devices["Pixel 5"], locale: "bn-BD" };
 const owner = await browser.newContext({
   ...phoneDevice,
   geolocation: { latitude: 23.8151, longitude: 90.4255, accuracy: 12 },
-  permissions: ["geolocation"],
+  permissions: ["geolocation", "microphone"],
 });
 const page = await owner.newPage();
 const errors: string[] = [];
@@ -332,6 +333,42 @@ await page.getByRole("button", { name: "I'm here" }).click();
 await page.getByRole("dialog", { name: "Enter your alert PIN" }).getByLabel("PIN").fill("2468");
 await page.getByRole("dialog").getByRole("button", { name: "I'm here" }).click();
 await page.getByRole("button", { name: /Safe trip/ }).waitFor();
+
+step("sound recording: on in Settings, clips during an alert, heard by her people, kept in History");
+await owner.addInitScript(() => ((globalThis as { __safemateClipMs?: number }).__safemateClipMs = 2500));
+await page.reload();
+await page.getByRole("link", { name: "Settings" }).click();
+{
+  const sec = page.locator("section").filter({ has: page.getByRole("heading", { name: "Sound recording" }) });
+  await sec.getByRole("button", { name: "Turn on" }).click();
+  await sec.getByText("On", { exact: true }).waitFor();
+  await shot(page, "26a-settings-audio");
+}
+await page.getByRole("link", { name: "Home" }).click();
+await hold(page, "Hold for 3 seconds to alert your people", 3300);
+await page.getByText("Your alert is on").waitFor();
+await page.getByText(/Recording sound, \d+ clips? sent/).waitFor({ timeout: 15_000 });
+await page.screenshot({ path: path.join(shots, "26b-alert-recording.png") });
+await cpage.goto(`${BASE}/a/${await watchToken("Rima Akter")}`);
+await cpage.getByText("Sound from her phone").waitFor();
+assert((await cpage.locator("audio").count()) >= 1, "contact sees a clip");
+await shot(cpage, "26c-contact-audio");
+await hold(page, "Hold: I'm safe", 1800);
+await page.getByRole("dialog", { name: "Enter your alert PIN" }).getByLabel("PIN").fill("2468");
+await page.getByRole("button", { name: "End alert" }).click();
+await page.getByText("3 trusted people").waitFor();
+await page.getByRole("link", { name: "History" }).click();
+await page.getByText("SOS in the app").first().click();
+await page.getByText("Sound recordings").waitFor();
+assert((await page.getByRole("link", { name: "Download" }).count()) >= 1, "download link");
+await shot(page, "26d-history-audio");
+await page.getByRole("link", { name: "Settings" }).click();
+await page
+  .locator("section")
+  .filter({ has: page.getByRole("heading", { name: "Sound recording" }) })
+  .getByRole("button", { name: "Turn off" })
+  .click();
+await page.getByRole("link", { name: "Home" }).click();
 
 step("fake call");
 await page.getByRole("button", { name: "Fake call" }).click();

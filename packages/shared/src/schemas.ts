@@ -68,6 +68,8 @@ export const SettingsInput = z.object({
   escalateAfterSec: z.number().int().min(30).max(900).optional(),
   /** how many contacts get the first alert */
   initialNotifyCount: z.number().int().min(1).max(5).optional(),
+  /** record sound as evidence during an alert */
+  recordAudio: z.boolean().optional(),
 });
 export type SettingsInput = z.infer<typeof SettingsInput>;
 

@@ -23,9 +23,18 @@ export async function meRoutes(app: FastifyInstance, ctx: Ctx) {
          escalate_after_sec = COALESCE($4, escalate_after_sec),
          initial_notify_count = COALESCE($5, initial_notify_count),
          sms_name = CASE WHEN $6::text IS NULL THEN sms_name WHEN $6 = '' THEN NULL ELSE $6 END,
+         record_audio = COALESCE($7::boolean, record_audio),
          updated_at = now()
        WHERE id = $1`,
-      [user.id, s.name ?? null, s.language ?? null, s.escalateAfterSec ?? null, s.initialNotifyCount ?? null, s.smsName ?? null],
+      [
+        user.id,
+        s.name ?? null,
+        s.language ?? null,
+        s.escalateAfterSec ?? null,
+        s.initialNotifyCount ?? null,
+        s.smsName ?? null,
+        s.recordAudio ?? null,
+      ],
     );
     return { me: await getMe(ctx, user.id) };
   });

@@ -1,7 +1,7 @@
 import { AppAlertStartInput, EndSilentInput, LocationBatchInput, ResolveInput, SmsOpenedInput } from "@safemate/shared";
 import type { FastifyInstance } from "fastify";
 import type { Ctx } from "../ctx.ts";
-import { notFound, parse } from "../lib/http.ts";
+import { badRequest, notFound, parse } from "../lib/http.ts";
 import {
   addLocations,
   duressAlert,
@@ -15,6 +15,7 @@ import {
   startAlert,
 } from "../services/alerts.ts";
 import { requireUser } from "../services/auth.ts";
+import { AUDIO_MAX_BYTES, addClip, audioMime, readClip } from "../services/audio.ts";
 import { checkAlertPin } from "../services/pin.ts";
 
 export async function alertRoutes(app: FastifyInstance, ctx: Ctx) {
@@ -23,6 +24,9 @@ export async function alertRoutes(app: FastifyInstance, ctx: Ctx) {
     if (!a || a.user_id !== userId) throw notFound("alert_not_found");
     return a;
   };
+
+  // Sound clips arrive as raw audio bodies (see POST /alerts/:id/audio).
+  app.addContentTypeParser(/^audio\//, { parseAs: "buffer", bodyLimit: AUDIO_MAX_BYTES }, (_req, body, done) => done(null, body));
 
   app.get("/alerts", async (req) => {
     const user = requireUser(req);
@@ -58,6 +62,44 @@ export async function alertRoutes(app: FastifyInstance, ctx: Ctx) {
     await addLocations(ctx, req.params.id, body.locations, "browser", body.battery);
     return { ok: true };
   });
+
+  /** A sound clip from her phone (opt-in). Query: seq (0, 1, 2…) and ms (length). Body: the audio. */
+  app.post<{ Params: { id: string }; Querystring: { seq?: string; ms?: string } }>(
+    "/alerts/:id/audio",
+    { config: { rateLimit: { max: 12, timeWindow: "1 minute" } } },
+    async (req, reply) => {
+      const user = requireUser(req);
+      const mime = audioMime(req.headers["content-type"]);
+      if (!mime || !Buffer.isBuffer(req.body)) throw badRequest("audio_type");
+      const clip = await addClip(ctx, user.id, req.params.id, {
+        seq: Number(req.query.seq),
+        durationMs: Number(req.query.ms),
+        mime,
+        data: req.body,
+      });
+      reply.code(201);
+      return { clip };
+    },
+  );
+
+  /** Play or download one clip (her own alerts only). */
+  app.get<{ Params: { id: string; clipId: string }; Querystring: { download?: string } }>(
+    "/alerts/:id/audio/:clipId",
+    async (req, reply) => {
+      const user = requireUser(req);
+      const a = await ownAlert(req.params.id, user.id);
+      const c = await readClip(ctx, a.id, req.params.clipId);
+      reply.header("cache-control", "private, no-store").type(c.mime);
+      if (req.query.download) {
+        const ext = c.mime === "audio/mp4" ? "m4a" : c.mime === "audio/ogg" ? "ogg" : "webm";
+        reply.header(
+          "content-disposition",
+          `attachment; filename="safemate-${new Date(a.started_at).toISOString().slice(0, 10)}-${c.seq + 1}.${ext}"`,
+        );
+      }
+      return reply.send(c.data);
+    },
+  );
 
   /** She opened her SMS app to text these people (online backup, or after an offline SOS). */
   app.post<{ Params: { id: string } }>("/alerts/:id/sms-opened", async (req) => {
