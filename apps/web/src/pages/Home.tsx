@@ -8,6 +8,7 @@ import { HelplinesSheet } from "../components/Helplines";
 import { DeviceIcon, PhoneIcon } from "../components/Icons";
 import { OfflineSos } from "../components/OfflineSos";
 import { SafeTrip } from "../components/SafeTrip";
+import { SafetyCheck } from "../components/SafetyCheck";
 import { SosButton } from "../components/SosButton";
 import { Button, buttonClasses, Initials, Notice, Spinner } from "../components/ui";
 import { post } from "../lib/api";
@@ -70,6 +71,7 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
       if (!d) return;
       // An alert that shows as ended here (one running silently) must not open the alert screen.
       qc.setQueryData(keys.active, d.alert.status === "resolved" ? null : d.alert);
+      if (d.alert.source === "app_test") void qc.invalidateQueries({ queryKey: keys.me }); // safety check: "tested"
       void qc.invalidateQueries({ queryKey: keys.alerts });
     },
   });
@@ -140,7 +142,9 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
 
       <div className="relative -mt-7 rounded-t-[28px] bg-paper px-5 pt-6">
         <div className="mx-auto w-full max-w-[34rem]">
-          <div>
+          <SafetyCheck onTest={() => start.mutate("app_test")} testing={start.isPending} />
+
+          <div className="mt-3">
             <SafeTrip canStart={people.length > 0} />
           </div>
 

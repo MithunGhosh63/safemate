@@ -359,3 +359,26 @@ describe("account deletion", () => {
     expect(n.rows[0].n).toBe(0);
   });
 });
+
+describe("safety check data", () => {
+  it("tells her whether her own phone gets notifications, and when she last tested", async () => {
+    const c = await registerUser(env.app, "01711600001", "Sumi Akter");
+    let me = json(await c.get("/api/me")).me;
+    expect(me.pushEnabled).toBe(false);
+    expect(me.lastTestAt).toBeNull();
+
+    await c.post("/api/contacts", { name: "Rima", phone: "01711600011" });
+    await c.post("/api/me/push", {
+      endpoint: "https://push.example.com/sumi",
+      keys: {
+        p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM",
+        auth: "tBHItJI5svbpez7KI4CCXg",
+      },
+    });
+    const t = json(await c.post("/api/alerts", { source: "app_test" })).alert;
+    me = json(await c.get("/api/me")).me;
+    expect(me.pushEnabled).toBe(true);
+    expect(Date.parse(me.lastTestAt)).toBeGreaterThan(Date.now() - 60_000);
+    await c.post(`/api/alerts/${t.id}/resolve`, { reason: "safe" });
+  });
+});

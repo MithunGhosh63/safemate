@@ -21,6 +21,10 @@ export interface Me {
   smsName: string | null;
   /** she proved the number is hers with an SMS code */
   phoneVerified: boolean;
+  /** at least one of her own phones/browsers gets notifications */
+  pushEnabled: boolean;
+  /** her most recent test alert (app or device), for the safety check */
+  lastTestAt: string | null;
   createdAt: string;
 }
 

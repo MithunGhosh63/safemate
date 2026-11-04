@@ -32,6 +32,8 @@ interface UserRow {
   sms_name: string | null;
   phone_verified_at: string | null;
   created_at: string;
+  has_push?: boolean;
+  last_test_at?: string | null;
 }
 
 export function toMe(u: UserRow, keys: Keys): Me {
@@ -44,12 +46,20 @@ export function toMe(u: UserRow, keys: Keys): Me {
     pinSet: u.safe_pin_hash !== null,
     smsName: u.sms_name,
     phoneVerified: u.phone_verified_at !== null,
+    pushEnabled: u.has_push ?? false,
+    lastTestAt: u.last_test_at ? new Date(u.last_test_at).toISOString() : null,
     createdAt: u.created_at,
   };
 }
 
 export async function getMe(ctx: Ctx, userId: string): Promise<Me | null> {
-  const r = await ctx.db.query<UserRow>("SELECT * FROM users WHERE id = $1", [userId]);
+  const r = await ctx.db.query<UserRow>(
+    `SELECT u.*,
+       EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.user_id = u.id) AS has_push,
+       (SELECT max(started_at) FROM alerts a WHERE a.user_id = u.id AND a.source IN ('app_test', 'device_test')) AS last_test_at
+     FROM users u WHERE u.id = $1`,
+    [userId],
+  );
   return r.rows[0] ? toMe(r.rows[0], ctx.keys) : null;
 }
 

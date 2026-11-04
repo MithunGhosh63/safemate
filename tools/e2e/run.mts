@@ -129,6 +129,18 @@ await page.getByRole("link", { name: "Home" }).click();
 await page.getByText("3 trusted people").waitFor();
 await shot(page, "07-home");
 
+step("safety check: shows what is missing, and the test button works");
+await page.getByText(/\d of \d ready/).waitFor();
+await page.getByText("Rima Akter, Md. Hasan and Nadia Rahman can't get alerts on their phone yet").waitFor();
+await shot(page, "07b-safety-check");
+await page.getByRole("button", { name: "Test", exact: true }).click();
+await page.getByText("Test alert is on").waitFor();
+await hold(page, "Hold: I'm safe", 1800);
+await page.getByText("3 trusted people").waitFor();
+await page.getByRole("button", { name: /Safety check/ }).click();
+await page.getByText("Tested in the last 30 days").waitFor();
+await page.getByRole("button", { name: /Safety check/ }).click();
+
 step("hold SOS 3 s");
 {
   const sos = page.getByRole("button", { name: "Hold for 3 seconds to alert your people" });
