@@ -1,0 +1,109 @@
+import { AppAlertStartInput, EndSilentInput, LocationBatchInput, ResolveInput, SmsOpenedInput } from "@safemate/shared";
+import type { FastifyInstance } from "fastify";
+import type { Ctx } from "../ctx.ts";
+import { notFound, parse } from "../lib/http.ts";
+import {
+  addLocations,
+  duressAlert,
+  getAlertDetail,
+  getAlertRow,
+  getSilentAlertId,
+  getVisibleOpenAlertId,
+  listAlerts,
+  markOwnerSms,
+  resolveAlert,
+  startAlert,
+} from "../services/alerts.ts";
+import { requireUser } from "../services/auth.ts";
+import { checkAlertPin } from "../services/pin.ts";
+
+export async function alertRoutes(app: FastifyInstance, ctx: Ctx) {
+  const ownAlert = async (alertId: string, userId: string) => {
+    const a = await getAlertRow(ctx.db, alertId);
+    if (!a || a.user_id !== userId) throw notFound("alert_not_found");
+    return a;
+  };
+
+  app.get("/alerts", async (req) => {
+    const user = requireUser(req);
+    return { alerts: await listAlerts(ctx.db, user.id) };
+  });
+
+  app.get("/alerts/active", async (req) => {
+    const user = requireUser(req);
+    const id = await getVisibleOpenAlertId(ctx.db, user.id);
+    return { alert: id ? await getAlertDetail(ctx, id, user.id) : null };
+  });
+
+  app.get<{ Params: { id: string } }>("/alerts/:id", async (req) => {
+    const user = requireUser(req);
+    const detail = await getAlertDetail(ctx, req.params.id, user.id);
+    if (!detail) throw notFound("alert_not_found");
+    return { alert: detail };
+  });
+
+  /** SOS from the web app (Emergency Mode). */
+  app.post("/alerts", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const user = requireUser(req);
+    const input = parse(AppAlertStartInput, req.body);
+    const r = await startAlert(ctx, { userId: user.id, source: input.source, location: input.location, battery: input.battery });
+    reply.code(r.created ? 201 : 200);
+    return { alert: await getAlertDetail(ctx, r.alert.id, user.id), created: r.created };
+  });
+
+  app.post<{ Params: { id: string } }>("/alerts/:id/locations", async (req) => {
+    const user = requireUser(req);
+    await ownAlert(req.params.id, user.id);
+    const body = parse(LocationBatchInput, req.body);
+    await addLocations(ctx, req.params.id, body.locations, "browser", body.battery);
+    return { ok: true };
+  });
+
+  /** She opened her SMS app to text these people (online backup, or after an offline SOS). */
+  app.post<{ Params: { id: string } }>("/alerts/:id/sms-opened", async (req) => {
+    const user = requireUser(req);
+    await ownAlert(req.params.id, user.id);
+    const { contactIds } = parse(SmsOpenedInput, req.body);
+    await markOwnerSms(ctx, req.params.id, contactIds);
+    return { ok: true };
+  });
+
+  /**
+   * "I'm safe" / "False alarm". With an alert PIN set, the PIN (or password) is required.
+   * The duress PIN returns the same "ended" view, while the alert continues for her contacts.
+   */
+  app.post<{ Params: { id: string } }>(
+    "/alerts/:id/resolve",
+    { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } },
+    async (req) => {
+      const user = requireUser(req);
+      await ownAlert(req.params.id, user.id);
+      const input = parse(ResolveInput, req.body);
+      const result = await checkAlertPin(ctx, req, user.id, input);
+      if (result === "duress") {
+        await duressAlert(ctx, req.params.id);
+        // `silent` lets her app keep sending location quietly. The screen looks the same as a normal end.
+        return { alert: await getAlertDetail(ctx, req.params.id, user.id), silent: true };
+      }
+      await resolveAlert(ctx, req.params.id, input.reason, "owner_app");
+      return { alert: await getAlertDetail(ctx, req.params.id, user.id) };
+    },
+  );
+
+  /**
+   * Later, when she is safe: end an alert that kept running after the duress PIN.
+   * The answer is always the same, so someone watching her screen can't learn whether a
+   * silent alert was running. With the duress PIN nothing changes and contacts are told again.
+   */
+  app.post("/alerts/silent/end", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req) => {
+    const user = requireUser(req);
+    const input = parse(EndSilentInput, req.body);
+    const result = await checkAlertPin(ctx, req, user.id, input, { requireSecret: true });
+    const id = await getSilentAlertId(ctx.db, user.id);
+    if (id) {
+      if (result === "duress") await duressAlert(ctx, id);
+      else await resolveAlert(ctx, id, "safe", "owner_app");
+    }
+    return { ok: true };
+  });
+}

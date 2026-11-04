@@ -1,0 +1,13 @@
+{
+  "name": "@safemate/device-sim",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Acts like the SafeMate Guard ESP32 so the app can be tested before the hardware is ready.",
+  "scripts": {
+    "sim": "tsx sim.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}

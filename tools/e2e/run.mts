@@ -1,0 +1,394 @@
+/**
+ * End-to-end check in a real browser at phone size.
+ * Needs: API running with the built web app (WEB_DIST) at BASE_URL, and the same .env (APP_SECRET).
+ *   npx tsx --env-file=.env tools/e2e/run.mts
+ * Screenshots go to tools/e2e/shots/.
+ */
+import { createRequire } from "node:module";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import pg from "pg";
+import { Keys } from "../../apps/api/src/lib/crypto.ts";
+
+const { chromium, devices } = createRequire(import.meta.url)("playwright");
+
+const BASE = process.env.BASE_URL ?? "http://localhost:8080";
+const shots = path.resolve("tools/e2e/shots");
+mkdirSync(shots, { recursive: true });
+const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const keys = new Keys(process.env.APP_SECRET!);
+const phone = `0171${Math.floor(1000000 + Math.random() * 8999999)}`;
+// Phone numbers are stored encrypted; the database finds them by their keyed index.
+const ownerIdx = keys.phoneIdx(`+88${phone}`);
+
+const step = (msg: string) => console.log(`• ${msg}`);
+// In development the server prints SMS to its log instead of sending them (SMS_PROVIDER=log).
+const SERVER_LOG = process.env.SERVER_LOG ?? "";
+async function smsCodeFor(phoneE164: string): Promise<string> {
+  for (let i = 0; i < 50; i++) {
+    const lines = existsSync(SERVER_LOG) ? readFileSync(SERVER_LOG, "utf8").split("\n") : [];
+    const line = [...lines].reverse().find((l) => l.includes(`[sms] to ${phoneE164}:`) && /\b\d{6}\b/.test(l));
+    if (line) return line.match(/\b(\d{6})\b/)![1]!;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`no SMS code for ${phoneE164} in ${SERVER_LOG}`);
+}
+function assert(cond: unknown, msg: string): asserts cond {
+  if (!cond) throw new Error(`FAILED: ${msg}`);
+}
+
+const browser = await chromium.launch();
+// A Bangladeshi phone: the app still opens in English, which is the default.
+const phoneDevice = { ...devices["Pixel 5"], locale: "bn-BD" };
+const owner = await browser.newContext({
+  ...phoneDevice,
+  geolocation: { latitude: 23.8151, longitude: 90.4255, accuracy: 12 },
+  permissions: ["geolocation"],
+});
+const page = await owner.newPage();
+const errors: string[] = [];
+page.on("pageerror", (e: Error) => errors.push(e.message));
+page.on("console", (m: { type: () => string; text: () => string }) => {
+  // HTTP errors are expected in some steps (401 before login, offline); real JS errors are not.
+  const t = m.text();
+  if (m.type() === "error" && !t.startsWith("Failed to load resource") && !t.includes("ERR_INTERNET_DISCONNECTED")) errors.push(t);
+});
+type Shootable = { screenshot: (o: object) => Promise<unknown> };
+const shot = (p: Shootable, name: string) => p.screenshot({ path: path.join(shots, `${name}.png`), fullPage: true });
+
+type Page = typeof page;
+/** Press and hold a button like a finger would. */
+async function hold(p: Page, name: string | RegExp, ms: number) {
+  const el = p.getByRole("button", { name });
+  await el.scrollIntoViewIfNeeded();
+  const b = (await el.boundingBox())!;
+  await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await p.mouse.down();
+  await p.waitForTimeout(ms);
+  await p.mouse.up();
+}
+async function watchToken(contactName: string): Promise<string> {
+  const r = await db.query<{ id: string }>(
+    `SELECT ac.id FROM alert_contacts ac JOIN alerts a ON a.id = ac.alert_id JOIN users u ON u.id = a.user_id
+     WHERE u.phone_idx = $1 AND ac.contact_name = $2 ORDER BY a.started_at DESC LIMIT 1`,
+    [ownerIdx, contactName],
+  );
+  return keys.signLink("watch", r.rows[0]!.id);
+}
+
+step("welcome (English by default)");
+await page.goto(BASE + "/");
+await page.waitForURL("**/welcome");
+await page.getByText("Help reaches you, even when you can't reach your phone.").waitFor();
+await shot(page, "01-welcome");
+
+step("register");
+await page.getByRole("link", { name: "Create account" }).click();
+await page.getByLabel("Your name").fill("Farha Islam");
+await page.getByLabel("Mobile number").fill(phone);
+await page.getByLabel("Password").fill("short");
+await page.getByRole("button", { name: "Create account" }).click();
+await page.getByText("Use at least 8 characters.").waitFor();
+await shot(page, "02-register-error");
+await page.getByLabel("Password").fill("a strong pass 42");
+await page.getByRole("button", { name: "Create account" }).click();
+await page.waitForURL("**/people?welcome=1");
+
+step("add contacts");
+const dialog = page.getByRole("dialog");
+await dialog.getByLabel("Name").fill("Rima Akter");
+await dialog.getByLabel("Mobile number").fill("01711000011");
+await shot(page, "03-add-contact");
+await dialog.getByRole("button", { name: "Save" }).click();
+await page.getByRole("dialog", { name: "Send invite link" }).waitFor();
+await page.getByText("/c/").waitFor();
+await shot(page, "04-invite-sheet");
+await page.getByRole("button", { name: "Close" }).click();
+for (const [name, ph] of [["Md. Hasan", "01711000012"], ["Nadia Rahman", "01811000013"]]) {
+  await page.getByRole("button", { name: "Add a person" }).first().click();
+  await page.getByRole("dialog").getByLabel("Name").fill(name!);
+  await page.getByRole("dialog").getByLabel("Mobile number").fill(ph!);
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await page.getByRole("dialog", { name: "Send invite link" }).waitFor();
+  await page.getByRole("button", { name: "Close" }).click();
+}
+await page.getByText("Nadia Rahman").waitFor();
+await shot(page, "05-people");
+
+step("add device");
+await page.getByRole("link", { name: "Device" }).click();
+await page.getByRole("button", { name: "Add a device" }).click();
+await page.getByRole("dialog").getByLabel("Device name").fill("My key ring");
+await page.getByRole("dialog").getByRole("button", { name: "Add a device" }).click();
+await page.getByText("Put these into the device").waitFor();
+await shot(page, "06-device-credentials");
+await page.getByRole("button", { name: "I've saved it" }).click();
+
+step("home");
+await page.getByRole("link", { name: "Home" }).click();
+await page.getByText("3 trusted people").waitFor();
+await shot(page, "07-home");
+
+step("hold SOS 3 s");
+{
+  const sos = page.getByRole("button", { name: "Hold for 3 seconds to alert your people" });
+  await sos.scrollIntoViewIfNeeded();
+  const box = (await sos.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(1500);
+  await shot(page, "08-sos-holding");
+  await page.waitForTimeout(1800);
+  await page.mouse.up();
+}
+await page.getByText("Your alert is on").waitFor();
+
+step("SMS backup from her phone");
+await page.getByText("Text them from your phone").waitFor();
+await page.getByRole("link", { name: "SMS Rima Akter" }).waitFor();
+await page.waitForTimeout(800);
+await shot(page, "09-alert-on");
+
+step("contact opens the watch link");
+const contactCtx = await browser.newContext({ ...phoneDevice });
+const cpage = await contactCtx.newPage();
+cpage.on("pageerror", (e: Error) => errors.push(`contact: ${e.message}`));
+await cpage.goto(`${BASE}/a/${await watchToken("Rima Akter")}`);
+await cpage.getByText("Farha Islam needs help").waitFor();
+await cpage.waitForTimeout(800);
+await shot(cpage, "10-contact-watch");
+
+step("I'm coming");
+await cpage.getByRole("button", { name: "I'm coming" }).click();
+await cpage.getByText("You said you are coming").waitFor();
+await shot(cpage, "11-contact-coming");
+
+step("owner sees it live");
+await page.getByText("Rima Akter is coming").waitFor({ timeout: 8000 });
+await shot(page, "12-owner-help-coming");
+
+step("owner holds I'm safe");
+await hold(page, "Hold: I'm safe", 1800);
+await page.getByText("3 trusted people").waitFor();
+await cpage.getByText("Farha is safe").waitFor({ timeout: 8000 });
+await shot(cpage, "13-contact-safe");
+
+step("history");
+await page.getByRole("link", { name: "History" }).click();
+await page.getByText("SOS in the app").first().click();
+await page.getByText("What happened").waitFor();
+await page.waitForTimeout(600);
+await shot(page, "14-history-detail");
+
+step("turn on the alert PIN and secret PIN");
+await page.getByRole("link", { name: "Settings" }).click();
+await page.getByLabel("Alert PIN").fill("2468");
+await page.getByLabel("Secret PIN, for danger").fill("1357");
+await page.getByLabel("Enter your password to confirm").first().fill("a strong pass 42");
+await page.getByRole("button", { name: "Turn on PIN" }).click();
+await page.getByText("PIN is on. You need it to end an alert.").waitFor();
+await page.getByText("PIN is on").scrollIntoViewIfNeeded();
+await shot(page, "15-settings-pin");
+
+if (SERVER_LOG) {
+  step("confirm the phone number with an SMS code");
+  await page.getByRole("button", { name: "Send code" }).click();
+  const vcode = await smsCodeFor(`+88${phone}`);
+  await page.getByLabel("Code from the SMS").fill(vcode);
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await page.getByText("Your number is confirmed.").waitFor();
+}
+
+step("name for SMS");
+await page.getByLabel("Name in SMS (English letters)").fill("Farha");
+await page.getByLabel("Name in SMS (English letters)").locator("xpath=ancestor::form").getByRole("button", { name: "Save" }).click();
+await page.waitForTimeout(500);
+await page.getByLabel("Name in SMS (English letters)").scrollIntoViewIfNeeded();
+await shot(page, "15b-settings-sms-name");
+
+step("duress: forced to stop the alert");
+await page.getByRole("link", { name: "Home" }).click();
+await hold(page, "Hold for 3 seconds to alert your people", 3300);
+await page.getByText("Your alert is on").waitFor();
+await hold(page, "Hold: I'm safe", 1800);
+const pinSheet = page.getByRole("dialog", { name: "Enter your alert PIN" });
+await pinSheet.getByLabel("PIN").fill("0000");
+await pinSheet.getByRole("button", { name: "End alert" }).click();
+await pinSheet.getByText("Wrong PIN.").waitFor();
+await shot(page, "16-pin-wrong");
+await pinSheet.getByLabel("PIN").fill("1357");
+await pinSheet.getByRole("button", { name: "End alert" }).click();
+// Her phone looks exactly like after "I'm safe"
+await page.getByText("3 trusted people").waitFor();
+await shot(page, "17-duress-looks-normal");
+
+step("contact is warned, and her location still updates");
+await cpage.goto(`${BASE}/a/${await watchToken("Rima Akter")}`);
+await cpage.getByText("She may be forced to stop her alert").waitFor();
+assert((await cpage.getByRole("link", { name: /Call Farha/ }).count()) === 0, "no call button after duress");
+await cpage.waitForTimeout(600);
+await shot(cpage, "18-contact-duress");
+const before = Number((await db.query("SELECT count(*) FROM alert_locations l JOIN alerts a ON a.id = l.alert_id JOIN users u ON u.id = a.user_id WHERE u.phone_idx = $1 AND a.status <> 'resolved'", [ownerIdx])).rows[0].count);
+await owner.setGeolocation({ latitude: 23.8172, longitude: 90.4281, accuracy: 10 });
+await page.waitForTimeout(16_500);
+const after = Number((await db.query("SELECT count(*) FROM alert_locations l JOIN alerts a ON a.id = l.alert_id JOIN users u ON u.id = a.user_id WHERE u.phone_idx = $1 AND a.status <> 'resolved'", [ownerIdx])).rows[0].count);
+assert(after > before, `silent location sharing (before ${before}, after ${after})`);
+assert((await page.getByText("Your alert is on").count()) === 0, "her screen stays normal");
+
+step("later, she ends the silent alert in Settings");
+await page.getByRole("link", { name: "Settings" }).click();
+await page.getByText("End a silent alert").first().click();
+await page.locator("details").getByLabel("Alert PIN").fill("2468");
+await page.locator("details").getByRole("button", { name: "End a silent alert" }).click();
+await page.getByText("Done. If an alert was still running").waitFor();
+await cpage.getByText("Farha is safe").waitFor({ timeout: 8000 });
+
+step("offline SOS: text people from the phone");
+await page.getByRole("link", { name: "Home" }).click();
+await page.getByText("3 trusted people").waitFor();
+await owner.setOffline(true);
+await page.getByText("You're offline. SOS still lets you text your people.").waitFor();
+await hold(page, "Hold for 3 seconds to alert your people", 3300);
+await page.getByText("No internet. Text your people now.").waitFor({ timeout: 10_000 });
+await page.getByRole("link", { name: "SMS Rima Akter" }).waitFor();
+const smsHref = await page.getByRole("link", { name: "SMS Rima Akter" }).getAttribute("href");
+assert(smsHref?.startsWith("sms:+8801711000011?&body=SafeMate%20SOS"), `sms link: ${smsHref}`);
+assert(decodeURIComponent(smsHref!).includes("maps.google.com/?q=23.81"), "location in SMS");
+await shot(page, "19-offline-sos");
+
+step("offline reload: the app still opens from the phone");
+await page.reload();
+await page.getByText("No internet. Text your people now.").waitFor({ timeout: 10_000 });
+
+step("back online: the alert goes out by itself");
+await owner.setOffline(false);
+await page.getByText("Your alert is on").waitFor({ timeout: 20_000 });
+await hold(page, "Hold: I'm safe", 1800);
+await page.getByRole("dialog", { name: "Enter your alert PIN" }).getByLabel("PIN").fill("2468");
+await page.getByRole("button", { name: "End alert" }).click();
+await page.getByText("3 trusted people").waitFor();
+
+step("safe trip: start");
+await page.getByRole("button", { name: /Safe trip/ }).click();
+await page.getByText("15 min", { exact: true }).click();
+await page.getByLabel("Where are you going? (optional)").fill("Home from campus");
+await shot(page, "21-trip-start");
+await page.getByRole("button", { name: "Start trip" }).click();
+await page.getByText("Safe trip: Home from campus").waitFor();
+await page.getByText(/1[45] min left/).waitFor();
+await shot(page, "22-trip-on");
+
+step("safe trip: +15 min");
+await page.getByRole("button", { name: "+15 min" }).click();
+await page.getByText(/(29|30) min left/).waitFor();
+
+step("safe trip: time is up");
+{
+  // Move the trip's time into the past, then run the server's "overdue" timer for that time.
+  const r = await db.query<{ id: string; due_at: Date }>(
+    `UPDATE trips SET due_at = now() - interval '1 minute'
+     WHERE ended_at IS NULL AND user_id = (SELECT id FROM users WHERE phone_idx = $1) RETURNING id, due_at`,
+    [ownerIdx],
+  );
+  const trip = r.rows[0]!;
+  await page.reload();
+  await page.getByText("Time is up. Are you safe?").waitFor();
+  await page.getByText(/Your people are alerted in [34]:\d\d/).waitFor();
+  await shot(page, "23-trip-time-up");
+  await db.query("INSERT INTO jobs(kind, payload, run_at) VALUES ('trip_overdue', $1, now())", [
+    { tripId: trip.id, dueAt: trip.due_at.toISOString() },
+  ]);
+}
+await page.getByText("You didn't check in from your safe trip").waitFor({ timeout: 20_000 });
+await shot(page, "24-trip-alert");
+
+step("contact sees why");
+await cpage.goto(`${BASE}/a/${await watchToken("Rima Akter")}`);
+await cpage.getByText("Farha didn't check in").waitFor();
+await cpage.getByText("Her trip: Home from campus").waitFor();
+await shot(cpage, "25-contact-trip");
+await hold(page, "Hold: I'm safe", 1800);
+await page.getByRole("dialog", { name: "Enter your alert PIN" }).getByLabel("PIN").fill("2468");
+await page.getByRole("button", { name: "End alert" }).click();
+await page.getByText("3 trusted people").waitFor();
+
+step("safe trip: 'I'm here' needs the PIN");
+await page.getByRole("button", { name: /Safe trip/ }).click();
+await page.getByRole("button", { name: "Start trip" }).click();
+await page.getByText("30 min left").or(page.getByText("29 min left")).waitFor();
+await page.getByRole("button", { name: "I'm here" }).click();
+await page.getByRole("dialog", { name: "Enter your alert PIN" }).getByLabel("PIN").fill("2468");
+await page.getByRole("dialog").getByRole("button", { name: "I'm here" }).click();
+await page.getByRole("button", { name: /Safe trip/ }).waitFor();
+
+step("fake call");
+await page.getByRole("button", { name: "Fake call" }).click();
+await page.getByText("Now", { exact: true }).click();
+await shot(page, "26-fake-call-setup");
+await page.getByRole("button", { name: "Start", exact: true }).click();
+await page.getByText("Incoming call").waitFor();
+await page.getByText("Ammu", { exact: true }).waitFor();
+await page.screenshot({ path: path.join(shots, "27-fake-call-ringing.png") });
+await page.getByRole("button", { name: "Accept" }).click();
+await page.getByText(/^00:0\d$/).waitFor();
+await page.screenshot({ path: path.join(shots, "28-fake-call-talking.png") });
+await page.getByRole("button", { name: "End", exact: true }).click();
+await page.getByText("3 trusted people").waitFor();
+
+step("helplines");
+await page.getByRole("button", { name: /Helplines/ }).click();
+assert((await page.getByRole("link", { name: /^109 Violence/ }).getAttribute("href")) === "tel:109", "109 link");
+assert((await page.getByRole("link", { name: /^999 National/ }).getAttribute("href")) === "tel:999", "999 link");
+await shot(page, "29-helplines");
+await page.getByRole("button", { name: "Close" }).click();
+
+step("Bangla");
+await page.getByRole("link", { name: "Settings" }).click();
+await page.getByRole("button", { name: "বাংলা" }).first().click();
+await page.getByText("অ্যালার্ট কীভাবে ছড়াবে").waitFor();
+await shot(page, "20-settings-bn");
+await page.getByRole("link", { name: "হোম" }).click();
+await page.getByText("৩ জন বিশ্বস্ত মানুষ").waitFor();
+await shot(page, "21-home-bn");
+
+step("contact invite page");
+const c = await db.query<{ id: string; invite_version: number }>(
+  "SELECT c.id, c.invite_version FROM contacts c JOIN users u ON u.id = c.user_id WHERE u.phone_idx = $1 AND c.name = 'Md. Hasan'",
+  [ownerIdx],
+);
+const inv = keys.signLink("invite", c.rows[0]!.id, c.rows[0]!.invite_version);
+await cpage.goto(`${BASE}/c/${inv}`);
+await cpage.getByText("Farha Islam trusts you").waitFor();
+await shot(cpage, "22-invite");
+
+step("bad link");
+await cpage.goto(`${BASE}/a/AAAAAAAAAAAAAAAAAAAAAA.bad`);
+await cpage.getByText("This link is not valid, or it has expired.").waitFor();
+
+if (SERVER_LOG) {
+  step("forgot password: SMS code, new password, logged in");
+  const fresh = await browser.newContext({ ...phoneDevice });
+  const rp = await fresh.newPage();
+  rp.on("pageerror", (e: Error) => errors.push(`reset: ${e.message}`));
+  await rp.goto(`${BASE}/login`);
+  await rp.getByRole("link", { name: "Forgot your password?" }).click();
+  await rp.getByLabel("Mobile number").fill(phone);
+  await rp.getByRole("button", { name: "Send code" }).click();
+  await rp.getByText("If this number has a SafeMate account").waitFor();
+  const rcode = await smsCodeFor(`+88${phone}`);
+  await rp.getByLabel("Code from the SMS").fill(rcode);
+  await rp.getByLabel("New password").fill("a newer pass 43");
+  await shot(rp, "23-reset");
+  await rp.getByRole("button", { name: "Save and log in" }).click();
+  // Logged in: the app now follows her saved language (Bangla, from the step above)
+  await rp.getByText(/3 trusted people|৩ জন বিশ্বস্ত মানুষ/).waitFor();
+  await shot(rp, "24-after-reset");
+  // the old session on the first phone is signed out
+  const meOld = await page.evaluate(async () => (await fetch("/api/me")).status);
+  assert(meOld === 401, `old session should be signed out (got ${meOld})`);
+}
+
+await browser.close();
+await db.end();
+assert(errors.length === 0, `browser errors:\n${errors.join("\n")}`);
+console.log(`\nAll steps passed. Screenshots in ${shots}`);

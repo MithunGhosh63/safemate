@@ -1,0 +1,72 @@
+# Decisions
+
+Short records of choices that shape the system. Each one says what was decided, why, and when to revisit it.
+
+### D1. Web app (PWA) first, native app later
+Installable from the browser with no store review, one codebase, and it works on cheap Android phones. A PWA cannot run in the background (no shake, power-button or voice trigger) and push on iPhone needs install. The Guard device and a later native app cover those gaps (see PROBLEMS P17).
+
+### D2. TypeScript end to end: Fastify + PostgreSQL + React
+One language for API, web, shared validation and the simulator, so a schema change breaks the build in every place it matters. Fastify is fast and has first-class hooks for security. Postgres gives transactions, row locks, a job queue (`SKIP LOCKED`) and pub/sub (`NOTIFY`) without extra services. Revisit when a single Postgres is the bottleneck (far away).
+
+### D3. Plain SQL instead of an ORM
+The alert engine relies on row locks, partial unique indexes and `SKIP LOCKED`. Writing that SQL directly is clearer and easier to audit than ORM workarounds. Migrations are numbered `.sql` files applied once under an advisory lock.
+
+### D4. Contacts don't need accounts
+In an emergency a contact must act in seconds, and asking her mother to sign up first is a failure. Each contact gets an unguessable signed link (invite) and each alert gets a signed watch link per contact. Links can be revoked by bumping `invite_version`. The cost is that links can be forwarded, so they show only what that contact needs and expire after the alert.
+
+### D5. The device sends the SMS, not the server
+SMS gateways in Bangladesh charge per message and need sender registration. The Guard has its own SIM, so SMS works with **no internet at all**, which is the case that matters most. The server tells the device who to text (`smsTargets`), and the device reports back. App-only alerts reach contacts by push, and by SMS sent from her own phone (D15).
+
+### D6. Live updates with Server-Sent Events + Postgres NOTIFY
+One-way updates are all the screens need. SSE runs over normal HTTP, reconnects by itself and passes through proxies. NOTIFY makes it work across several server copies. Events carry no personal data, only "alert X changed", and clients refetch with their own credentials.
+
+### D7. Location only during an alert
+SafeMate never tracks in the background. That protects women from a controlling partner or family member who could otherwise use the app to watch them. The trail is hidden from contacts once she is safe and deleted after 30 days.
+
+### D8. Holds, not taps, for big actions
+Start SOS = 3 s hold. End alert = hold. This stops pocket triggers and stops someone else from cancelling with a quick tap. Motion alerts from the device get a 15 s cancel window with vibration first.
+
+### D9. Escalation in tiers with a timer
+Telling all ten contacts at once causes panic and people assume someone else will help. Tier 1 (default 2 people) is told first. If nobody says "I'm coming" within the wait time (default 2 minutes), the next people are told. "I can't come" escalates immediately. She chooses both numbers in Settings.
+
+### D10. Test alerts never escalate
+People only trust a safety button they have tried. A test alert reaches tier 1 marked TEST and stops there.
+
+### D11. HMAC request signing for the device (not a bearer token)
+A token in an HTTP header can be copied from a log or a proxy. With HMAC the secret never leaves the device, and timestamp + nonce stop replays. The secret is encrypted at rest in the DB.
+
+### D12. English by default, Bangla one tap away
+The interface opens in English (decided 31 Oct 2026); Bangla is one tap away on the welcome page and in Settings, and her choice is remembered on the phone and in her account. All copy lives in one dictionary with identical keys, so both languages always have every screen. The Hind Siliguri font covers both scripts. SMS stays in English letters because Bangla (UCS-2) fits only 70 characters per part.
+
+### D13. One container serves API and PWA
+Simple to deploy on a single VPS with Docker Compose and Caddy for HTTPS. The static files can move to a CDN later without code changes.
+
+### D14. Duress PIN: look ended, keep going
+If someone forces her to stop the alert, the worst outcome is that it actually stops. With an alert PIN set, ending needs the PIN; the secret duress PIN gives the exact same screen as "I'm safe", but the server keeps the alert open, warns everyone at once and keeps taking her location. Her own views (active alert, history, timeline) are masked to look ended at that moment, and nothing is pushed to her phone. The "end silent alert" form always answers the same, so it can't be used to check. Trade-off: the password fallback for a forgotten PIN ends alerts for real (PROBLEMS P28). The Guard has the same thing as a button pattern (tap, tap, hold Cancel), and its warning goes out by SMS too (PROBLEMS P29).
+
+### D15. SMS from her own phone, not from the server
+The web can't send SMS, but an `sms:` link opens her messaging app with the number and text filled in, so she only presses Send. This costs nothing and works with no internet. It covers app-only users (no Guard) and contacts who never turned on notifications. A paid server SMS gateway can be added later for SMS without the extra tap.
+
+### D16. Offline-first SOS
+Her people's names and numbers and her profile are kept on the phone (cleared on log out). The service worker stores the app's files on first visit, so the app opens with no network. An SOS pressed offline is saved on the phone and sent automatically when the connection returns, while the SMS screen lets her reach people right away.
+
+### D17. Phone numbers encrypted, found by a blind index
+Who a woman trusts, and their numbers, is exactly what an abuser would want from a leaked database. Every number is stored AES-256-GCM encrypted (with "phone" as associated data, so a ciphertext can't be moved to another column) plus HMAC-SHA256(phone) under a separate derived key for exact-match lookups and uniqueness. Both keys come from APP_SECRET via HKDF and never touch the database. Cost: no partial search on numbers (not needed), and APP_SECRET becomes critical to keep (PROBLEMS P31). Migrations can now carry a code step (`-- @hook`, `data-migrations.ts`) for changes SQL can't do; it runs in the same transaction, so a failed conversion changes nothing.
+
+### D18. Backups with plain tools
+A small `postgres:16-alpine` service runs `pg_dump` every 24 hours into `./backups` (owner-only files, written to a temporary name first, 14 days kept). Restore is one script that checks the file before touching the database and restores in a single transaction. No extra backup product to learn or pay for. Off-server copies are left to the operator (e.g. rclone to cloud storage) until there is a real server.
+
+### D19. Firmware: pure logic + tasks + "deliver until done"
+Everything that can be decided without hardware (button gestures, motion rules, SMS texts and splitting, phone numbers, request signing, offline escalation) is plain C++ in `firmware/safemate-guard/src/core`, tested on a computer, with the signature checked against the server's own code. The hardware layer runs networking and the SIM800L in their own FreeRTOS tasks, so a slow server or SMS never blocks the buttons. The main loop never calls the server directly: it records what the server should know, and the network task delivers each item, oldest first, whenever there is a connection. That is how an alert started in a dead zone still reaches the history, in the right order, when WiFi returns. SMS always go first, from the device, before any network step.
+
+### D20. Server SMS: optional, cheap to run, private
+A gateway costs money per SMS, so nothing depends on it. Without one, the Guard and her phone still text people. With one, it covers what the phone can't: password reset, proving the number is hers, invites, and alert SMS to people who can't get notifications. Alert SMS go only for alerts started in the app (the Guard texts people itself) and never for tests. Each person gets one SOS SMS per alert, plus the duress warning and "she is safe". Codes are stored as an HMAC under their own derived key, and the SMS log holds only the number's keyed index, no number and no text. A daily cap protects the balance. Two Bangladeshi gateways are supported behind one small interface (sms.net.bd, bulksmsbd.net). Adding another is one class.
+
+### D21. "Name in SMS"
+Bangla letters turn an SMS into Unicode (70 characters per part), and the Guard's SIM800L can't send them at all. Rather than transliterate automatically (and get names wrong), she chooses her name for SMS in English letters. If her name is already in English letters, it is used as is.
+
+### D22. Safe trip runs on the server
+A check-in timer on the phone fails exactly when it is needed: the phone is switched off, taken, or the browser stops the page. So the phone only starts the trip; the time is kept in the server's job queue (the same one that escalates alerts), and the alert starts there with the last location the phone sent. Two jobs per due time (reminder, then alert after 5 minutes) carry the time they were made for, so an extension simply makes the old jobs do nothing. A finished trip keeps no note and no location. Ending a trip uses the same alert PIN and duress PIN as ending an alert, because "I'm here" is just as easy to force.
+
+### D23. Fake call and helplines stay on the phone
+A fake call is only useful if nobody can tell it is fake, so the screen is a plain, generic call screen (not SafeMate's look and not a copy of any phone brand), and the caller only "speaks" when the phone has a voice for her language; a wrong-language voice would give it away. Nothing is sent to the server: there is nothing to log and nothing to leak. The sound is made in the browser (no audio files), started from her tap because browsers block sound that a tap didn't start. The helpline numbers are part of the app, so they work with no internet; they need checking once a year.

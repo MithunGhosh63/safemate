@@ -1,0 +1,106 @@
+import { AckInput, PushSubscriptionInput, type InviteView } from "@safemate/shared";
+import type { FastifyInstance } from "fastify";
+import type { Ctx } from "../ctx.ts";
+import { Keys } from "../lib/crypto.ts";
+import { noStore, notFound, parse } from "../lib/http.ts";
+import { acknowledge, getWatchView, markOpened, resolveWatchToken } from "../services/alerts.ts";
+
+/**
+ * Routes used by trusted contacts. They have no account: access is through signed links.
+ *   /api/watch/:token   one alert, one contact (link sent by push or by the device's SMS)
+ *   /api/invite/:token  standing invitation, used to turn on notifications
+ */
+export async function watchRoutes(app: FastifyInstance, ctx: Ctx) {
+  const watch = async (token: string) => {
+    const w = await resolveWatchToken(ctx, token);
+    if (!w) throw notFound("link_invalid_or_expired");
+    return w;
+  };
+
+  app.get<{ Params: { token: string } }>("/watch/:token", async (req, reply) => {
+    noStore(reply);
+    const w = await watch(req.params.token);
+    await markOpened(ctx, w.alertContactId);
+    return { view: await getWatchView(ctx, w.alertContactId) };
+  });
+
+  app.post<{ Params: { token: string } }>(
+    "/watch/:token/ack",
+    { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } },
+    async (req, reply) => {
+      noStore(reply);
+      const w = await watch(req.params.token);
+      const { type } = parse(AckInput, req.body);
+      await acknowledge(ctx, w.alertContactId, type, "web");
+      return { view: await getWatchView(ctx, w.alertContactId) };
+    },
+  );
+
+  // ---- invitations -------------------------------------------------------
+
+  const invite = async (token: string) => {
+    const id = Keys.linkId(token);
+    if (!id) throw notFound("link_invalid_or_expired");
+    const r = await ctx.db.query<{
+      id: string;
+      name: string;
+      invite_version: number;
+      accepted_at: string | null;
+      owner_name: string;
+      push_count: number;
+    }>(
+      `SELECT c.id, c.name, c.invite_version, c.accepted_at, u.name AS owner_name,
+              (SELECT count(*)::int FROM push_subscriptions p WHERE p.contact_id = c.id) AS push_count
+       FROM contacts c JOIN users u ON u.id = c.user_id WHERE c.id = $1`,
+      [id],
+    );
+    const c = r.rows[0];
+    if (!c || !ctx.keys.verifyLink("invite", token, c.invite_version)) throw notFound("link_invalid_or_expired");
+    return c;
+  };
+
+  const inviteView = (c: Awaited<ReturnType<typeof invite>>): InviteView => ({
+    ownerName: c.owner_name,
+    contactName: c.name,
+    acceptedAt: c.accepted_at,
+    pushEnabled: c.push_count > 0,
+  });
+
+  app.get<{ Params: { token: string } }>("/invite/:token", async (req, reply) => {
+    noStore(reply);
+    return { invite: inviteView(await invite(req.params.token)), pushPublicKey: ctx.push.publicKey };
+  });
+
+  app.post<{ Params: { token: string } }>("/invite/:token/accept", async (req, reply) => {
+    noStore(reply);
+    const c = await invite(req.params.token);
+    await ctx.db.query("UPDATE contacts SET accepted_at = COALESCE(accepted_at, now()) WHERE id = $1", [c.id]);
+    return { invite: inviteView(await invite(req.params.token)) };
+  });
+
+  app.post<{ Params: { token: string } }>("/invite/:token/push", async (req, reply) => {
+    noStore(reply);
+    const c = await invite(req.params.token);
+    const sub = parse(PushSubscriptionInput, req.body);
+    await ctx.db.query(
+      `INSERT INTO push_subscriptions(contact_id, endpoint, p256dh, auth) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (endpoint) DO UPDATE SET contact_id = $1, user_id = NULL, p256dh = $3, auth = $4`,
+      [c.id, sub.endpoint, sub.keys.p256dh, sub.keys.auth],
+    );
+    await ctx.db.query("UPDATE contacts SET accepted_at = COALESCE(accepted_at, now()) WHERE id = $1", [c.id]);
+    return { invite: inviteView(await invite(req.params.token)) };
+  });
+
+  /** Contact turns notifications off (on this phone, or everywhere). */
+  app.post<{ Params: { token: string } }>("/invite/:token/push/remove", async (req, reply) => {
+    noStore(reply);
+    const c = await invite(req.params.token);
+    const body = (req.body ?? {}) as { endpoint?: unknown };
+    if (typeof body.endpoint === "string") {
+      await ctx.db.query("DELETE FROM push_subscriptions WHERE contact_id = $1 AND endpoint = $2", [c.id, body.endpoint]);
+    } else {
+      await ctx.db.query("DELETE FROM push_subscriptions WHERE contact_id = $1", [c.id]);
+    }
+    return { invite: inviteView(await invite(req.params.token)) };
+  });
+}

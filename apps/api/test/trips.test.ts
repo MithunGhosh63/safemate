@@ -1,0 +1,201 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Client, json, registerUser, runDueJobs, setup, type TestEnv } from "./helpers.ts";
+
+let env: TestEnv;
+beforeAll(async () => {
+  env = await setup();
+});
+afterAll(async () => {
+  await env.close();
+});
+
+const PUSH_KEYS = {
+  p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM",
+  auth: "tBHItJI5svbpez7KI4CCXg",
+};
+const DHAKA = { lat: 23.7808, lng: 90.4075, accuracy: 12 };
+const watchToken = (url: string) => url.split("/a/")[1]!;
+
+/** Owner with two contacts; Rima has notifications on, and so does the owner's own phone. */
+async function owner(phone: string, name: string) {
+  const c = await registerUser(env.app, phone, name);
+  await c.patch("/api/me", { initialNotifyCount: 2 });
+  const ids: string[] = [];
+  for (const [i, n] of ["Rima", "Hasan"].entries()) {
+    ids.push(json(await c.post("/api/contacts", { name: n, phone: `01713${phone.slice(-4)}${i}0` })).contact.id);
+  }
+  const invite: string = json(await c.get(`/api/contacts/${ids[0]}/invite`)).url;
+  await new Client(env.app).post(`/api/invite/${invite.split("/c/")[1]}/push`, { endpoint: `https://push.example.com/c${phone}`, keys: PUSH_KEYS });
+  await c.post("/api/me/push", { endpoint: `https://push.example.com/u${phone}`, keys: PUSH_KEYS });
+  const userId: string = json(await c.get("/api/me")).me.id;
+  return { c, ids, userId };
+}
+
+/** Run only the jobs made for one due time of a trip (what the clock would do at that moment). */
+async function runJobsFor(tripId: string, dueAt: string) {
+  await env.ctx.db.query(
+    "UPDATE jobs SET run_at = now() - interval '1 second' WHERE done_at IS NULL AND payload->>'tripId' = $1 AND payload->>'dueAt' = $2",
+    [tripId, dueAt],
+  );
+  return env.ctx.jobs.tick();
+}
+
+describe("safe trip", () => {
+  it("starts one trip at a time, within limits", async () => {
+    const { c } = await owner("01711400001", "Mitu");
+    expect((await c.post("/api/trips", { minutes: 2 })).statusCode).toBe(400);
+    expect((await c.post("/api/trips", { minutes: 241 })).statusCode).toBe(400);
+
+    const res = await c.post("/api/trips", { minutes: 30, note: "Home from campus", location: DHAKA });
+    expect(res.statusCode).toBe(201);
+    const trip = json(res).trip;
+    expect(trip.note).toBe("Home from campus");
+    expect(trip.graceSec).toBe(300);
+    expect(trip.lastLocation.lat).toBeCloseTo(DHAKA.lat);
+    const minutes = (Date.parse(trip.dueAt) - Date.parse(trip.startedAt)) / 60_000;
+    expect(minutes).toBeGreaterThan(29.9);
+    expect(minutes).toBeLessThan(30.1);
+
+    expect(json(await c.get("/api/trips/active")).trip.id).toBe(trip.id);
+    const again = await c.post("/api/trips", { minutes: 30 });
+    expect(again.statusCode).toBe(409);
+    expect(json(again).error).toBe("trip_active");
+
+    await c.post(`/api/trips/${trip.id}/end`, { reason: "cancelled" });
+  });
+
+  it("'I'm here' ends it, forgets where she went, and nobody is alerted", async () => {
+    const { c, userId } = await owner("01711400002", "Lamia");
+    const trip = json(await c.post("/api/trips", { minutes: 20, note: "Dhanmondi", location: DHAKA })).trip;
+    expect(json(await c.post(`/api/trips/${trip.id}/end`, { reason: "arrived" }))).toEqual({ ok: true });
+    expect(json(await c.get("/api/trips/active")).trip).toBeNull();
+
+    const row = (await env.ctx.db.query("SELECT * FROM trips WHERE id = $1", [trip.id])).rows[0];
+    expect(row.end_reason).toBe("arrived");
+    expect(row.note).toBeNull();
+    expect(row.last_lat).toBeNull();
+
+    await runDueJobs(env);
+    const alerts = await env.ctx.db.query("SELECT 1 FROM alerts WHERE user_id = $1", [userId]);
+    expect(alerts.rowCount).toBe(0);
+    expect((await c.post(`/api/trips/${trip.id}/end`, { reason: "arrived" })).statusCode).toBe(409);
+  });
+
+  it("reminds her when time is up, then alerts her people with her last location", async () => {
+    const { c, ids, userId } = await owner("01711400003", "Sadia");
+    const trip = json(await c.post("/api/trips", { minutes: 15, note: "Rickshaw to Mirpur", location: DHAKA })).trip;
+    const later = { lat: 23.8069, lng: 90.3687, accuracy: 20 };
+    expect((await c.post(`/api/trips/${trip.id}/location`, { location: later })).statusCode).toBe(200);
+    env.ctx.push.sent.length = 0;
+
+    // At the due time: only her own phone hears, nobody else.
+    await env.ctx.db.query(
+      "UPDATE jobs SET run_at = now() - interval '1 second' WHERE done_at IS NULL AND kind = 'trip_due' AND payload->>'tripId' = $1",
+      [trip.id],
+    );
+    await env.ctx.jobs.tick();
+    expect(env.ctx.push.sent.map((p) => p.target)).toEqual([`user:${userId}`]);
+    expect(env.ctx.push.sent[0]!.msg.body).toContain("I'm here");
+    expect(json(await c.get("/api/alerts/active")).alert).toBeNull();
+
+    // Grace time over: the alert starts by itself.
+    await runJobsFor(trip.id, trip.dueAt);
+    const alert = json(await c.get("/api/alerts/active")).alert;
+    expect(alert.source).toBe("trip_timer");
+    expect(alert.lastLocation.lat).toBeCloseTo(later.lat);
+    expect(json(await c.get("/api/trips/active")).trip).toBeNull();
+
+    const push = env.ctx.push.sent.find((p) => p.target === `contact:${ids[0]}`)!;
+    expect(push.msg.title).toContain("didn't check in");
+    expect(push.msg.body).toContain("Rickshaw to Mirpur");
+
+    const rima = alert.contacts.find((x: { name: string }) => x.name === "Rima");
+    const w = json(await new Client(env.app).get(`/api/watch/${watchToken(rima.watchUrl)}`)).view;
+    expect(w.trip.note).toBe("Rickshaw to Mirpur");
+    expect(w.lastLocation.lat).toBeCloseTo(later.lat);
+
+    // Running the job again (a retry) changes nothing.
+    await runDueJobs(env);
+    const n = await env.ctx.db.query("SELECT count(*)::int AS n FROM alerts WHERE user_id = $1", [userId]);
+    expect(n.rows[0].n).toBe(1);
+    await c.post(`/api/alerts/${alert.id}/resolve`, { reason: "safe" });
+  });
+
+  it("an extension moves the time; the old timer does nothing", async () => {
+    const { c, userId } = await owner("01711400004", "Puja");
+    const trip = json(await c.post("/api/trips", { minutes: 10 })).trip;
+    const ext = json(await c.post(`/api/trips/${trip.id}/extend`, { minutes: 15 })).trip;
+    expect(ext.extendCount).toBe(1);
+    expect(Date.parse(ext.dueAt) - Date.parse(trip.dueAt)).toBeGreaterThanOrEqual(15 * 60_000 - 1000);
+
+    env.ctx.push.sent.length = 0;
+    await runJobsFor(trip.id, trip.dueAt);
+    expect(env.ctx.push.sent).toHaveLength(0);
+    expect(json(await c.get("/api/alerts/active")).alert).toBeNull();
+    expect(json(await c.get("/api/trips/active")).trip.id).toBe(trip.id);
+
+    // Never longer than 12 hours in total.
+    for (let i = 0; i < 6; i++) await c.post(`/api/trips/${trip.id}/extend`, { minutes: 120 });
+    const tooLong = await c.post(`/api/trips/${trip.id}/extend`, { minutes: 120 });
+    expect(tooLong.statusCode).toBe(400);
+    expect(json(tooLong).error).toBe("trip_too_long");
+
+    await runDueJobs(env); // every timer, old and new
+    const a = json(await c.get("/api/alerts/active")).alert;
+    expect(a.source).toBe("trip_timer");
+    await c.post(`/api/alerts/${a.id}/resolve`, { reason: "safe" });
+    expect((await env.ctx.db.query("SELECT 1 FROM alerts WHERE user_id = $1", [userId])).rowCount).toBe(1);
+  });
+
+  it("with an alert PIN: needs it, and the duress PIN looks like 'I'm here' but warns everyone", async () => {
+    const { c, ids, userId } = await owner("01711400005", "Rumana");
+    await c.put("/api/me/pin", { password: "correct horse 1", safePin: "2468", duressPin: "1357" });
+    const trip = json(await c.post("/api/trips", { minutes: 30, note: "Uttara", location: DHAKA })).trip;
+
+    expect(json(await c.post(`/api/trips/${trip.id}/end`, { reason: "arrived" })).error).toBe("pin_required");
+    expect((await c.post(`/api/trips/${trip.id}/end`, { reason: "arrived", pin: "0000" })).statusCode).toBe(403);
+    expect(json(await c.get("/api/trips/active")).trip.id).toBe(trip.id);
+
+    env.ctx.push.sent.length = 0;
+    const res = json(await c.post(`/api/trips/${trip.id}/end`, { reason: "arrived", pin: "1357" }));
+    expect(res.ok).toBe(true);
+    expect(typeof res.silent).toBe("string");
+    // Her screens show nothing.
+    expect(json(await c.get("/api/trips/active")).trip).toBeNull();
+    expect(json(await c.get("/api/alerts/active")).alert).toBeNull();
+    // Her people get the warning, not a "didn't check in" message.
+    const toRima = env.ctx.push.sent.filter((p) => p.target === `contact:${ids[0]}`);
+    expect(toRima.map((p) => p.msg.title)).toEqual([expect.stringContaining("may be forced")]);
+    const a = (await env.ctx.db.query("SELECT source, duress_at, hidden_from_owner FROM alerts WHERE user_id = $1", [userId])).rows[0];
+    expect(a).toMatchObject({ source: "trip_timer", hidden_from_owner: true });
+    expect(a.duress_at).not.toBeNull();
+    await c.post("/api/alerts/silent/end", { pin: "2468" });
+
+    // A new trip ends with the real PIN as normal.
+    const t2 = json(await c.post("/api/trips", { minutes: 30 })).trip;
+    expect(json(await c.post(`/api/trips/${t2.id}/end`, { reason: "arrived", pin: "2468" }))).toEqual({ ok: true });
+  });
+
+  it("is hers alone", async () => {
+    const a = await owner("01711400006", "Nabila");
+    const b = await owner("01711400007", "Tonni");
+    const trip = json(await a.c.post("/api/trips", { minutes: 30 })).trip;
+    expect((await b.c.post(`/api/trips/${trip.id}/end`, { reason: "arrived" })).statusCode).toBe(404);
+    expect((await b.c.post(`/api/trips/${trip.id}/extend`, { minutes: 30 })).statusCode).toBe(404);
+    expect((await b.c.post(`/api/trips/${trip.id}/location`, { location: DHAKA })).statusCode).toBe(404);
+    expect((await new Client(env.app).get("/api/trips/active")).statusCode).toBe(401);
+    await a.c.post(`/api/trips/${trip.id}/end`, { reason: "cancelled" });
+  });
+
+  it("joins an SOS she already started instead of making a second alert", async () => {
+    const { c, userId } = await owner("01711400008", "Shila");
+    const trip = json(await c.post("/api/trips", { minutes: 30 })).trip;
+    const sos = json(await c.post("/api/alerts", { source: "app_button" })).alert;
+    await runDueJobs(env);
+    const rows = (await env.ctx.db.query("SELECT id FROM alerts WHERE user_id = $1", [userId])).rows;
+    expect(rows.map((r) => r.id)).toEqual([sos.id]);
+    const t = (await env.ctx.db.query("SELECT end_reason, alert_id FROM trips WHERE id = $1", [trip.id])).rows[0];
+    expect(t).toEqual({ end_reason: "alerted", alert_id: sos.id });
+    await c.post(`/api/alerts/${sos.id}/resolve`, { reason: "safe" });
+  });
+});

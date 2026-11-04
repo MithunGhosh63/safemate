@@ -1,0 +1,39 @@
+import { buildApp } from "./app.ts";
+import { loadConfig } from "./config.ts";
+import { createCtx } from "./ctx.ts";
+import { migrationHooks } from "./db/data-migrations.ts";
+import { migrate } from "./db/migrator.ts";
+import { Keys } from "./lib/crypto.ts";
+import { createPool } from "./db/pool.ts";
+import { ensureCleanupScheduled, setupJobs } from "./worker.ts";
+
+const config = loadConfig();
+const db = createPool(config.databaseUrl);
+
+const applied = await migrate(db, { hooks: migrationHooks(new Keys(config.appSecret)) });
+if (applied.length) console.log(`[db] applied migrations: ${applied.join(", ")}`);
+
+const ctx = createCtx(config, db, (msg) => console.log(`[safemate] ${msg}`));
+if (!ctx.push.enabled) console.log("[push] VAPID keys not set: notifications to contacts are disabled.");
+
+const app = await buildApp(ctx);
+await ctx.realtime.start();
+setupJobs(ctx);
+await ensureCleanupScheduled(ctx);
+ctx.jobs.start();
+
+await app.listen({ port: config.port, host: config.host });
+
+let closing = false;
+async function shutdown(signal: string) {
+  if (closing) return;
+  closing = true;
+  console.log(`[safemate] ${signal} received, shutting down`);
+  ctx.jobs.stop();
+  await app.close().catch(() => {});
+  await ctx.realtime.stop();
+  await db.end().catch(() => {});
+  process.exit(0);
+}
+process.on("SIGINT", () => void shutdown("SIGINT"));
+process.on("SIGTERM", () => void shutdown("SIGTERM"));

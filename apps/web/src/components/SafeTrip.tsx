@@ -1,0 +1,306 @@
+import { TRIP_NOTE_MAX } from "@safemate/shared/constants";
+import type { Trip } from "@safemate/shared/types";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { get, post } from "../lib/api";
+import { getQuickLocation, toInput } from "../lib/geo";
+import { useNow } from "../lib/hooks";
+import { useI18n } from "../lib/i18n";
+import { isUnreachable } from "../lib/offline";
+import { pushSupport, subscribeToPush } from "../lib/push";
+import { keys, useActiveTrip, useMe } from "../lib/queries";
+import { setSilentAlert } from "../lib/silent";
+import { TripIcon } from "./Icons";
+import { Button, Field, Notice, Sheet } from "./ui";
+
+const CHOICES = [15, 30, 45, 60, 90, 120];
+
+/**
+ * Safe trip: she says how long she needs. If she has not tapped "I'm here" by then, she gets a
+ * reminder, and a few minutes later her people are alerted. The server keeps the time, so it
+ * works even if her phone is switched off or taken.
+ */
+export function SafeTrip({ canStart }: { canStart: boolean }) {
+  const trip = useActiveTrip();
+  if (trip.isLoading) return null;
+  return trip.data ? <TripCard trip={trip.data} /> : <StartTrip canStart={canStart} />;
+}
+
+/** The reminder needs notifications on her own phone. Asks only when she starts a trip. */
+async function ensureReminders(): Promise<void> {
+  if (pushSupport() !== "supported") return;
+  try {
+    const { publicKey } = await get<{ publicKey: string | null }>("/push/public-key");
+    if (!publicKey) return;
+    const sub = await subscribeToPush(publicKey);
+    if (sub) await post("/me/push", sub);
+  } catch {
+    /* the alert itself does not depend on the reminder */
+  }
+}
+
+function StartTrip({ canStart }: { canStart: boolean }) {
+  const { s, f, locale, errorText } = useI18n();
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [minutes, setMinutes] = useState(30);
+  const [note, setNote] = useState("");
+  const now = useNow(30_000);
+
+  const start = useMutation({
+    mutationFn: async () => {
+      void ensureReminders();
+      const { location } = await getQuickLocation(3000);
+      return (await post<{ trip: Trip }>("/trips", { minutes, note: note.trim() || undefined, location })).trip;
+    },
+    onSuccess: (t) => {
+      qc.setQueryData(keys.trip, t);
+      setOpen(false);
+      setNote("");
+    },
+  });
+
+  const time = (ms: number) => new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(new Date(ms));
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          start.reset();
+          setOpen(true);
+        }}
+        className="surface flex w-full items-center gap-3.5 px-4 py-4 text-left transition-transform active:scale-[0.99]"
+      >
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ink text-white shadow-[0_8px_16px_-10px_rgb(29_35_80/0.9)]">
+          <TripIcon size={22} />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-[17px] font-semibold">{s.trip.title}</span>
+          <span className="block text-[15px] text-muted">{s.trip.pitch}</span>
+        </span>
+      </button>
+
+      <Sheet open={open} onClose={() => setOpen(false)} title={s.trip.title}>
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (canStart) start.mutate();
+          }}
+        >
+          <fieldset>
+            <legend className="mb-2 text-[15px] font-medium text-ink-2">{s.trip.howLong}</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {CHOICES.map((m) => (
+                <label
+                  key={m}
+                  className={`flex h-12 cursor-pointer items-center justify-center rounded-[var(--radius-soft)] border text-[16px] font-semibold has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-turmeric-bright ${
+                    minutes === m ? "border-ink bg-ink text-white" : "border-line bg-card text-ink"
+                  }`}
+                >
+                  <input type="radio" name="minutes" value={m} checked={minutes === m} onChange={() => setMinutes(m)} className="sr-only" />
+                  {m < 60 ? f(s.trip.min, { n: m }) : m % 60 ? f(s.trip.hoursMin, { h: Math.floor(m / 60), m: m % 60 }) : f(s.trip.hours, { h: m / 60 })}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <Field
+            label={s.trip.noteLabel}
+            placeholder={s.trip.notePlaceholder}
+            maxLength={TRIP_NOTE_MAX}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <p className="text-[15px] text-ink-2">{f(s.trip.explain, { time: time(now + minutes * 60_000) })}</p>
+          {!canStart ? <Notice tone="warn">{s.trip.needPeople}</Notice> : null}
+          {start.error ? <Notice tone="error">{errorText(start.error)}</Notice> : null}
+          <Button type="submit" size="lg" block busy={start.isPending} disabled={!canStart}>
+            {s.trip.start}
+          </Button>
+        </form>
+      </Sheet>
+    </>
+  );
+}
+
+/** While the trip screen is open, her phone tells the server where she is (at most once a minute). */
+function useTripLocation(tripId: string) {
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!("geolocation" in navigator)) return;
+    let last = 0;
+    let stopped = false;
+    const id = navigator.geolocation.watchPosition(
+      (p) => {
+        if (stopped || Date.now() - last < 60_000) return;
+        last = Date.now();
+        post(`/trips/${tripId}/location`, { location: toInput(p) }).catch((err: { status?: number }) => {
+          if (err.status === 404 || err.status === 409) {
+            stopped = true; // the trip ended (or became an alert) elsewhere
+            void qc.invalidateQueries({ queryKey: keys.trip });
+            void qc.invalidateQueries({ queryKey: keys.active });
+          } else last = 0; // try again with the next position
+        });
+      },
+      () => {},
+      { enableHighAccuracy: true, maximumAge: 30_000 },
+    );
+    return () => {
+      stopped = true;
+      navigator.geolocation.clearWatch(id);
+    };
+  }, [tripId, qc]);
+}
+
+function TripCard({ trip }: { trip: Trip }) {
+  const i = useI18n();
+  const { s, f, locale } = i;
+  const qc = useQueryClient();
+  const me = useMe().data;
+  const due = Date.parse(trip.dueAt);
+  const alertAt = due + trip.graceSec * 1000;
+  const [fast, setFast] = useState(false);
+  const now = useNow(fast ? 1000 : 15_000);
+  const overdue = now >= due;
+  useEffect(() => setFast(Date.now() >= due - 60_000), [now, due]);
+  useTripLocation(trip.id);
+
+  // The alert has started on the server: show it as soon as possible.
+  useEffect(() => {
+    if (now < alertAt) return;
+    void qc.invalidateQueries({ queryKey: keys.active });
+    void qc.invalidateQueries({ queryKey: keys.trip });
+  }, [now >= alertAt]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  type Reason = "arrived" | "cancelled";
+  const end = useMutation({
+    mutationFn: (body: { reason: Reason; pin?: string; password?: string }) =>
+      post<{ ok: true; silent?: string }>(`/trips/${trip.id}/end`, body),
+    onSuccess: (d) => {
+      // Duress PIN: looks exactly the same, while her phone keeps sending its location quietly.
+      if (d.silent) setSilentAlert(d.silent);
+      setEnding(null);
+      qc.setQueryData(keys.trip, null);
+    },
+    onError: (err: { status?: number }) => {
+      setSecret("");
+      if (err.status === 409) void qc.invalidateQueries({ queryKey: keys.trip });
+    },
+  });
+  const extend = useMutation({
+    mutationFn: async () => (await post<{ trip: Trip }>(`/trips/${trip.id}/extend`, { minutes: 15 })).trip,
+    onSuccess: (t) => qc.setQueryData(keys.trip, t),
+  });
+
+  const [ending, setEnding] = useState<Reason | null>(null);
+  const [usePassword, setUsePassword] = useState(false);
+  const [secret, setSecret] = useState("");
+  const finish = (reason: Reason) => {
+    end.reset();
+    if (me?.pinSet) {
+      setSecret("");
+      setUsePassword(false);
+      setEnding(reason);
+    } else end.mutate({ reason });
+  };
+
+  const time = new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(new Date(due));
+  const left = Math.max(0, Math.ceil((due - now) / 60_000));
+  const graceLeft = Math.max(0, Math.ceil((alertAt - now) / 1000));
+  const mmss = `${Math.floor(graceLeft / 60)}:${String(graceLeft % 60).padStart(2, "0")}`;
+  const error = end.error ?? extend.error;
+
+  return (
+    <>
+    <section
+      aria-live="polite"
+      className={`rounded-[22px] px-5 py-5 ${overdue ? "border-2 border-thread bg-thread-wash" : "hero-ink text-white shadow-[var(--shadow-float)]"}`}
+    >
+      <p className={`flex items-center gap-2 text-[15px] ${overdue ? "text-thread-deep" : "opacity-90"}`}>
+        <TripIcon size={18} />
+        {trip.note ? f(s.trip.onWithNote, { note: trip.note }) : s.trip.on}
+      </p>
+      {overdue ? (
+        <>
+          <p className="mt-1 text-[24px] font-bold leading-tight text-thread-deep">{s.trip.timeUp}</p>
+          <p className="mt-1 text-[16px] text-ink">
+            {graceLeft > 0 ? f(s.trip.alertIn, { time: mmss }) : s.trip.alerting}
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="mt-1 text-[28px] font-bold leading-tight">
+            {left >= 60 ? f(s.trip.leftHours, { h: Math.floor(left / 60), m: left % 60 }) : f(s.trip.left, { n: left })}
+          </p>
+          <p className="text-[15px] opacity-90">{f(s.trip.checkInBy, { time })}</p>
+        </>
+      )}
+
+      <div className="mt-4 flex flex-col gap-2">
+        <Button tone="leaf" size="lg" block busy={end.isPending && end.variables?.reason === "arrived"} onClick={() => finish("arrived")}>
+          {s.trip.arrived}
+        </Button>
+        <div className="grid grid-cols-2 gap-2">
+          <Button tone="outline" busy={extend.isPending} onClick={() => extend.mutate()}>
+            {s.trip.more}
+          </Button>
+          <Button
+            tone="outline"
+            className={overdue ? "" : "border-white/30 bg-transparent text-white hover:border-white/60"}
+            onClick={() => finish("cancelled")}
+          >
+            {s.trip.cancel}
+          </Button>
+        </div>
+      </div>
+
+      {error && !ending ? (
+        <div className="mt-3">
+          <Notice tone="error">{isUnreachable(error) ? f(s.trip.offline, { time }) : i.errorText(error)}</Notice>
+        </div>
+      ) : null}
+    </section>
+
+      <Sheet open={ending !== null} onClose={() => setEnding(null)} title={s.active.pinTitle}>
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!ending || !secret) return;
+            end.mutate(usePassword ? { reason: ending, password: secret } : { reason: ending, pin: secret });
+          }}
+        >
+          <Field
+            key={usePassword ? "pw" : "pin"}
+            label={usePassword ? s.auth.password : s.active.pinLabel}
+            type="password"
+            inputMode={usePassword ? "text" : "numeric"}
+            autoComplete={usePassword ? "current-password" : "off"}
+            maxLength={usePassword ? 128 : 6}
+            autoFocus
+            value={secret}
+            onChange={(e) => setSecret(usePassword ? e.target.value : e.target.value.replace(/\D/g, ""))}
+          />
+          {end.error ? (
+            <Notice tone="error">{isUnreachable(end.error) ? f(s.trip.offline, { time }) : i.errorText(end.error)}</Notice>
+          ) : null}
+          <Button type="submit" tone="leaf" size="lg" block busy={end.isPending} disabled={!secret}>
+            {ending === "cancelled" ? s.trip.cancel : s.trip.arrived}
+          </Button>
+          <button
+            type="button"
+            onClick={() => {
+              setUsePassword(!usePassword);
+              setSecret("");
+              end.reset();
+            }}
+            className="h-11 text-[15px] font-medium text-muted underline underline-offset-4"
+          >
+            {usePassword ? s.active.usePin : s.active.usePassword}
+          </button>
+        </form>
+      </Sheet>
+    </>
+  );
+}

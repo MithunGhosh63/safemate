@@ -1,0 +1,112 @@
+/* SafeMate service worker: offline app shell + alert notifications. */
+const CACHE = "safemate-v2";
+
+/**
+ * Install: keep everything the SOS screen needs on the phone, so SOS (and SMS from the phone)
+ * still opens with no internet, even right after the first visit. The build writes the list
+ * of hashed files to /precache.json.
+ */
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await cache.addAll(["/", "/manifest.webmanifest", "/icons/icon-192.png"]).catch(() => {});
+      const list = await fetch("/precache.json", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : []))
+        .catch(() => []);
+      // One by one: a single failed file must not undo the rest.
+      await Promise.all(list.map((u) => cache.add(u).catch(() => {})));
+    })(),
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return; // map tiles etc. go straight to the network
+  if (url.pathname.startsWith("/api/")) return; // live data is never cached
+
+  // Pages: network first so updates arrive. Offline, or no answer within 3 s on a weak
+  // connection, the cached app opens instead: in an emergency, waiting is the worst outcome.
+  if (req.mode === "navigate") {
+    event.respondWith(
+      (async () => {
+        const cached = await caches.match("/");
+        const network = fetch(req).then((res) => {
+          if (res.ok && (res.headers.get("content-type") || "").includes("text/html")) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put("/", copy)).catch(() => {});
+          }
+          return res;
+        });
+        if (!cached) return network.catch(() => Response.error());
+        const slow = new Promise((resolve) => setTimeout(() => resolve(cached), 3000));
+        return Promise.race([network.catch(() => cached), slow]);
+      })(),
+    );
+    return;
+  }
+
+  // Built files have a content hash in the name, so a cached copy is always correct.
+  if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/icons/")) {
+    event.respondWith(
+      caches.match(req).then(
+        (hit) =>
+          hit ||
+          fetch(req).then((res) => {
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+            }
+            return res;
+          }),
+      ),
+    );
+  }
+});
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: "SafeMate", body: event.data ? event.data.text() : "" };
+  }
+  const title = data.title || "SafeMate";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || "",
+      tag: data.tag || "safemate",
+      renotify: true,
+      requireInteraction: !!data.requireInteraction,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/badge-96.png",
+      vibrate: [300, 100, 300, 100, 600],
+      data: { url: data.url || "/" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
+      for (const w of wins) {
+        if (w.url === target && "focus" in w) return w.focus();
+      }
+      return self.clients.openWindow(target);
+    }),
+  );
+});

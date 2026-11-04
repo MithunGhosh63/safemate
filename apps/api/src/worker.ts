@@ -1,0 +1,37 @@
+import type { Ctx } from "./ctx.ts";
+import { escalate, purgeOldLocations } from "./services/alerts.ts";
+import { enqueueJob } from "./services/jobs.ts";
+import { tripDue, tripOverdue } from "./services/trips.ts";
+
+/** Registers background job handlers and the periodic cleanup. */
+export function setupJobs(ctx: Ctx): void {
+  ctx.jobs.on("escalate", async (p) => {
+    await escalate(ctx, String(p.alertId), Number(p.expectedLevel));
+  });
+
+  ctx.jobs.on("trip_due", async (p) => {
+    await tripDue(ctx, String(p.tripId), String(p.dueAt));
+  });
+  ctx.jobs.on("trip_overdue", async (p) => {
+    await tripOverdue(ctx, String(p.tripId), String(p.dueAt));
+  });
+
+  ctx.jobs.on("cleanup", async () => {
+    await ctx.db.query("DELETE FROM device_nonces WHERE seen_at < now() - interval '15 minutes'");
+    await ctx.db.query("DELETE FROM sessions WHERE expires_at < now()");
+    await ctx.db.query("DELETE FROM login_failures WHERE failed_at < now() - interval '1 day'");
+    await ctx.db.query("DELETE FROM jobs WHERE done_at < now() - interval '7 days'");
+    await ctx.db.query("DELETE FROM phone_codes WHERE created_at < now() - interval '1 day'");
+    await ctx.db.query("DELETE FROM sms_log WHERE created_at < now() - interval '90 days'");
+    await ctx.db.query("DELETE FROM trips WHERE ended_at < now() - interval '30 days'");
+    const purged = await purgeOldLocations(ctx.db, 30);
+    if (purged) ctx.log(`cleanup: removed location trails of ${purged} old alerts`);
+    await enqueueJob(ctx.db, "cleanup", {}, new Date(Date.now() + 10 * 60_000));
+  });
+}
+
+/** Make sure exactly one future cleanup job exists. */
+export async function ensureCleanupScheduled(ctx: Ctx): Promise<void> {
+  const r = await ctx.db.query("SELECT 1 FROM jobs WHERE kind = 'cleanup' AND done_at IS NULL LIMIT 1");
+  if (r.rowCount === 0) await enqueueJob(ctx.db, "cleanup", {});
+}

@@ -1,0 +1,115 @@
+import { PasswordConfirmInput, PinSetInput, PushSubscriptionInput, SettingsInput, VerifyConfirmInput } from "@safemate/shared";
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import type { Ctx } from "../ctx.ts";
+import { HttpError, badRequest, clientIp, parse, tooMany } from "../lib/http.ts";
+import { hashPassword, verifyPassword } from "../lib/password.ts";
+import { getMe, requireUser, SESSION_COOKIE, securityEvent } from "../services/auth.ts";
+import { checkCode, issueCode } from "../services/codes.ts";
+
+export async function meRoutes(app: FastifyInstance, ctx: Ctx) {
+  app.get("/me", async (req) => {
+    const user = requireUser(req);
+    return { me: await getMe(ctx, user.id) };
+  });
+
+  app.patch("/me", async (req) => {
+    const user = requireUser(req);
+    const s = parse(SettingsInput, req.body);
+    await ctx.db.query(
+      `UPDATE users SET
+         name = COALESCE($2, name),
+         language = COALESCE($3, language),
+         escalate_after_sec = COALESCE($4, escalate_after_sec),
+         initial_notify_count = COALESCE($5, initial_notify_count),
+         sms_name = CASE WHEN $6::text IS NULL THEN sms_name WHEN $6 = '' THEN NULL ELSE $6 END,
+         updated_at = now()
+       WHERE id = $1`,
+      [user.id, s.name ?? null, s.language ?? null, s.escalateAfterSec ?? null, s.initialNotifyCount ?? null, s.smsName ?? null],
+    );
+    return { me: await getMe(ctx, user.id) };
+  });
+
+  /** Delete the account and all data (contacts, devices, alerts, locations). */
+  app.delete("/me", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const user = requireUser(req);
+    const { password } = parse(z.object({ password: z.string().min(1).max(128) }), req.body);
+    const r = await ctx.db.query<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = $1", [user.id]);
+    if (!(await verifyPassword(r.rows[0]!.password_hash, password))) throw badRequest("wrong_password");
+    await securityEvent(ctx.db, null, "account_deleted", clientIp(req), {});
+    await ctx.db.query("DELETE FROM users WHERE id = $1", [user.id]);
+    reply.clearCookie(SESSION_COOKIE, { path: "/" });
+    return { ok: true };
+  });
+
+  /** Turn on the alert PIN and the duress PIN (both at once). */
+  app.put("/me/pin", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (req) => {
+    const user = requireUser(req);
+    const input = parse(PinSetInput, req.body);
+    const r = await ctx.db.query<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = $1", [user.id]);
+    if (!(await verifyPassword(r.rows[0]!.password_hash, input.password))) throw badRequest("wrong_password");
+    const [safe, duress] = await Promise.all([hashPassword(input.safePin), hashPassword(input.duressPin)]);
+    await ctx.db.query("UPDATE users SET safe_pin_hash = $2, duress_pin_hash = $3, updated_at = now() WHERE id = $1", [
+      user.id,
+      safe,
+      duress,
+    ]);
+    await securityEvent(ctx.db, user.id, "alert_pin_set", clientIp(req), {});
+    return { me: await getMe(ctx, user.id) };
+  });
+
+  app.delete("/me/pin", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (req) => {
+    const user = requireUser(req);
+    const { password } = parse(PasswordConfirmInput, req.body);
+    const r = await ctx.db.query<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = $1", [user.id]);
+    if (!(await verifyPassword(r.rows[0]!.password_hash, password))) throw badRequest("wrong_password");
+    await ctx.db.query("UPDATE users SET safe_pin_hash = NULL, duress_pin_hash = NULL, updated_at = now() WHERE id = $1", [user.id]);
+    await securityEvent(ctx.db, user.id, "alert_pin_removed", clientIp(req), {});
+    return { me: await getMe(ctx, user.id) };
+  });
+
+  /** Prove the number is hers: a code by SMS... */
+  app.post("/me/verify/request", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (req) => {
+    const user = requireUser(req);
+    if (!ctx.sms.enabled) throw new HttpError(503, "sms_unavailable");
+    const u = (
+      await ctx.db.query<{ phone_enc: Buffer; phone_verified_at: string | null }>(
+        "SELECT phone_enc, phone_verified_at FROM users WHERE id = $1",
+        [user.id],
+      )
+    ).rows[0]!;
+    if (u.phone_verified_at) return { sent: false, verified: true };
+    const r = await issueCode(ctx, ctx.keys.openPhone(u.phone_enc), "verify");
+    if (r.sent) return { sent: true, verified: false };
+    if (r.reason === "cooldown") throw new HttpError(429, "code_cooldown", undefined, { retryAfterSec: String(r.retryAfterSec) });
+    if (r.reason === "hourly_limit") throw tooMany("too_many_codes");
+    throw new HttpError(502, "sms_failed");
+  });
+
+  /** ...and type it back. */
+  app.post("/me/verify/confirm", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req) => {
+    const user = requireUser(req);
+    const { code } = parse(VerifyConfirmInput, req.body);
+    const u = (await ctx.db.query<{ phone_enc: Buffer }>("SELECT phone_enc FROM users WHERE id = $1", [user.id])).rows[0]!;
+    if (!(await checkCode(ctx, ctx.keys.openPhone(u.phone_enc), "verify", code))) {
+      throw badRequest("wrong_code", { code: "wrong_code" });
+    }
+    await ctx.db.query("UPDATE users SET phone_verified_at = now(), updated_at = now() WHERE id = $1", [user.id]);
+    await securityEvent(ctx.db, user.id, "phone_verified", clientIp(req), {});
+    return { me: await getMe(ctx, user.id) };
+  });
+
+  /** Owner's own notifications ("Rima is coming"). */
+  app.post("/me/push", async (req) => {
+    const user = requireUser(req);
+    const sub = parse(PushSubscriptionInput, req.body);
+    await ctx.db.query(
+      `INSERT INTO push_subscriptions(user_id, endpoint, p256dh, auth) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (endpoint) DO UPDATE SET user_id = $1, contact_id = NULL, p256dh = $3, auth = $4`,
+      [user.id, sub.endpoint, sub.keys.p256dh, sub.keys.auth],
+    );
+    return { ok: true };
+  });
+
+  app.get("/push/public-key", async () => ({ publicKey: ctx.push.publicKey }));
+}

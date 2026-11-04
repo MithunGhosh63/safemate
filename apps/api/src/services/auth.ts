@@ -1,0 +1,131 @@
+import type { Me } from "@safemate/shared";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import type { Ctx } from "../ctx.ts";
+import type { Queryable } from "../db/pool.ts";
+import { type Keys, randomToken, sha256 } from "../lib/crypto.ts";
+import { unauthorized } from "../lib/http.ts";
+
+export const SESSION_COOKIE = "sm_session";
+const SESSION_DAYS = 30;
+const MAX_FAILURES = 5;
+const FAILURE_WINDOW_MIN = 15;
+
+export interface SessionUser {
+  id: string;
+  sessionId: string;
+}
+
+declare module "fastify" {
+  interface FastifyRequest {
+    user: SessionUser | null;
+  }
+}
+
+interface UserRow {
+  id: string;
+  name: string;
+  phone_enc: Buffer;
+  language: "bn" | "en";
+  escalate_after_sec: number;
+  initial_notify_count: number;
+  safe_pin_hash: string | null;
+  sms_name: string | null;
+  phone_verified_at: string | null;
+  created_at: string;
+}
+
+export function toMe(u: UserRow, keys: Keys): Me {
+  return {
+    id: u.id,
+    name: u.name,
+    phone: keys.openPhone(u.phone_enc),
+    language: u.language,
+    settings: { escalateAfterSec: u.escalate_after_sec, initialNotifyCount: u.initial_notify_count },
+    pinSet: u.safe_pin_hash !== null,
+    smsName: u.sms_name,
+    phoneVerified: u.phone_verified_at !== null,
+    createdAt: u.created_at,
+  };
+}
+
+export async function getMe(ctx: Ctx, userId: string): Promise<Me | null> {
+  const r = await ctx.db.query<UserRow>("SELECT * FROM users WHERE id = $1", [userId]);
+  return r.rows[0] ? toMe(r.rows[0], ctx.keys) : null;
+}
+
+export async function createSession(ctx: Ctx, req: FastifyRequest, reply: FastifyReply, userId: string): Promise<void> {
+  const token = randomToken(32);
+  const expires = new Date(Date.now() + SESSION_DAYS * 86400_000);
+  await ctx.db.query(
+    "INSERT INTO sessions(user_id, token_hash, user_agent, ip, expires_at) VALUES ($1, $2, $3, $4, $5)",
+    [userId, sha256(token), (req.headers["user-agent"] ?? "").slice(0, 300), req.ip || null, expires.toISOString()],
+  );
+  reply.setCookie(SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: ctx.config.isProd,
+    sameSite: "lax",
+    path: "/",
+    expires,
+  });
+}
+
+export async function destroySession(ctx: Ctx, req: FastifyRequest, reply: FastifyReply): Promise<void> {
+  if (req.user) await ctx.db.query("DELETE FROM sessions WHERE id = $1", [req.user.sessionId]);
+  reply.clearCookie(SESSION_COOKIE, { path: "/" });
+}
+
+/** Reads the session cookie (if any) and sets req.user. Never throws. */
+export async function loadSession(ctx: Ctx, req: FastifyRequest): Promise<void> {
+  req.user = null;
+  const token = req.cookies[SESSION_COOKIE];
+  if (!token || token.length > 100) return;
+  const r = await ctx.db.query<{ id: string; user_id: string; expires_at: string; last_seen_at: string }>(
+    "SELECT id, user_id, expires_at, last_seen_at FROM sessions WHERE token_hash = $1",
+    [sha256(token)],
+  );
+  const s = r.rows[0];
+  if (!s) return;
+  if (Date.parse(s.expires_at) < Date.now()) {
+    await ctx.db.query("DELETE FROM sessions WHERE id = $1", [s.id]);
+    return;
+  }
+  req.user = { id: s.user_id, sessionId: s.id };
+  // Sliding expiry, written at most every 5 minutes.
+  if (Date.now() - Date.parse(s.last_seen_at) > 5 * 60_000) {
+    await ctx.db.query(
+      `UPDATE sessions SET last_seen_at = now(), expires_at = now() + interval '${SESSION_DAYS} days' WHERE id = $1`,
+      [s.id],
+    );
+  }
+}
+
+export function requireUser(req: FastifyRequest): SessionUser {
+  if (!req.user) throw unauthorized("login_required");
+  return req.user;
+}
+
+export async function isLockedOut(db: Queryable, phoneIdx: Buffer): Promise<boolean> {
+  const r = await db.query<{ n: number }>(
+    `SELECT count(*)::int AS n FROM login_failures WHERE phone_idx = $1 AND failed_at > now() - interval '${FAILURE_WINDOW_MIN} minutes'`,
+    [phoneIdx],
+  );
+  return (r.rows[0]?.n ?? 0) >= MAX_FAILURES;
+}
+
+export async function recordFailure(db: Queryable, phoneIdx: Buffer): Promise<void> {
+  await db.query("INSERT INTO login_failures(phone_idx) VALUES ($1)", [phoneIdx]);
+}
+
+export async function clearFailures(db: Queryable, phoneIdx: Buffer): Promise<void> {
+  await db.query("DELETE FROM login_failures WHERE phone_idx = $1", [phoneIdx]);
+}
+
+export async function securityEvent(
+  db: Queryable,
+  userId: string | null,
+  type: string,
+  ip: string | null,
+  data: Record<string, unknown> = {},
+): Promise<void> {
+  await db.query("INSERT INTO security_events(user_id, type, ip, data) VALUES ($1, $2, $3, $4)", [userId, type, ip, data]);
+}

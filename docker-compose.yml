@@ -1,0 +1,91 @@
+# Local / single-server deployment.
+#
+#   cp .env.example .env        # then fill APP_SECRET, PUBLIC_URL, VAPID keys
+#   docker compose up -d --build
+#   open http://localhost:8080
+#
+# Real deployment with HTTPS (needed for push, GPS and install on phones):
+#   set DOMAIN=safemate.example.com and PUBLIC_URL=https://safemate.example.com in .env
+#   docker compose --profile https up -d --build
+# Caddy gets a Let's Encrypt certificate automatically (ports 80 and 443 must reach the server).
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: safemate
+      POSTGRES_USER: safemate
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-safemate_dev}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U safemate -d safemate"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_URL: postgres://safemate:${POSTGRES_PASSWORD:-safemate_dev}@db:5432/safemate
+      APP_SECRET: ${APP_SECRET:?set APP_SECRET in .env (openssl rand -base64 48)}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:safemate@example.com}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      MAP_TILE_URL: ${MAP_TILE_URL:-https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png}
+      MAP_TILE_ATTRIBUTION: ${MAP_TILE_ATTRIBUTION:-© OpenStreetMap}
+      SMS_PROVIDER: ${SMS_PROVIDER:-}
+      SMS_API_KEY: ${SMS_API_KEY:-}
+      SMS_SENDER_ID: ${SMS_SENDER_ID:-}
+      SMS_DAILY_LIMIT: ${SMS_DAILY_LIMIT:-300}
+      SMS_ALERTS: ${SMS_ALERTS:-true}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+
+  # Nightly database backup into ./backups (kept BACKUP_KEEP_DAYS days). Copy them off the
+  # server too, e.g. with rclone to cloud storage. Restore: see README "Backups".
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: safemate
+      PGPASSWORD: ${POSTGRES_PASSWORD:-safemate_dev}
+      PGDATABASE: safemate
+      BACKUP_DIR: /backups
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backups:/backups
+      - ./tools/backup.sh:/usr/local/bin/backup.sh:ro
+    entrypoint: ["/bin/sh", "-c", "while true; do sh /usr/local/bin/backup.sh || echo '[backup] FAILED'; sleep 86400; done"]
+
+  caddy:
+    profiles: ["https"]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

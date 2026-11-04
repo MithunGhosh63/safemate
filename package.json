@@ -1,0 +1,23 @@
+{
+  "name": "safemate",
+  "private": true,
+  "version": "0.1.0",
+  "description": "SafeMate — women safety platform (web app, API and device integration)",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "tools/*"
+  ],
+  "scripts": {
+    "dev": "node tools/dev.mjs",
+    "build": "npm run build -w @safemate/web && npm run build -w @safemate/api",
+    "start": "npm run start -w @safemate/api",
+    "migrate": "npm run migrate -w @safemate/api",
+    "test": "npm run test -w @safemate/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "sim": "npm run sim -w @safemate/device-sim --"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

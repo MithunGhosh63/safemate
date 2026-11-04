@@ -1,0 +1,134 @@
+@import "tailwindcss";
+@import "@fontsource/hind-siliguri/400.css";
+@import "@fontsource/hind-siliguri/500.css";
+@import "@fontsource/hind-siliguri/600.css";
+@import "@fontsource/hind-siliguri/700.css";
+
+@theme {
+  --font-sans: "Hind Siliguri", system-ui, sans-serif;
+
+  --color-ink: #1d2350;          /* night indigo: text, structure */
+  --color-ink-deep: #141a44;
+  --color-ink-2: #3b4170;
+  --color-muted: #5d6380;
+  --color-line: #e2e5ef;
+  --color-paper: #f3f4f8;        /* cool paper */
+  --color-card: #ffffff;
+
+  --color-thread: #c62a35;       /* kantha red thread: SOS, alerts */
+  --color-thread-deep: #9e1f2a;
+  --color-thread-wash: #fbe9ea;
+
+  --color-turmeric: #b97a12;     /* waiting (text-safe shade) */
+  --color-turmeric-bright: #e3a13a;
+  --color-turmeric-wash: #fcf3e3;
+
+  --color-leaf: #2e7a57;         /* help coming, safe */
+  --color-leaf-wash: #e6f2ec;
+
+  --radius-soft: 14px;
+  --radius-pill: 999px;
+
+  /* indigo-tinted shadows: depth that belongs to the palette, not a grey drop shadow */
+  --shadow-card: 0 1px 2px rgb(29 35 80 / 0.04), 0 8px 24px -14px rgb(29 35 80 / 0.18);
+  --shadow-float: 0 14px 40px -14px rgb(20 26 68 / 0.35), 0 2px 8px rgb(20 26 68 / 0.06);
+}
+
+@layer components {
+  /* A card: white, a hairline edge and a soft indigo shadow. */
+  .surface {
+    background: var(--color-card);
+    border: 1px solid rgb(226 229 239 / 0.9);
+    border-radius: 20px;
+    box-shadow: var(--shadow-card);
+  }
+  /* Night-indigo panel with a red glow where the SOS sits. */
+  .hero-ink {
+    background:
+      radial-gradient(70% 45% at 50% 46%, rgb(198 42 53 / 0.3), transparent 70%),
+      radial-gradient(80% 55% at 100% 0%, rgb(92 104 200 / 0.32), transparent 65%),
+      linear-gradient(180deg, #1d2350 0%, #141a44 100%);
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+    font-size: 16px;
+    line-height: 1.6;
+    min-height: 100dvh;
+  }
+  h1, h2, h3 {
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-turmeric-bright);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+/* The kantha running stitch: a dashed thread used for every "connection" in the app. */
+.stitch-x {
+  background-image: linear-gradient(90deg, currentColor 0 55%, transparent 55% 100%);
+  background-size: 11px 2px;
+  background-repeat: repeat-x;
+  height: 2px;
+}
+.stitch-y {
+  background-image: linear-gradient(180deg, currentColor 0 55%, transparent 55% 100%);
+  background-size: 2px 11px;
+  background-repeat: repeat-y;
+  width: 2px;
+}
+
+/*
+ * Room for the notch / home bar, added on top of the element's own padding (pt-6 etc.).
+ * A transparent border is used instead of padding so it never replaces the padding, and the
+ * element's background (the red alert header) still fills the notch area.
+ */
+.safe-bottom { border-bottom: env(safe-area-inset-bottom, 0px) solid transparent; }
+.safe-top { border-top: env(safe-area-inset-top, 0px) solid transparent; }
+
+/* Leaflet sits inside rounded containers. `isolation` keeps its internal z-indexes
+   (markers, controls) inside the map, so sheets and dialogs always cover it. */
+.leaflet-container {
+  font-family: inherit;
+  background: #e9ebf3;
+  isolation: isolate;
+}
+.leaflet-control-attribution { font-size: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+.pulse-ring { animation: pulse-ring 1.6s ease-out infinite; }
+
+/* The one ambient motion in the app: the SOS glow breathes slowly. */
+@keyframes sos-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.45; }
+  50% { transform: scale(1.1); opacity: 0.75; }
+}
+.sos-glow { animation: sos-breathe 3.6s ease-in-out infinite; }
+
+@keyframes sheet-in {
+  from { transform: translateY(24px); opacity: 0.6; }
+  to { transform: none; opacity: 1; }
+}
+.sheet-in { animation: sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }

@@ -1,0 +1,169 @@
+import type { AckType, Language } from "./constants.ts";
+
+export type AlertStatus = "active" | "acknowledged" | "resolved";
+export type AlertSource = "device_button" | "device_motion" | "device_test" | "app_button" | "app_test" | "trip_timer";
+export type ResolveReason = "safe" | "false_alarm";
+
+export interface UserSettings {
+  escalateAfterSec: number;
+  initialNotifyCount: number;
+}
+
+export interface Me {
+  id: string;
+  name: string;
+  phone: string;
+  language: Language;
+  settings: UserSettings;
+  /** an alert PIN (and duress PIN) is set */
+  pinSet: boolean;
+  /** her chosen name for SMS (English letters), if any */
+  smsName: string | null;
+  /** she proved the number is hers with an SMS code */
+  phoneVerified: boolean;
+  createdAt: string;
+}
+
+export interface Contact {
+  id: string;
+  name: string;
+  phone: string;
+  relation: string;
+  priority: number;
+  /** contact opened their invite link and turned on notifications */
+  pushEnabled: boolean;
+  acceptedAt: string | null;
+  createdAt: string;
+}
+
+export interface Device {
+  id: string;
+  name: string;
+  batteryPct: number | null;
+  firmware: string | null;
+  lastSeenAt: string | null;
+  createdAt: string;
+}
+
+/** Returned only once, when a device is created. */
+export interface DeviceCredentials {
+  device: Device;
+  deviceId: string;
+  deviceSecret: string;
+}
+
+export interface LocationPoint {
+  lat: number;
+  lng: number;
+  accuracy: number | null;
+  recordedAt: string;
+}
+
+export interface AlertContactState {
+  contactId: string;
+  name: string;
+  /** shown to the owner only, so she can text them from her phone */
+  phone: string;
+  relation: string;
+  notifiedAt: string | null;
+  openedAt: string | null;
+  ackType: AckType | null;
+  ackAt: string | null;
+  /** SMS from her device, or she opened her SMS app for this person */
+  smsAt: string | null;
+  /** who sent the first SMS: her Guard, the SafeMate server, or her own phone */
+  smsBy: "device" | "server" | "phone" | null;
+  /** the contact turned on browser notifications */
+  pushEnabled: boolean;
+  /** this contact's live link, while the alert is open (owner only) */
+  watchUrl: string | null;
+}
+
+export interface AlertEvent {
+  id: number;
+  type: string;
+  at: string;
+  data: Record<string, unknown>;
+}
+
+export interface AlertSummary {
+  id: string;
+  status: AlertStatus;
+  source: AlertSource;
+  startedAt: string;
+  acknowledgedAt: string | null;
+  resolvedAt: string | null;
+  resolveReason: ResolveReason | null;
+  deviceName: string | null;
+  batteryPct: number | null;
+  lastLocation: LocationPoint | null;
+  escalationLevel: number;
+}
+
+export interface AlertDetail extends AlertSummary {
+  locations: LocationPoint[];
+  contacts: AlertContactState[];
+  events: AlertEvent[];
+}
+
+/** What a trusted contact sees on the watch page. */
+export interface WatchView {
+  alertId: string;
+  ownerName: string;
+  ownerPhone: string;
+  contactName: string;
+  status: AlertStatus;
+  isTest: boolean;
+  startedAt: string;
+  resolvedAt: string | null;
+  resolveReason: ResolveReason | null;
+  batteryPct: number | null;
+  /** hidden once the alert is resolved */
+  locations: LocationPoint[];
+  lastLocation: LocationPoint | null;
+  myAck: AckType | null;
+  helpers: { name: string; ackType: AckType; at: string }[];
+  /** she entered her duress PIN: her phone shows the alert as ended, but she may be forced */
+  duress: boolean;
+  /** the alert came from a safe trip she did not check in from */
+  trip: TripInfo | null;
+}
+
+export type TripEndReason = "arrived" | "cancelled" | "alerted";
+
+/** What contacts see about the trip behind an alert. */
+export interface TripInfo {
+  note: string | null;
+  startedAt: string;
+  dueAt: string;
+}
+
+/** Her safe trip: if she has not checked in by `dueAt` plus `graceSec`, her people are alerted. */
+export interface Trip extends TripInfo {
+  id: string;
+  graceSec: number;
+  extendCount: number;
+  lastLocation: LocationPoint | null;
+}
+
+/** Settings the web app needs before login (map tiles, push key). */
+export interface PublicConfig {
+  tileUrl: string;
+  tileAttribution: string;
+  pushPublicKey: string | null;
+  /** the server can send SMS (password reset, phone check, invites) */
+  smsEnabled: boolean;
+}
+
+export interface InviteView {
+  ownerName: string;
+  contactName: string;
+  acceptedAt: string | null;
+  pushEnabled: boolean;
+}
+
+export interface ApiErrorBody {
+  error: string;
+  message?: string;
+  fields?: Record<string, string>;
+}

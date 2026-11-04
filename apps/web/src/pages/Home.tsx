@@ -1,0 +1,223 @@
+import type { AlertDetail } from "@safemate/shared/types";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Link } from "react-router";
+import { ActiveAlert } from "../components/ActiveAlert";
+import { FakeCallSheet } from "../components/FakeCall";
+import { HelplinesSheet } from "../components/Helplines";
+import { DeviceIcon, PhoneIcon } from "../components/Icons";
+import { OfflineSos } from "../components/OfflineSos";
+import { SafeTrip } from "../components/SafeTrip";
+import { SosButton } from "../components/SosButton";
+import { Button, buttonClasses, Initials, Notice, Spinner } from "../components/ui";
+import { post } from "../lib/api";
+import { readBattery } from "../lib/battery";
+import { getQuickLocation, type GeoState } from "../lib/geo";
+import { useInstallPrompt } from "../lib/hooks";
+import { useI18n } from "../lib/i18n";
+import { isUnreachable, type PendingSos } from "../lib/offline";
+import { usePendingSos } from "../lib/pendingSos";
+import { keys, useActiveAlert, useContacts, useDevices, useMe } from "../lib/queries";
+
+export function Home() {
+  const active = useActiveAlert();
+  const offline = usePendingSos();
+  if (active.data) return <ActiveAlert alert={active.data} />;
+  if (offline.pending) {
+    return <OfflineSos pending={offline.pending} sending={offline.sending} onSms={offline.markSms} onCancel={offline.cancel} />;
+  }
+  if (active.isLoading) {
+    return (
+      <div className="grid min-h-[60dvh] place-items-center text-muted">
+        <Spinner />
+      </div>
+    );
+  }
+  return <Ready onOffline={offline.start} />;
+}
+
+function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" | "createdAt">) => void }) {
+  const i = useI18n();
+  const { s, f } = i;
+  const qc = useQueryClient();
+  const me = useMe().data!;
+  const contacts = useContacts();
+  const devices = useDevices();
+  const install = useInstallPrompt();
+  const [geo, setGeo] = useState<GeoState>("idle");
+  const [sheet, setSheet] = useState<"fake" | "help" | null>(null);
+
+  const start = useMutation({
+    mutationFn: async (source: "app_button" | "app_test") => {
+      const [{ location, state }, battery] = await Promise.all([getQuickLocation(3500), readBattery()]);
+      setGeo(state);
+      try {
+        return await post<{ alert: AlertDetail }>("/alerts", {
+          source,
+          location,
+          battery,
+        });
+      } catch (err) {
+        // No internet (or server down): a real SOS falls back to SMS from this phone.
+        if (source === "app_button" && isUnreachable(err)) {
+          onOffline({ location, battery });
+          return null;
+        }
+        throw err;
+      }
+    },
+    onSuccess: (d) => {
+      if (!d) return;
+      // An alert that shows as ended here (one running silently) must not open the alert screen.
+      qc.setQueryData(keys.active, d.alert.status === "resolved" ? null : d.alert);
+      void qc.invalidateQueries({ queryKey: keys.alerts });
+    },
+  });
+
+  const people = contacts.data ?? [];
+  const device = devices.data?.devices[0];
+  const firstRound = Math.min(me.settings.initialNotifyCount, people.length);
+
+  return (
+    <div className="flex w-full flex-col">
+      <section className="hero-ink safe-top relative overflow-hidden px-5 pb-14 pt-5 text-white">
+        {/* faint stitched rings around the SOS: the kantha thread, widening outwards */}
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-[218px] -translate-x-1/2 -translate-y-1/2"
+          width="560"
+          height="560"
+          viewBox="0 0 560 560"
+        >
+          {[165, 215, 268].map((r, k) => (
+            <circle
+              key={r}
+              cx="280"
+              cy="280"
+              r={r}
+              fill="none"
+              stroke="white"
+              strokeOpacity={0.09 - k * 0.025}
+              strokeWidth="2"
+              strokeDasharray="7 9"
+            />
+          ))}
+        </svg>
+        <div className="relative mx-auto max-w-[34rem]">
+          <header className="flex items-center justify-between">
+            <h1 className="text-[22px] font-semibold">{f(s.home.greeting, { name: me.name.split(" ")[0] ?? me.name })}</h1>
+            <Link
+              to="/device"
+              className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[14px] text-white/90 backdrop-blur"
+            >
+              <DeviceIcon size={18} />
+              {device
+                ? device.batteryPct !== null
+                  ? f(s.home.deviceLine, {
+                      name: device.name,
+                      pct: device.batteryPct,
+                    })
+                  : f(s.home.deviceNoBattery, { name: device.name })
+                : s.home.noDevice}
+            </Link>
+          </header>
+
+          <div className="mt-6 flex flex-col items-center gap-4">
+            <SosButton
+              onDark
+              onTrigger={() => start.mutate("app_button")}
+              busy={start.isPending}
+              label="SOS"
+              sublabel={start.isPending ? s.home.sending : s.home.holdSeconds}
+              ariaLabel={s.home.holdToAlert}
+            />
+            <p className="max-w-[26ch] text-center text-[17px] font-medium text-white/80">{s.home.holdToAlert}</p>
+            {start.error ? <Notice tone="error">{i.errorText(start.error)}</Notice> : null}
+            {geo === "denied" ? <Notice tone="warn">{s.home.locationDenied}</Notice> : null}
+          </div>
+        </div>
+      </section>
+
+      <div className="relative -mt-7 rounded-t-[28px] bg-paper px-5 pt-6">
+        <div className="mx-auto w-full max-w-[34rem]">
+          <div>
+            <SafeTrip canStart={people.length > 0} />
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setSheet("fake")}
+              className="surface flex h-[68px] items-center gap-3 px-3.5 text-left text-[16px] font-semibold transition-transform active:scale-[0.98]"
+            >
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#e6e8fb] text-[#2b3486]">
+                <PhoneIcon size={19} />
+              </span>
+              {s.fakeCall.title}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSheet("help")}
+              className="surface flex h-[68px] items-center gap-3 px-3.5 text-left text-[16px] font-semibold transition-transform active:scale-[0.98]"
+            >
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-thread-wash text-[12px] font-bold text-thread-deep">
+                999
+              </span>
+              {s.helplines.button}
+            </button>
+          </div>
+          <FakeCallSheet open={sheet === "fake"} onClose={() => setSheet(null)} />
+          <HelplinesSheet open={sheet === "help"} onClose={() => setSheet(null)} />
+
+          <section className="mt-6" aria-labelledby="circle-h">
+            {contacts.isLoading ? null : people.length === 0 ? (
+              <div className="rounded-[var(--radius-soft)] border border-thread/30 bg-thread-wash px-5 py-4">
+                <h2 id="circle-h" className="text-lg font-semibold text-thread-deep">
+                  {s.home.noContactsTitle}
+                </h2>
+                <p className="mt-1 text-[15px] text-ink-2">{s.home.noContactsBody}</p>
+                <Link to="/people" className={`${buttonClasses("thread", "md")} mt-3`}>
+                  {s.home.addPeople}
+                </Link>
+              </div>
+            ) : (
+              <Link to="/people" className="surface block px-5 py-4 transition-transform active:scale-[0.99]">
+                <h2 id="circle-h" className="text-lg font-semibold">
+                  {f(s.home.circleCount, { n: people.length })}
+                </h2>
+                <p className="text-[15px] text-muted">{f(s.home.firstRound, { n: firstRound })}</p>
+                <div className="mt-3 flex items-center" aria-hidden="true">
+                  {people.slice(0, 5).map((c, idx) => (
+                    <span key={c.id} className="flex items-center">
+                      {idx > 0 ? <span className={`stitch-x w-5 ${idx < firstRound ? "text-thread" : "text-ink/30"}`} /> : null}
+                      <Initials name={c.name} className={idx < firstRound ? "" : "bg-ink/50"} />
+                    </span>
+                  ))}
+                </div>
+              </Link>
+            )}
+          </section>
+
+          <section className="mt-6 flex flex-col gap-2">
+            <Button tone="outline" onClick={() => start.mutate("app_test")} disabled={start.isPending}>
+              {s.home.test}
+            </Button>
+            <p className="text-center text-sm text-muted">{s.home.testHint}</p>
+          </section>
+
+          {install.canInstall ? (
+            <section className="mt-6 flex items-center justify-between gap-3 rounded-[var(--radius-soft)] bg-ink px-4 py-3 text-white">
+              <p className="text-[15px]">{s.home.installHint}</p>
+              <button
+                onClick={() => void install.install()}
+                className="shrink-0 rounded-full bg-white px-4 py-1.5 font-semibold text-ink"
+              >
+                {s.home.install}
+              </button>
+            </section>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
