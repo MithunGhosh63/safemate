@@ -116,9 +116,12 @@ await page.getByText("Use at least 8 characters.").waitFor();
 await shot(page, "02-register-error");
 await page.getByLabel("Password").fill("a strong pass 42");
 await page.getByRole("button", { name: "Create account" }).click();
-await page.waitForURL("**/people?welcome=1");
+await page.waitForURL("**/setup");
 
-step("add contacts");
+step("setup, step 1: add contacts");
+await page.getByText("Step 1 of 5").waitFor();
+await shot(page, "02b-setup-people");
+await page.getByRole("button", { name: "Add a person" }).click();
 const dialog = page.getByRole("dialog");
 await dialog.getByLabel("Name").fill("Rima Akter");
 await dialog.getByLabel("Mobile number").fill("01711000011");
@@ -136,6 +139,25 @@ for (const [name, ph] of [["Md. Hasan", "01711000012"], ["Nadia Rahman", "018110
   await page.getByRole("dialog", { name: "Send invite link" }).waitFor();
   await page.getByRole("button", { name: "Close" }).click();
 }
+await page.getByText("Nadia Rahman").waitFor();
+await shot(page, "05-setup-people-added");
+
+step("setup, steps 2-5");
+await page.getByRole("button", { name: "Next" }).click();
+await page.getByText("Make sure your alerts reach them").waitFor();
+assert((await page.getByText("Hasn't turned on alerts yet").count()) === 3, "3 not reached yet");
+await shot(page, "05b-setup-invite");
+await page.getByRole("button", { name: "Next" }).click();
+await page.getByText("Step 3 of 5").waitFor();
+await page.getByRole("button", { name: /Next|Skip for now/ }).click();
+await page.getByText("Allow your location").waitFor();
+await page.getByRole("button", { name: /Next|Skip for now/ }).click();
+await page.getByText("Try it once").waitFor();
+await page.getByRole("button", { name: "Send a test alert" }).waitFor();
+await shot(page, "05c-setup-test");
+await page.getByRole("button", { name: "Go to SafeMate" }).click();
+await page.getByText("3 trusted people").waitFor();
+await page.getByRole("navigation").getByRole("link", { name: "People" }).click();
 await page.getByText("Nadia Rahman").waitFor();
 await shot(page, "05-people");
 

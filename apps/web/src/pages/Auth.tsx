@@ -104,7 +104,7 @@ function useAuthSubmit(path: string) {
     mutationFn: (body: unknown) => post<{ me: Me }>(path, body),
     onSuccess: ({ me }) => {
       // The guest-only guard redirects as soon as the user is known.
-      afterAuth.path = path.endsWith("register") ? "/people?welcome=1" : "/";
+      afterAuth.path = path.endsWith("register") ? "/setup" : "/";
       qc.setQueryData(keys.me, me);
     },
   });

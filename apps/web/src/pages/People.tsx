@@ -140,7 +140,7 @@ export function People() {
   );
 }
 
-function ContactForm({ contact, onDone }: { contact: Contact | null; onDone: (c: Contact[], created?: Contact) => void }) {
+export function ContactForm({ contact, onDone }: { contact: Contact | null; onDone: (c: Contact[], created?: Contact) => void }) {
   const i = useI18n();
   const { s, f } = i;
   const [form, setForm] = useState({
@@ -211,7 +211,7 @@ function ContactForm({ contact, onDone }: { contact: Contact | null; onDone: (c:
   );
 }
 
-function InvitePanel({ contact, ownerName }: { contact: Contact; ownerName: string }) {
+export function InvitePanel({ contact, ownerName }: { contact: Contact; ownerName: string }) {
   const i = useI18n();
   const { s, f } = i;
   const smsEnabled = usePublicConfig().data?.smsEnabled ?? false;

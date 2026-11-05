@@ -1,11 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { get, post } from "../lib/api";
-import { getQuickLocation } from "../lib/geo";
 import { useInstallPrompt } from "../lib/hooks";
 import { useI18n, useNameList } from "../lib/i18n";
-import { currentPushEndpoint, pushSupport, subscribeToPush } from "../lib/push";
+import { askLocation, enablePush, isIos, usePhoneState } from "../lib/phoneSetup";
 import { keys, useContacts, useMe } from "../lib/queries";
 import { CheckIcon } from "./Icons";
 
@@ -18,42 +16,6 @@ interface Item {
   detail?: string;
   action?: ReactNode;
 }
-
-/** What this browser can tell us: location permission, notifications, installed. */
-function usePhoneState() {
-  const [geo, setGeo] = useState<PermissionState | "unknown">("unknown");
-  const [push, setPush] = useState<"on" | "off" | "blocked" | "unsupported">("off");
-  const [tick, setTick] = useState(0);
-  const recheck = () => setTick((t) => t + 1);
-
-  useEffect(() => {
-    let alive = true;
-    navigator.permissions
-      ?.query({ name: "geolocation" as PermissionName })
-      .then((p) => {
-        if (!alive) return;
-        setGeo(p.state);
-        p.onchange = () => setGeo(p.state);
-      })
-      .catch(() => setGeo("unknown"));
-    const support = pushSupport();
-    if (support !== "supported") setPush(support === "denied" ? "blocked" : "unsupported");
-    else
-      void currentPushEndpoint().then((ep) => {
-        if (alive) setPush(ep && Notification.permission === "granted" ? "on" : "off");
-      });
-    return () => {
-      alive = false;
-    };
-  }, [tick]);
-
-  const installed =
-    window.matchMedia?.("(display-mode: standalone)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  return { geo, push, installed, recheck };
-}
-
-const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
 
 /**
  * "Safety check": is everything in place for an alert to really reach someone?
@@ -73,21 +35,14 @@ export function SafetyCheck({ onTest, testing }: { onTest: () => void; testing: 
 
   const turnOnPush = async () => {
     setBusy("push");
-    try {
-      const { publicKey } = await get<{ publicKey: string | null }>("/push/public-key");
-      const sub = publicKey ? await subscribeToPush(publicKey) : null;
-      if (sub) await post("/me/push", sub);
-    } catch {
-      /* the row stays "not done" and the button stays */
-    } finally {
-      setBusy(null);
-      phone.recheck();
-      void qc.invalidateQueries({ queryKey: keys.me });
-    }
+    await enablePush();
+    setBusy(null);
+    phone.recheck();
+    void qc.invalidateQueries({ queryKey: keys.me });
   };
   const allowLocation = async () => {
     setBusy("geo");
-    await getQuickLocation(8000);
+    await askLocation();
     setBusy(null);
     phone.recheck();
   };

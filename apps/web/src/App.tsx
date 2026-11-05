@@ -21,6 +21,7 @@ const DevicePage = lazy(() => import("./pages/DevicePage").then((m) => ({ defaul
 const History = lazy(() => import("./pages/History").then((m) => ({ default: m.History })));
 const AlertDetailPage = lazy(() => import("./pages/History").then((m) => ({ default: m.AlertDetailPage })));
 const Settings = lazy(() => import("./pages/Settings").then((m) => ({ default: m.Settings })));
+const Setup = lazy(() => import("./pages/Setup").then((m) => ({ default: m.Setup })));
 
 const L = (node: ReactNode) => <Suspense fallback={<FullScreenSpinner />}>{node}</Suspense>;
 
@@ -114,6 +115,8 @@ const router = createBrowserRouter([
   {
     element: <RequireUser />,
     children: [
+      // First-run setup: full screen, no tabs.
+      { path: "/setup", element: L(<Setup />) },
       {
         element: <Shell />,
         children: [
