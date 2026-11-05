@@ -11,9 +11,15 @@ import { afterAuth, keys, usePublicConfig } from "../lib/queries";
 function Logo() {
   return (
     <svg width="56" height="56" viewBox="0 0 512 512" aria-hidden="true">
-      <rect width="512" height="512" rx="112" fill="#1D2350" />
-      <circle cx="256" cy="256" r="150" fill="none" stroke="#F5F6FA" strokeWidth="22" strokeLinecap="round" strokeDasharray="30 26" />
-      <circle cx="256" cy="256" r="78" fill="#C62A35" />
+      <defs>
+        <linearGradient id="sm-logo" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#5B2BB5" />
+          <stop offset="1" stopColor="#E2457A" />
+        </linearGradient>
+      </defs>
+      <rect width="512" height="512" rx="116" fill="url(#sm-logo)" />
+      <circle cx="256" cy="256" r="146" fill="none" stroke="#FFFFFF" strokeWidth="22" strokeLinecap="round" strokeDasharray="34 27.16" />
+      <circle cx="256" cy="256" r="74" fill="#FFFFFF" />
     </svg>
   );
 }

@@ -1,6 +1,6 @@
 // Renders the PWA icons from SVG with the bundled Chromium.  Usage: node tools/make-icons.mjs
 import { createRequire } from "node:module";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 // Playwright may be installed globally (not in this repo), so resolve it the CommonJS way.
@@ -9,23 +9,37 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const out = path.resolve("apps/web/public/icons");
 mkdirSync(out, { recursive: true });
 
+// The mark: a kantha running-stitch ring around a dot, white on a violet-to-rose gradient.
+// 15 stitches divide the ring exactly (2π·146 / 15 = 61.16), so there is no seam.
+const STITCH = "34 27.16";
 const icon = (pad) => `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="${pad ? 0 : 112}" fill="#1D2350"/>
+  <defs>
+    <linearGradient id="sm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5B2BB5"/>
+      <stop offset="1" stop-color="#E2457A"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="${pad ? 0 : 116}" fill="url(#sm)"/>
   <g transform="translate(256 256) scale(${pad ? 0.78 : 1}) translate(-256 -256)">
-    <circle cx="256" cy="256" r="150" fill="none" stroke="#F5F6FA" stroke-width="22" stroke-linecap="round" stroke-dasharray="30 26"/>
-    <circle cx="256" cy="256" r="78" fill="#C62A35"/>
+    <circle cx="256" cy="256" r="146" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-dasharray="${STITCH}"/>
+    <circle cx="256" cy="256" r="74" fill="#FFFFFF"/>
   </g>
 </svg>`;
+// Notification badge: Android shows it as a white silhouette, so only the shape matters.
 const badge = `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
-  <circle cx="48" cy="48" r="30" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="11 9"/>
+  <circle cx="48" cy="48" r="30" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="8.85 10"/>
   <circle cx="48" cy="48" r="14" fill="#fff"/>
 </svg>`;
 
+// The same mark as the browser-tab icon.
+writeFileSync(path.join(out, "icon.svg"), icon(false).trim() + "\n");
+
 const jobs = [
-  ["icon-192.png", icon(false), 192, false],
-  ["icon-512.png", icon(false), 512, false],
+  // Rounded icons need see-through corners; the full-bleed ones are shaped by the phone.
+  ["icon-192.png", icon(false), 192, true],
+  ["icon-512.png", icon(false), 512, true],
   ["apple-touch-icon.png", icon(true), 180, false],
   ["maskable-512.png", icon(true), 512, false],
   ["badge-96.png", badge, 96, true],
