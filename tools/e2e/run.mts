@@ -208,7 +208,11 @@ await page.waitForTimeout(800);
 await shot(page, "09-alert-on");
 
 step("contact opens the watch link");
-const contactCtx = await browser.newContext({ ...phoneDevice });
+const contactCtx = await browser.newContext({
+  ...phoneDevice,
+  geolocation: { latitude: 23.7905, longitude: 90.4126, accuracy: 20 },
+  permissions: ["geolocation"],
+});
 const cpage = await contactCtx.newPage();
 cpage.on("pageerror", (e: Error) => errors.push(`contact: ${e.message}`));
 await cpage.goto(`${BASE}/a/${await watchToken("Rima Akter")}`);
@@ -229,10 +233,13 @@ if (nearby.places.length) {
 step("I'm coming");
 await cpage.getByRole("button", { name: "I'm coming" }).click();
 await cpage.getByText("You said you are coming").waitFor();
+await cpage.getByRole("button", { name: "Share my location with Farha" }).click();
+await cpage.getByText("Farha can see how far away you are").waitFor();
 await shot(cpage, "11-contact-coming");
 
 step("owner sees it live");
 await page.getByText("Rima Akter is coming").waitFor({ timeout: 8000 });
+await page.getByText(/^Rima Akter: [\d.,]+ (km|m) away/).waitFor({ timeout: 8000 });
 await shot(page, "12-owner-help-coming");
 
 step("owner holds I'm safe");

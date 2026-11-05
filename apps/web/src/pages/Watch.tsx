@@ -3,12 +3,13 @@ import { LOW_BATTERY_PCT } from "@safemate/shared/constants";
 import { formatBdPhone } from "@safemate/shared/phone";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router";
+import { useEffect, useState } from "react";
 import { PhoneIcon, PinIcon } from "../components/Icons";
 import { MapView } from "../components/MapView";
 import { NearbyHelp } from "../components/NearbyHelp";
 import { Button, LanguageSwitch, Notice, Spinner } from "../components/ui";
 import { get, post } from "../lib/api";
-import { mapsLink } from "../lib/geo";
+import { mapsLink, toInput } from "../lib/geo";
 import { useNow } from "../lib/hooks";
 import { useI18n, useNameList, useRelativeTime } from "../lib/i18n";
 import { useEventStream } from "../lib/stream";
@@ -202,7 +203,10 @@ export function Watch() {
 
         <section className="mt-6 flex flex-col gap-3">
           {v.myAck === "coming" ? (
-            <Notice tone="ok">{f(s.watch.youAreComing, { name: first })}</Notice>
+            <>
+              <Notice tone="ok">{f(s.watch.youAreComing, { name: first })}</Notice>
+              {v.duress ? null : <ShareMyLocation token={token} name={first} />}
+            </>
           ) : v.myAck === "cant_help" ? (
             <Notice tone="info">{s.watch.youCant}</Notice>
           ) : null}
@@ -256,6 +260,65 @@ export function Watch() {
         </section>
         {last ? <NearbyHelp token={token} last={last} /> : null}
       </main>
+    </div>
+  );
+}
+
+/**
+ * "I'm coming": the helper can let her see how far away they are. Sent every 30 s while this
+ * page is open; the server keeps it only while the alert is open and shows it to her alone.
+ */
+function ShareMyLocation({ token, name }: { token: string; name: string }) {
+  const { s, f } = useI18n();
+  const [on, setOn] = useState(false);
+  const [problem, setProblem] = useState<"denied" | "ended" | null>(null);
+  useEffect(() => {
+    if (!on || !("geolocation" in navigator)) return;
+    let last = 0;
+    const id = navigator.geolocation.watchPosition(
+      (p) => {
+        if (Date.now() - last < 30_000) return;
+        last = Date.now();
+        post(`/watch/${token}/location`, { location: toInput(p) }).catch((err: { status?: number }) => {
+          if (err.status === 409) {
+            setOn(false);
+            setProblem("ended");
+          } else last = 0;
+        });
+      },
+      (e) => {
+        if (e.code === e.PERMISSION_DENIED) {
+          setOn(false);
+          setProblem("denied");
+        }
+      },
+      { enableHighAccuracy: true, maximumAge: 20_000 },
+    );
+    return () => navigator.geolocation.clearWatch(id);
+  }, [on, token]);
+
+  if (problem === "ended") return null;
+  return on ? (
+    <div className="flex items-center gap-3 rounded-[var(--radius-soft)] border border-line bg-white px-4 py-3">
+      <span className="relative inline-flex h-2.5 w-2.5 shrink-0">
+        <span className="pulse-ring absolute inset-0 rounded-full bg-leaf" />
+        <span className="relative h-2.5 w-2.5 rounded-full bg-leaf" />
+      </span>
+      <p className="flex-1 text-[15px]">{f(s.watch.sharingMine, { name })}</p>
+      <Button size="sm" tone="quiet" onClick={() => setOn(false)}>
+        {s.watch.stopSharing}
+      </Button>
+    </div>
+  ) : (
+    <div className="rounded-[var(--radius-soft)] border border-line bg-white px-4 py-3">
+      <p className="text-[15px] text-ink-2">{f(s.watch.shareMineBody, { name })}</p>
+      <div className="mt-2">
+        <Button size="sm" tone="outline" onClick={() => (setProblem(null), setOn(true))}>
+          <PinIcon size={16} />
+          {f(s.watch.shareMine, { name })}
+        </Button>
+      </div>
+      {problem === "denied" ? <p className="mt-2 text-[14px] text-thread-deep">{s.watch.shareMineDenied}</p> : null}
     </div>
   );
 }

@@ -89,6 +89,8 @@ export interface AlertContactState {
   smsBy: "device" | "server" | "phone" | null;
   /** the contact turned on browser notifications */
   pushEnabled: boolean;
+  /** where this contact is, if they said "I'm coming" and chose to share it (owner only, while open) */
+  helperLocation: LocationPoint | null;
   /** this contact's live link, while the alert is open (owner only) */
   watchUrl: string | null;
 }

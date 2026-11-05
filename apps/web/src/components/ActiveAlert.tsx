@@ -4,7 +4,7 @@ import type { AlertContactState, AlertDetail } from "@safemate/shared/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { post } from "../lib/api";
-import { useLocationSharing } from "../lib/geo";
+import { distanceM, useLocationSharing } from "../lib/geo";
 import { useNow } from "../lib/hooks";
 import { useI18n, useNameList, useRelativeTime } from "../lib/i18n";
 import { keys, useMe } from "../lib/queries";
@@ -44,6 +44,7 @@ export function ActiveAlert({ alert }: { alert: AlertDetail }) {
   const now = useNow(15_000);
   const rel = useRelativeTime();
   const names = useNameList();
+  const num = new Intl.NumberFormat(i.locale, { maximumFractionDigits: 1 });
   const geo = useLocationSharing(alert.id);
   const audio = useAudioEvidence(alert.id, !!me?.settings.recordAudio);
 
@@ -129,6 +130,28 @@ export function ActiveAlert({ alert }: { alert: AlertDetail }) {
             <p className="text-[22px] font-bold">
               {f(coming.length > 1 ? s.active.comingMany : s.active.coming, { names: names(coming) })}
             </p>
+            {alert.contacts
+              .filter((c) => c.ackType === "coming" && c.helperLocation)
+              .map((c) => {
+                const h = c.helperLocation!;
+                const her = alert.lastLocation;
+                const m = her ? distanceM(her.lat, her.lng, h.lat, h.lng) : null;
+                const dist =
+                  m === null
+                    ? null
+                    : m < 1000
+                      ? f(s.watch.distM, { n: num.format(Math.round(m / 10) * 10) })
+                      : f(s.watch.distKm, { n: num.format(m / 1000) });
+                return (
+                  <p key={c.contactId} className="mt-1 text-[16px]">
+                    {m !== null && m < 150
+                      ? f(s.active.helperClose, { name: c.name })
+                      : dist
+                        ? f(s.active.helperAway, { name: c.name, dist, time: rel(h.recordedAt, now) })
+                        : f(s.active.helperShares, { name: c.name })}
+                  </p>
+                );
+              })}
           </div>
         ) : (
           <div className="rounded-[var(--radius-soft)] bg-turmeric-wash px-5 py-4">

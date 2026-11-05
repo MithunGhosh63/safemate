@@ -1,9 +1,17 @@
-import { AckInput, PushSubscriptionInput, type InviteView } from "@safemate/shared";
+import { AckInput, PushSubscriptionInput, TripLocationInput, type InviteView } from "@safemate/shared";
 import type { FastifyInstance } from "fastify";
 import type { Ctx } from "../ctx.ts";
 import { Keys } from "../lib/crypto.ts";
 import { noStore, notFound, parse } from "../lib/http.ts";
-import { acknowledge, getAlertRow, getWatchView, lastLocation, markOpened, resolveWatchToken } from "../services/alerts.ts";
+import {
+  acknowledge,
+  addHelperLocation,
+  getAlertRow,
+  getWatchView,
+  lastLocation,
+  markOpened,
+  resolveWatchToken,
+} from "../services/alerts.ts";
 import { readClip } from "../services/audio.ts";
 import { askLocation, getLocateView } from "../services/locate.ts";
 
@@ -61,6 +69,19 @@ export async function watchRoutes(app: FastifyInstance, ctx: Ctx) {
       const { type } = parse(AckInput, req.body);
       await acknowledge(ctx, w.alertContactId, type, "web");
       return { view: await getWatchView(ctx, w.alertContactId) };
+    },
+  );
+
+  /** A contact who is coming shares where they are (she sees how far away they are). */
+  app.post<{ Params: { token: string } }>(
+    "/watch/:token/location",
+    { config: { rateLimit: { max: 12, timeWindow: "1 minute" } } },
+    async (req, reply) => {
+      noStore(reply);
+      const w = await watch(req.params.token);
+      const { location } = parse(TripLocationInput, req.body);
+      await addHelperLocation(ctx, w.alertContactId, location);
+      return { ok: true };
     },
   );
 

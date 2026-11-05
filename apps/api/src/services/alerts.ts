@@ -68,6 +68,10 @@ interface AlertContactRow {
   ack_at: string | null;
   owner_sms_at: string | null;
   server_sms_at: string | null;
+  helper_lat: number | null;
+  helper_lng: number | null;
+  helper_accuracy: number | null;
+  helper_located_at: string | null;
 }
 
 const isTest = (source: AlertSource) => source === "app_test" || source === "device_test";
@@ -426,10 +430,14 @@ export async function acknowledge(ctx: Ctx, alertContactId: string, type: AckTyp
     hidden = a.hidden_from_owner;
     if (ac.ack_type === type) return; // nothing changed
 
-    await c.query("UPDATE alert_contacts SET ack_type = $2, ack_at = now(), opened_at = COALESCE(opened_at, now()) WHERE id = $1", [
-      ac.id,
-      type,
-    ]);
+    // Not coming any more: forget where they were.
+    await c.query(
+      `UPDATE alert_contacts SET ack_type = $2, ack_at = now(), opened_at = COALESCE(opened_at, now()),
+         helper_lat = CASE WHEN $2 = 'coming' THEN helper_lat END, helper_lng = CASE WHEN $2 = 'coming' THEN helper_lng END,
+         helper_accuracy = CASE WHEN $2 = 'coming' THEN helper_accuracy END, helper_located_at = CASE WHEN $2 = 'coming' THEN helper_located_at END
+       WHERE id = $1`,
+      [ac.id, type],
+    );
     // Someone who replies was obviously reached, even if they were not in the current round.
     if (!ac.notified_at) await c.query("UPDATE alert_contacts SET notified_at = now() WHERE id = $1", [ac.id]);
     await addEvent(c, a.id, "contact_ack", { name: ac.contact_name, type, via });
@@ -462,6 +470,37 @@ export async function acknowledge(ctx: Ctx, alertContactId: string, type: AckTyp
       })
       .catch(() => {});
   }
+}
+
+/**
+ * A contact who is coming shares where they are, so she can see how far away help is.
+ * Only while the alert is open and they still say "I'm coming".
+ */
+export async function addHelperLocation(ctx: Ctx, alertContactId: string, loc: LocationInput): Promise<void> {
+  const at = loc.recordedAt && Date.parse(loc.recordedAt) <= Date.now() + 60_000 ? loc.recordedAt : new Date().toISOString();
+  const r = await ctx.db.query<{ alert_id: string; user_id: string }>(
+    `UPDATE alert_contacts ac SET helper_lat = $2, helper_lng = $3, helper_accuracy = $4, helper_located_at = $5
+     FROM alerts a
+     WHERE ac.id = $1 AND a.id = ac.alert_id AND a.status <> 'resolved' AND ac.ack_type = 'coming'
+       AND (ac.helper_located_at IS NULL OR ac.helper_located_at <= $5)
+     RETURNING ac.alert_id, a.user_id`,
+    [alertContactId, loc.lat, loc.lng, loc.accuracy ?? null, at],
+  );
+  const row = r.rows[0];
+  if (row) {
+    await publish(ctx.db, { alertId: row.alert_id, userId: row.user_id, kind: "helper" });
+    return;
+  }
+  const s = (
+    await ctx.db.query<{ status: string; ack_type: AckType | null }>(
+      "SELECT a.status, ac.ack_type FROM alert_contacts ac JOIN alerts a ON a.id = ac.alert_id WHERE ac.id = $1",
+      [alertContactId],
+    )
+  ).rows[0];
+  if (!s) throw notFound();
+  if (s.status === "resolved") throw conflict("alert_closed");
+  if (s.ack_type !== "coming") throw conflict("not_coming");
+  // otherwise an older point arrived late: ignore it
 }
 
 export async function markOpened(ctx: Ctx, alertContactId: string): Promise<void> {
@@ -609,6 +648,11 @@ export async function resolveAlert(
     );
     // Not in the event: events are shown on her phone, and that must look the same either way.
     await addEvent(c, alertId, "alert_resolved", { reason, by });
+    // Helpers' locations are only for while help is on the way.
+    await c.query(
+      "UPDATE alert_contacts SET helper_lat = NULL, helper_lng = NULL, helper_accuracy = NULL, helper_located_at = NULL WHERE alert_id = $1",
+      [alertId],
+    );
     // Pending escalation jobs will see status = resolved and do nothing.
     notified = (
       await c.query<AlertContactRow>("SELECT * FROM alert_contacts WHERE alert_id = $1 AND notified_at IS NOT NULL", [alertId])
@@ -726,7 +770,7 @@ export async function getAlertDetail(ctx: Ctx, alertId: string, userId: string):
        CASE WHEN cut.t IS NULL OR ac.sms_sent_at < cut.t THEN ac.sms_sent_at END AS sms_sent_at,
        CASE WHEN cut.t IS NULL OR ac.owner_sms_at < cut.t THEN ac.owner_sms_at END AS owner_sms_at,
        CASE WHEN cut.t IS NULL OR ac.server_sms_at < cut.t THEN ac.server_sms_at END AS server_sms_at,
-       ac.sms_requested_at,
+       ac.sms_requested_at, ac.helper_lat, ac.helper_lng, ac.helper_accuracy, ac.helper_located_at,
        EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.contact_id = ac.contact_id) AS push_enabled
      FROM alert_contacts ac, cut WHERE ac.alert_id = $1 ORDER BY ac.priority`,
     [alertId, masked],
@@ -756,6 +800,10 @@ export async function getAlertDetail(ctx: Ctx, alertId: string, userId: string):
       smsBy: r.sms_sent_at ? "device" : r.server_sms_at ? "server" : r.owner_sms_at ? "phone" : null,
       pushEnabled: r.push_enabled,
       watchUrl: open && r.notified_at ? watchUrl(ctx, r.id) : null,
+      helperLocation:
+        open && r.ack_type === "coming" && r.helper_lat !== null && r.helper_lng !== null && r.helper_located_at
+          ? { lat: r.helper_lat, lng: r.helper_lng, accuracy: r.helper_accuracy, recordedAt: r.helper_located_at }
+          : null,
     })),
     events: eventList,
   };
