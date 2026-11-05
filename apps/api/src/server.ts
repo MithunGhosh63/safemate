@@ -2,6 +2,7 @@ import { buildApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { createCtx } from "./ctx.ts";
 import { migrationHooks } from "./db/data-migrations.ts";
+import { ensureKeys } from "./db/keys.ts";
 import { migrate } from "./db/migrator.ts";
 import { Keys } from "./lib/crypto.ts";
 import { createPool } from "./db/pool.ts";
@@ -12,6 +13,14 @@ const db = createPool(config.databaseUrl);
 
 const applied = await migrate(db, { hooks: migrationHooks(new Keys(config.appSecret)) });
 if (applied.length) console.log(`[db] applied migrations: ${applied.join(", ")}`);
+// Stops here if APP_SECRET is wrong; moves the data if it changed and APP_SECRET_OLD is given.
+try {
+  await ensureKeys(db, new Keys(config.appSecret, config.appSecretOld));
+} catch (err) {
+  console.error(`[keys] ${(err as Error).message}`);
+  await db.end();
+  process.exit(1);
+}
 
 const ctx = createCtx(config, db, (msg) => console.log(`[safemate] ${msg}`));
 if (!ctx.push.enabled) console.log("[push] VAPID keys not set: notifications to contacts are disabled.");

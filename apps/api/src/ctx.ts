@@ -19,7 +19,7 @@ export interface Ctx {
 }
 
 export function createCtx(config: Config, db: Db, log: (msg: string) => void = console.log): Ctx {
-  const keys = new Keys(config.appSecret);
+  const keys = new Keys(config.appSecret, config.appSecretOld);
   return {
     config,
     db,

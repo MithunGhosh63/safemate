@@ -6,6 +6,11 @@ const Env = z.object({
   HOST: z.string().default("0.0.0.0"),
   DATABASE_URL: z.string().default("postgres://safemate:safemate_dev@127.0.0.1:5432/safemate"),
   APP_SECRET: z.string().min(32, "APP_SECRET must be at least 32 characters").optional(),
+  /** the previous APP_SECRET while changing keys: data is moved to the new one at start-up */
+  APP_SECRET_OLD: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().min(32, "APP_SECRET_OLD must be at least 32 characters").optional(),
+  ),
   PUBLIC_URL: z.string().url().default("http://localhost:5173"),
   VAPID_PUBLIC_KEY: z.string().optional().default(""),
   VAPID_PRIVATE_KEY: z.string().optional().default(""),
@@ -38,6 +43,7 @@ export interface Config {
   host: string;
   databaseUrl: string;
   appSecret: string;
+  appSecretOld: string | null;
   publicUrl: string;
   vapid: { publicKey: string; privateKey: string; subject: string } | null;
   trustProxy: boolean;
@@ -68,6 +74,7 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     host: e.HOST,
     databaseUrl: e.DATABASE_URL,
     appSecret,
+    appSecretOld: e.APP_SECRET_OLD ?? null,
     publicUrl: e.PUBLIC_URL.replace(/\/$/, ""),
     vapid,
     trustProxy: e.TRUST_PROXY,

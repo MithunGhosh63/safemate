@@ -59,7 +59,7 @@ Status: **Solved** (built and tested) · **Partly** (works, with a known gap) ·
 | P30 | Silent alert stops sharing location if she closes the app or reloads | Kept only in memory on purpose (nothing on the phone shows it). The alert itself keeps running and escalating; contacts keep the last location; the Guard, if she has one, keeps sending | Known limit |
 | P32 | Her name in Bangla letters can't go in a device SMS (GSM-7) | "Name in SMS" (English letters) in Settings; sent to the Guard with each heartbeat and used in SMS from her phone too; the app warns Guard users who need one | Solved |
 | P33 | Device battery lasts about a day | ESP32 and GPS stay on; WiFi only when needed | Planned: light sleep with button / motion-sensor wake, GPS power save |
-| P31 | APP_SECRET lost or leaked | Lost: phone numbers, device secrets and links can't be recovered, so it must be kept in a password manager, apart from the backups. Leaked: change it, and every device must be paired again and every number re-entered. Key rotation without that is not built yet | Known limit |
+| P31 | APP_SECRET lost or leaked | Leaked: put the old key in `APP_SECRET_OLD`, a new one in `APP_SECRET`, restart: all numbers, device secrets and sound clips move to the new key in one transaction; devices keep working, nobody re-enters anything; old links work until `APP_SECRET_OLD` is removed (at once for a leak). A wrong or mistyped key stops the server before it writes anything (a fingerprint of the key is kept in the database). Lost: data can't be recovered, so it must be kept in a password manager, apart from the backups | Solved for a change or leak. Losing the key is still unrecoverable by design |
 
 ## University project notes
 
@@ -93,3 +93,4 @@ Status: **Solved** (built and tested) · **Partly** (works, with a known gap) ·
 - Reading the whole .env in the web build config (to follow PORT) also pulled in NODE_ENV=development, which quietly turned the production build into a development build (after sign-up the app went to Home instead of People) → only the PORT line is read; the browser test caught it.
 - The app server's security header blocked the microphone for the whole site (`microphone=()`), so recording could never start → it now allows the microphone for this site only.
 - Many browser-test runs in one day used up the dev SMS cap (300/day), and the test waited for an SMS that was never sent → the cap worked as designed; the test notes say to raise it for testing.
+- A mistyped APP_SECRET would have started the server and written new phone numbers under a different key than the old ones, mixing the data → the server now checks the key against a fingerprint in the database and refuses to start.

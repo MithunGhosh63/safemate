@@ -82,3 +82,6 @@ Watching someone get home is different from tracking them. She picks the followe
 
 ### D27. The app server compresses its own files
 Production runs behind Caddy, which compresses, but demos and simple setups don't. The build writes brotli and gzip copies and the server sends them (`preCompressed`), so the app is small on the wire however it is run. The offline copy keeps only the Latin fonts; Bangla fonts are cached the first time they are used, which keeps a first visit on slow data light.
+
+### D28. Changing APP_SECRET happens at start-up, in one transaction
+A separate "rotate" command is easy to forget or to run against the wrong database. Instead the server keeps a short public fingerprint of its key in the database and compares it at every start: same key, nothing to do; previous key given in `APP_SECRET_OLD` matches, move everything (phone numbers re-encrypted and re-indexed, device secrets, sound clips) in one transaction under an advisory lock, then record the new fingerprint; anything else, stop with a clear message. Old links keep verifying against the previous key only while `APP_SECRET_OLD` is set, so removing it is how a leaked key is cut off. One-time SMS codes can't be moved (only their HMAC is stored) and are simply dropped.

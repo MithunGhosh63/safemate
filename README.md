@@ -111,6 +111,19 @@ Safety rules:
 - "Forgot password" gives the same answer whether or not the number has an account.
 - The SMS log keeps no numbers and no texts.
 
+## Changing APP_SECRET
+
+APP_SECRET encrypts every phone number, device secret and sound clip, and signs every link. The server checks at start-up that it is the key the data was written with, and stops with a clear message if it isn't (so a typo can never mix data under two keys).
+
+To change it (for example because it leaked):
+
+1. Make a new one: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`
+2. In `.env`: move the current value to `APP_SECRET_OLD=`, put the new one in `APP_SECRET=`.
+3. Restart the server. It moves all data to the new key in one transaction and logs `[keys] moved data to the new APP_SECRET`. Devices keep working; nobody has to re-enter numbers. Unused SMS codes are dropped (people ask for a new one).
+4. Links sent before the change (invites, alert and trip links) still open while `APP_SECRET_OLD` is set. Remove it after a few days, or **at once if the old key leaked**, and restart.
+
+Keep both keys in a password manager until the change is done, and a copy of the current one apart from the backups (PROBLEMS P31).
+
 ## Backups
 
 With Docker Compose the `backup` service saves the database every 24 hours into `./backups` and keeps 14 days (`BACKUP_KEEP_DAYS`). Copy that folder off the server as well (for example with rclone to cloud storage).

@@ -33,13 +33,22 @@ export class Keys {
   /** Key for files stored encrypted (audio clips). */
   private readonly bytesKey: Buffer;
 
-  constructor(appSecret: string) {
+  /** Short public fingerprint of APP_SECRET, kept in the database to catch a wrong or changed key. */
+  readonly keyId: string;
+  /** The previous keys while APP_SECRET is being changed: old data and links still open. */
+  readonly old: Keys | null;
+
+  constructor(appSecret: string, oldSecret: string | null = null) {
+    this.old = oldSecret && oldSecret !== appSecret ? new Keys(oldSecret) : null;
     const ikm = Buffer.from(appSecret, "utf8");
     this.linkKey = Buffer.from(hkdfSync("sha256", ikm, "safemate", "signed-links-v1", 32));
     this.encKey = Buffer.from(hkdfSync("sha256", ikm, "safemate", "secret-encryption-v1", 32));
     this.indexKey = Buffer.from(hkdfSync("sha256", ikm, "safemate", "phone-index-v1", 32));
     this.codeKey = Buffer.from(hkdfSync("sha256", ikm, "safemate", "sms-codes-v1", 32));
     this.bytesKey = Buffer.from(hkdfSync("sha256", ikm, "safemate", "file-encryption-v1", 32));
+    this.keyId = hmacSha256(Buffer.from(hkdfSync("sha256", ikm, "safemate", "key-id-v1", 32)), "safemate")
+      .subarray(0, 8)
+      .toString("hex");
   }
 
   /**
@@ -64,6 +73,15 @@ export class Keys {
   }
 
   openBytes(blob: Buffer, aad: string): Buffer {
+    try {
+      return this.openBytesOwn(blob, aad);
+    } catch (err) {
+      if (this.old) return this.old.openBytes(blob, aad);
+      throw err;
+    }
+  }
+
+  private openBytesOwn(blob: Buffer, aad: string): Buffer {
     const decipher = createDecipheriv("aes-256-gcm", this.bytesKey, blob.subarray(0, 12));
     decipher.setAAD(Buffer.from(aad, "utf8"));
     decipher.setAuthTag(blob.subarray(12, 28));
@@ -71,6 +89,15 @@ export class Keys {
   }
 
   decrypt(blob: Buffer, aad?: string): string {
+    try {
+      return this.decryptOwn(blob, aad);
+    } catch (err) {
+      if (this.old) return this.old.decrypt(blob, aad);
+      throw err;
+    }
+  }
+
+  private decryptOwn(blob: Buffer, aad?: string): string {
     const iv = blob.subarray(0, 12);
     const tag = blob.subarray(12, 28);
     const ct = blob.subarray(28);
@@ -82,6 +109,16 @@ export class Keys {
 
   // Phone numbers are personal data: stored encrypted (phone_enc) plus a keyed index (phone_idx)
   // for "find this number". A stolen database or backup shows neither the numbers nor who knows whom.
+
+  /** True when this value was encrypted with this key (not the previous one). */
+  isOwn(blob: Buffer, aad?: string): boolean {
+    try {
+      this.decryptOwn(blob, aad);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   /** Index for lookups and uniqueness. Same number -> same value; useless without APP_SECRET. */
   phoneIdx(phone: string): Buffer {
@@ -121,7 +158,9 @@ export class Keys {
     } catch {
       return null;
     }
-    return safeEqual(given, expected) ? id : null;
+    if (safeEqual(given, expected)) return id;
+    // Links sent before APP_SECRET changed keep working until APP_SECRET_OLD is removed.
+    return this.old ? this.old.verifyLink(purpose, token, version) : null;
   }
 
   /** Parse only the id part, so the caller can look up a version before verifying. */
