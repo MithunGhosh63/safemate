@@ -94,3 +94,12 @@ A family member who controls her should not be able to track her or to learn tha
 
 ### D31. Nearby help comes from OpenStreetMap, through our server
 The contact's page asks our server, never Overpass directly: the contact sends no coordinates, her location is rounded to about 1 km before it leaves our server, and each area is cached for a day, which also keeps us far below Overpass's fair-use limits. OpenStreetMap coverage of thanas and hospitals in Bangladesh is good in cities and patchy elsewhere, so the section simply does not appear when nothing is found. A paid places API can replace it later behind the same endpoint.
+
+### D32. Quick exit is a per-phone choice, and does not log her out
+A visible Exit button helps only someone who needs it, and on a shared phone it could itself raise questions, so it is off until she turns it on, and the choice is kept on that phone only. Leaving keeps her logged in, because the next time she opens SafeMate it may be to send an SOS, and typing a password then costs time.
+
+### D33. Every retention promise in the privacy policy is enforced by code
+The policy states each period (30 days for location trails and sound, 7 days for "where are you?" requests, 180 days for security records, 14 days for backups). Each one is a line in the cleanup job or the feature itself, and the page's source says where, so the text can't quietly drift from what the server does.
+
+### D34. Setup is a guide, not a gate
+Nothing is forced: every step can be skipped and "Skip setup" leaves at once, because a woman installing SafeMate in a hurry must be able to reach the SOS button. The same checks stay on Home as the Safety check, so skipping costs nothing.
