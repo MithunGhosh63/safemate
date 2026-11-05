@@ -39,6 +39,15 @@ export async function alertRoutes(app: FastifyInstance, ctx: Ctx) {
     return { alert: id ? await getAlertDetail(ctx, id, user.id) : null };
   });
 
+  /**
+   * A silent (duress) alert that is still running. Her app asks on start and when it comes back
+   * to the screen, so location sharing resumes quietly after a reload or a closed tab (P30).
+   */
+  app.get("/alerts/silent", async (req) => {
+    const user = requireUser(req);
+    return { id: await getSilentAlertId(ctx.db, user.id) };
+  });
+
   app.get<{ Params: { id: string } }>("/alerts/:id", async (req) => {
     const user = requireUser(req);
     const detail = await getAlertDetail(ctx, req.params.id, user.id);

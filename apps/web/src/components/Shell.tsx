@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
+import { get } from "../lib/api";
 import { useLocationSharing } from "../lib/geo";
 import { useI18n } from "../lib/i18n";
 import { useHasPendingSos } from "../lib/offline";
@@ -26,9 +27,30 @@ function useOnline(): boolean {
   return online;
 }
 
-/** After the duress PIN: keep sending her location with no sign of it on screen. */
+/**
+ * After the duress PIN: keep sending her location with no sign of it on screen.
+ * The id lives in memory only, so the app asks the server on start and whenever it comes back
+ * to the screen: a reload or a closed tab no longer stops the sharing (P30).
+ */
 function SilentSharing() {
   const id = useSilentAlert();
+  useEffect(() => {
+    let stopped = false;
+    const check = () => {
+      if (document.visibilityState !== "visible") return;
+      get<{ id: string | null }>("/alerts/silent")
+        .then((r) => {
+          if (!stopped) setSilentAlert(r.id);
+        })
+        .catch(() => {}); // offline: try again next time
+    };
+    check();
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      stopped = true;
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, []);
   useLocationSharing(id, {
     wakeLock: false,
     onClosed: () => setSilentAlert(null),

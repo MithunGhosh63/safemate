@@ -248,6 +248,16 @@ const after = Number((await db.query("SELECT count(*) FROM alert_locations l JOI
 assert(after > before, `silent location sharing (before ${before}, after ${after})`);
 assert((await page.getByText("Your alert is on").count()) === 0, "her screen stays normal");
 
+step("silent sharing goes on after a reload (P30)");
+await page.reload();
+await page.getByText("3 trusted people").waitFor();
+const beforeReload = after;
+await owner.setGeolocation({ latitude: 23.8181, longitude: 90.4290, accuracy: 10 });
+await page.waitForTimeout(16_500);
+const afterReload = Number((await db.query("SELECT count(*) FROM alert_locations l JOIN alerts a ON a.id = l.alert_id JOIN users u ON u.id = a.user_id WHERE u.phone_idx = $1 AND a.status <> 'resolved'", [ownerIdx])).rows[0].count);
+assert(afterReload > beforeReload, `silent sharing after reload (before ${beforeReload}, after ${afterReload})`);
+assert((await page.getByText("Your alert is on").count()) === 0, "her screen stays normal after reload");
+
 step("later, she ends the silent alert in Settings");
 await page.getByRole("link", { name: "Settings" }).click();
 await page.getByText("End a silent alert").first().click();

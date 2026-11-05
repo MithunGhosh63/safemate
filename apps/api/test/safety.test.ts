@@ -215,6 +215,13 @@ describe("duress PIN", () => {
     expect(json(await owner.get("/api/alerts/active")).alert).toBeNull();
   });
 
+  it("tells her app about the silent alert, so sharing resumes after a reload", async () => {
+    expect(json(await owner.get("/api/alerts/silent"))).toEqual({ id: alertId });
+    const other = await registerUser(env.app, "01711320099", "Other");
+    expect(json(await other.get("/api/alerts/silent"))).toEqual({ id: null });
+    expect((await new Client(env.app).get("/api/alerts/silent")).statusCode).toBe(401);
+  });
+
   it("'end silent alert' answers the same either way; only the real PIN ends it", async () => {
     const forced = json(await owner.post("/api/alerts/silent/end", { pin: "1357" }));
     expect(forced).toEqual({ ok: true });
@@ -226,6 +233,8 @@ describe("duress PIN", () => {
     expect(done.status).toBe("resolved");
     // Once over, her history tells the full story.
     expect(done.events.map((e: { type: string }) => e.type)).toContain("duress");
+
+    expect(json(await owner.get("/api/alerts/silent"))).toEqual({ id: null });
 
     // Nothing running: same answer.
     expect(json(await owner.post("/api/alerts/silent/end", { pin: "2468" }))).toEqual({ ok: true });
