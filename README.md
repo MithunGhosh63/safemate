@@ -23,6 +23,8 @@ This repository has the web app (a mobile-first PWA), the API, and the device AP
 - Siren: a loud alarm with a red and white flashing screen, offline too. From the siren screen a hold sends an SOS as well.
 - "Where are you?": when one of her people asks (at most once an hour), she gets a notification and a card on Home: share her location with that person for 15 minutes, or "not now". They are never told she said no.
 - Optional alert PIN, plus a secret duress PIN: if someone forces her to stop the alert, the duress PIN makes her phone look normal while everyone is warned and her location keeps going (even after a reload). If the alert is ended with her password instead of the PIN, her people are asked to check on her.
+- Recovery code: made once in Settings (with the password); if she forgets her password it sets a new one without any SMS.
+- Monthly reminder: after 30 days without a test alert, one daytime notification asks her to send one.
 - Login security: Settings lists every browser where she is signed in, with sign-out for each; every new sign-in sends her a notification.
 - Quick exit (optional, per phone): an Exit button on every screen that replaces the app with Google in one tap.
 - Privacy policy and terms of use (English and Bangla) at `/privacy` and `/terms`; set `SUPPORT_EMAIL` to show a contact address.
@@ -37,6 +39,7 @@ This repository has the web app (a mobile-first PWA), the API, and the device AP
 - A clear warning if she used her duress PIN (and no "call her" button, so her phone doesn't ring), and a warning when her battery is low.
 - Police stations and hospitals near her last location (OpenStreetMap), with distance, directions and a call button.
 - On their invite page: "Ask where she is", and her location on a map while she shares it.
+- After "I'm coming" they can share where they are, so her alert screen shows how far away help is.
 
 **Behind the scenes**
 - Escalation engine: tier 1 is told at once. Every `escalateAfterSec` (default 2 minutes), if nobody is coming, the next contacts are told. Once everyone has been told, they get reminders.

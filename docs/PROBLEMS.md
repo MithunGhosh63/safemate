@@ -26,6 +26,8 @@ Status: **Solved** (built and tested) · **Partly** (works, with a known gap) ·
 | P43 | She needs attention right now, with no time to call anyone | **Siren**: loud alarm and flashing screen, offline; a hold sends the SOS too | Solved |
 | P44 | Her people worry and want to know where she is, without tracking her | **"Where are you?"**: they ask (once an hour), she shares for 15 minutes or says "not now", which they are never told | Solved |
 | P45 | Her people don't know where the nearest police or hospital is | The contact's alert page lists the closest thanas and hospitals (OpenStreetMap), with directions and phone | Partly. OpenStreetMap is thin outside cities |
+| P46 | She doesn't know whether help is close, or still far away | After "I'm coming" a contact can share where they are; her alert screen shows "Rima Akter: 3 km away" or "very close now". Only she sees it, only while the alert is open; "I can't come" or the end of the alert deletes it | Solved. Updates only while the contact's page is open |
+| P47 | Months later, an alert would no longer reach anyone (a new number, notifications off), and nobody notices | Once a month without a test alert, one daytime notification asks her to send one; the Safety check shows what is wrong | Solved |
 
 ## Privacy and safety of the platform
 
@@ -40,6 +42,7 @@ Status: **Solved** (built and tested) · **Partly** (works, with a known gap) ·
 | P39 | Someone who knows her password signs in on their own phone | Every new sign-in sends a notification to her phones ("Chrome on Windows… if this wasn't you"), and Settings lists every signed-in browser with "Sign out" | Solved |
 | P40 | Someone comes close while she is looking at SafeMate | Quick exit (turned on per phone in Settings): an Exit button on every screen opens Google in place of the app; Back does not return to it; the alert, if any, goes on | Solved |
 | P41 | Users don't know what is kept about them, or for how long | Privacy policy and terms pages (English and Bangla), linked from "Create account" and Settings; every retention period in them is enforced by the cleanup job | Solved. Needs a review by someone who knows Bangladesh law before a public launch |
+| P48 | She forgets her password, and SMS is not set up (the free launch) | A recovery code made in Settings (with the password), written on paper: phone number + code + new password. One use; counts towards the password lockout; signs out everywhere else and sends the new sign-in notice | Solved. Without a code or SMS the account can't be recovered, by design |
 
 ## Platform limits
 

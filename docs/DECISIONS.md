@@ -103,3 +103,9 @@ The policy states each period (30 days for location trails and sound, 7 days for
 
 ### D34. Setup is a guide, not a gate
 Nothing is forced: every step can be skipped and "Skip setup" leaves at once, because a woman installing SafeMate in a hurry must be able to reach the SOS button. The same checks stay on Home as the Safety check, so skipping costs nothing.
+
+### D35. Helpers' locations: theirs to share, hers to see, gone when it ends
+The person coming to help chooses to share (a button, not automatic), because they are not the one in danger and owe the app nothing. Only she sees it, as a distance rather than a map, which is all she needs to know and all that should be kept; "I can't come" and the end of the alert delete it.
+
+### D36. Recovery code instead of a security question or e-mail
+With SMS off, the account needs another way back. Security questions are guessable by exactly the people she may need protection from, and many users have no e-mail they check. A random one-time code on paper is the simplest thing that is hard to guess: about 78 bits, no easily confused letters, stored only as an argon2id hash, made only with the password, and covered by the same lockout as passwords.
