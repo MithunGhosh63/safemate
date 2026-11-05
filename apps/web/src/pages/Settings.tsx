@@ -7,7 +7,7 @@ import { Link, useNavigate } from "react-router";
 import { SessionsSection, sessionsKey } from "../components/Sessions";
 import { Button, Field, LanguageSwitch, Notice, Page } from "../components/ui";
 import { ApiError, del, get, patch, post, put } from "../lib/api";
-import { fieldError, useI18n } from "../lib/i18n";
+import { fieldError, useDateTime, useI18n } from "../lib/i18n";
 import { clearOffline } from "../lib/offline";
 import { pushSupport, subscribeToPush } from "../lib/push";
 import { setQuickExit, useQuickExit } from "../lib/quickExit";
@@ -297,6 +297,8 @@ export function Settings() {
         </form>
       </Section>
 
+      <RecoverySection me={me} />
+
       <SessionsSection />
 
       <Section title={s.settings.logOut}>
@@ -572,6 +574,80 @@ function QuickExitSection() {
         )}
       </div>
       <p className="mt-3 text-[13.5px] text-muted">{s.quickExit.note}</p>
+    </Section>
+  );
+}
+
+/** Recovery code: forgot password without SMS. Shown once, right after it is made. */
+function RecoverySection({ me }: { me: Me }) {
+  const i = useI18n();
+  const { s, f } = i;
+  const qc = useQueryClient();
+  const dateTime = useDateTime();
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const make = useMutation({
+    mutationFn: () => post<{ code: string; me: Me }>("/me/recovery", { password }),
+    onSuccess: (d) => {
+      setPassword("");
+      setCode(d.code);
+      qc.setQueryData(keys.me, d.me);
+    },
+  });
+  return (
+    <Section title={s.recovery.title}>
+      <p className="text-[15px] text-ink-2">{s.recovery.body}</p>
+      {code ? (
+        <div className="mt-4 rounded-[var(--radius-soft)] border-2 border-ink px-4 py-4 text-center">
+          <p className="text-[14px] font-medium text-muted">{s.recovery.yourCode}</p>
+          <p className="mt-1 select-all whitespace-nowrap font-mono text-[20px] font-bold tracking-[0.04em]" aria-live="polite">
+            {code}
+          </p>
+          <p className="mt-2 text-[14px] text-thread-deep">{s.recovery.writeDown}</p>
+          <div className="mt-3 flex justify-center gap-2">
+            <Button
+              size="sm"
+              tone="outline"
+              onClick={() =>
+                void navigator.clipboard?.writeText(code).then(
+                  () => setCopied(true),
+                  () => {},
+                )
+              }
+            >
+              {copied ? s.recovery.copied : s.recovery.copy}
+            </Button>
+            <Button size="sm" onClick={() => (setCode(null), setCopied(false))}>
+              {s.recovery.done}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <form
+          className="mt-4 flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            make.mutate();
+          }}
+        >
+          <p className={`text-[15px] font-medium ${me.recoveryCreatedAt ? "text-leaf" : ""}`}>
+            {me.recoveryCreatedAt ? f(s.recovery.made, { date: dateTime(me.recoveryCreatedAt) }) : s.recovery.none}
+          </p>
+          <Field
+            label={s.settings.confirmPassword}
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            error={fieldError(i, make.error, "password")}
+          />
+          <Button type="submit" tone="outline" busy={make.isPending} disabled={!password}>
+            {me.recoveryCreatedAt ? s.recovery.remake : s.recovery.make}
+          </Button>
+          {me.recoveryCreatedAt ? <p className="text-[13.5px] text-muted">{s.recovery.remakeNote}</p> : null}
+        </form>
+      )}
     </Section>
   );
 }

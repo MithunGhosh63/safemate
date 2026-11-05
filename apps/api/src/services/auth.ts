@@ -1,4 +1,5 @@
 import type { Me } from "@safemate/shared";
+import { randomInt } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Ctx } from "../ctx.ts";
 import type { Queryable } from "../db/pool.ts";
@@ -35,6 +36,7 @@ interface UserRow {
   created_at: string;
   has_push?: boolean;
   last_test_at?: string | null;
+  recovery_created_at: string | null;
 }
 
 export function toMe(u: UserRow, keys: Keys): Me {
@@ -49,6 +51,7 @@ export function toMe(u: UserRow, keys: Keys): Me {
     phoneVerified: u.phone_verified_at !== null,
     pushEnabled: u.has_push ?? false,
     lastTestAt: u.last_test_at ? new Date(u.last_test_at).toISOString() : null,
+    recoveryCreatedAt: u.recovery_created_at,
     createdAt: u.created_at,
   };
 }
@@ -139,4 +142,23 @@ export async function securityEvent(
   data: Record<string, unknown> = {},
 ): Promise<void> {
   await db.query("INSERT INTO security_events(user_id, type, ip, data) VALUES ($1, $2, $3, $4)", [userId, type, ip, data]);
+}
+
+// ---------------------------------------------------------------------------
+// Recovery code (forgot password without SMS)
+// ---------------------------------------------------------------------------
+
+/** No 0/O, 1/I/L or U, so it can be read back from paper without mistakes. */
+const RECOVERY_ALPHABET = "ABCDEFGHJKMNPQRSTVWXYZ23456789";
+
+/** 16 characters (about 78 bits), shown as ABCD-EFGH-JKMN-PQRS. */
+export function newRecoveryCode(): string {
+  let out = "";
+  for (let i = 0; i < 16; i++) out += RECOVERY_ALPHABET[randomInt(RECOVERY_ALPHABET.length)];
+  return out.match(/.{4}/g)!.join("-");
+}
+
+/** What she types: any case, with or without dashes and spaces. */
+export function normalizeRecoveryCode(input: string): string {
+  return input.toUpperCase().replace(/[\s-]/g, "");
 }

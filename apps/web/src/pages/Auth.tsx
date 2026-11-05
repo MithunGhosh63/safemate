@@ -18,7 +18,16 @@ function Logo() {
         </linearGradient>
       </defs>
       <rect width="512" height="512" rx="116" fill="url(#sm-logo)" />
-      <circle cx="256" cy="256" r="146" fill="none" stroke="#FFFFFF" strokeWidth="22" strokeLinecap="round" strokeDasharray="34 27.16" />
+      <circle
+        cx="256"
+        cy="256"
+        r="146"
+        fill="none"
+        stroke="#FFFFFF"
+        strokeWidth="22"
+        strokeLinecap="round"
+        strokeDasharray="34 27.16"
+      />
       <circle cx="256" cy="256" r="74" fill="#FFFFFF" />
     </svg>
   );
@@ -243,6 +252,7 @@ export function Reset() {
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [form, setForm] = useState({ code: "", newPassword: "" });
   const [wait, setWait] = useState(0);
+  const [useCode, setUseCode] = useState(false);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -261,11 +271,19 @@ export function Reset() {
   const err = step === "phone" ? request.error : confirm.error;
   const general = err && !Object.keys((err as { fields?: object }).fields ?? {}).length ? i.errorText(err) : null;
 
-  if (config.data && !config.data.smsEnabled) {
+  // Without SMS (or by choice): the recovery code she wrote down.
+  if (useCode || (config.data && !config.data.smsEnabled)) {
     return (
       <AuthFrame>
-        <h1 className="mb-4 text-[28px] font-bold">{s.auth.resetTitle}</h1>
-        <Notice tone="info">{s.auth.resetUnavailable}</Notice>
+        <h1 className="mb-2 text-[28px] font-bold">{s.auth.resetTitle}</h1>
+        <RecoverForm />
+        {config.data?.smsEnabled ? (
+          <p className="mt-4 text-center">
+            <button type="button" onClick={() => setUseCode(false)} className="font-semibold text-ink underline underline-offset-4">
+              {s.recovery.useSms}
+            </button>
+          </p>
+        ) : null}
         <p className="mt-6 text-center">
           <Link to="/login" className="font-semibold text-ink underline underline-offset-4">
             {s.auth.backToLogin}
@@ -304,6 +322,13 @@ export function Reset() {
             {s.auth.sendCode}
           </Button>
         </form>
+      ) : null}
+      {step === "phone" ? (
+        <p className="mt-4 text-center">
+          <button type="button" onClick={() => setUseCode(true)} className="font-semibold text-ink underline underline-offset-4">
+            {s.recovery.useCode}
+          </button>
+        </p>
       ) : (
         <form
           className="mt-4 flex flex-col gap-4"
@@ -354,5 +379,62 @@ export function Reset() {
         </Link>
       </p>
     </AuthFrame>
+  );
+}
+
+/** Forgot password without SMS: phone + recovery code + new password. */
+function RecoverForm() {
+  const i = useI18n();
+  const { s } = i;
+  const m = useAuthSubmit("/auth/recover");
+  const [form, setForm] = useState({ phone: "", code: "", newPassword: "" });
+  const general = m.error && !Object.keys((m.error as { fields?: object }).fields ?? {}).length ? i.errorText(m.error) : null;
+  return (
+    <form
+      className="mt-4 flex flex-col gap-4"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        m.mutate(form);
+      }}
+    >
+      <p className="text-[16px] text-ink-2">{s.recovery.intro}</p>
+      <Field
+        label={s.auth.phone}
+        type="tel"
+        inputMode="tel"
+        autoComplete="username"
+        placeholder="01712-345678"
+        value={form.phone}
+        onChange={(e) => setForm({ ...form, phone: e.target.value })}
+        error={fieldError(i, m.error, "phone")}
+        required
+      />
+      <Field
+        label={s.recovery.codeLabel}
+        autoComplete="off"
+        autoCapitalize="characters"
+        spellCheck={false}
+        placeholder="ABCD-EFGH-JKMN-PQRS"
+        value={form.code}
+        onChange={(e) => setForm({ ...form, code: e.target.value })}
+        error={fieldError(i, m.error, "code")}
+        required
+      />
+      <Field
+        label={s.auth.newPassword}
+        type="password"
+        autoComplete="new-password"
+        hint={s.auth.passwordHint}
+        value={form.newPassword}
+        onChange={(e) => setForm({ ...form, newPassword: e.target.value })}
+        error={fieldError(i, m.error, "newPassword")}
+        required
+      />
+      {general ? <Notice tone="error">{general}</Notice> : null}
+      <Button type="submit" size="lg" block busy={m.isPending} disabled={!form.phone.trim() || !form.code.trim() || !form.newPassword}>
+        {s.auth.resetSubmit}
+      </Button>
+    </form>
   );
 }

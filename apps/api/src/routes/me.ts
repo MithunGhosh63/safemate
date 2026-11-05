@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { Ctx } from "../ctx.ts";
 import { HttpError, badRequest, clientIp, parse, tooMany } from "../lib/http.ts";
 import { hashPassword, verifyPassword } from "../lib/password.ts";
-import { getMe, requireUser, SESSION_COOKIE, securityEvent } from "../services/auth.ts";
+import { getMe, newRecoveryCode, normalizeRecoveryCode, requireUser, SESSION_COOKIE, securityEvent } from "../services/auth.ts";
 import { checkCode, issueCode } from "../services/codes.ts";
 import { listSessions } from "../services/sessions.ts";
 
@@ -122,6 +122,25 @@ export async function meRoutes(app: FastifyInstance, ctx: Ctx) {
   });
 
   app.get("/push/public-key", async () => ({ publicKey: ctx.push.publicKey }));
+
+  /**
+   * A new recovery code (the old one stops working). Shown once; only its hash is kept.
+   * Needs the password, so someone holding her unlocked phone can't make one for themselves.
+   */
+  app.post("/me/recovery", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (req) => {
+    const user = requireUser(req);
+    const { password } = parse(PasswordConfirmInput, req.body);
+    const r = await ctx.db.query<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = $1", [user.id]);
+    if (!(await verifyPassword(r.rows[0]!.password_hash, password)))
+      throw badRequest("wrong_password", { password: "wrong_password" });
+    const code = newRecoveryCode();
+    await ctx.db.query("UPDATE users SET recovery_hash = $2, recovery_created_at = now() WHERE id = $1", [
+      user.id,
+      await hashPassword(normalizeRecoveryCode(code)),
+    ]);
+    await securityEvent(ctx.db, user.id, "recovery_code_created", clientIp(req));
+    return { code, me: await getMe(ctx, user.id) };
+  });
 
   /** Where she is signed in. She can sign out any other browser, or all of them at once. */
   app.get("/me/sessions", async (req) => {

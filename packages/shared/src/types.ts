@@ -35,6 +35,8 @@ export interface Me {
   pushEnabled: boolean;
   /** her most recent test alert (app or device), for the safety check */
   lastTestAt: string | null;
+  /** when she made her current recovery code (null: none) */
+  recoveryCreatedAt: string | null;
   createdAt: string;
 }
 

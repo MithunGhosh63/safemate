@@ -1,4 +1,4 @@
-import { ChangePasswordInput, LoginInput, RegisterInput, ResetConfirmInput, ResetRequestInput } from "@safemate/shared";
+import { ChangePasswordInput, LoginInput, RecoverInput, RegisterInput, ResetConfirmInput, ResetRequestInput } from "@safemate/shared";
 import type { FastifyInstance } from "fastify";
 import type { Ctx } from "../ctx.ts";
 import { HttpError, badRequest, clientIp, conflict, parse, tooMany, unauthorized } from "../lib/http.ts";
@@ -12,6 +12,7 @@ import {
   recordFailure,
   requireUser,
   securityEvent,
+  normalizeRecoveryCode,
 } from "../services/auth.ts";
 import { checkCode, issueCode } from "../services/codes.ts";
 import { notifyNewLogin } from "../services/sessions.ts";
@@ -44,10 +45,9 @@ export async function authRoutes(app: FastifyInstance, ctx: Ctx) {
     const input = parse(LoginInput, req.body);
     const phoneIdx = ctx.keys.phoneIdx(input.phone);
     if (await isLockedOut(ctx.db, phoneIdx)) throw tooMany("too_many_attempts");
-    const r = await ctx.db.query<{ id: string; password_hash: string }>(
-      "SELECT id, password_hash FROM users WHERE phone_idx = $1",
-      [phoneIdx],
-    );
+    const r = await ctx.db.query<{ id: string; password_hash: string }>("SELECT id, password_hash FROM users WHERE phone_idx = $1", [
+      phoneIdx,
+    ]);
     const u = r.rows[0];
     const ok = u ? await verifyPassword(u.password_hash, input.password) : (await burnPasswordTime(input.password), false);
     if (!u || !ok) {
@@ -103,14 +103,45 @@ export async function authRoutes(app: FastifyInstance, ctx: Ctx) {
     return { ok: true };
   });
 
+  /**
+   * Forgot password without SMS: the recovery code she wrote down + a new password. The code works
+   * once. Failures count towards the same lockout as passwords, and the answer never says whether
+   * the number has an account or a code.
+   */
+  app.post("/auth/recover", { config: strict }, async (req, reply) => {
+    const input = parse(RecoverInput, req.body);
+    const phoneIdx = ctx.keys.phoneIdx(input.phone);
+    if (await isLockedOut(ctx.db, phoneIdx)) throw tooMany("too_many_attempts");
+    const u = (
+      await ctx.db.query<{ id: string; recovery_hash: string | null }>("SELECT id, recovery_hash FROM users WHERE phone_idx = $1", [
+        phoneIdx,
+      ])
+    ).rows[0];
+    const code = normalizeRecoveryCode(input.code);
+    const ok = u?.recovery_hash ? await verifyPassword(u.recovery_hash, code) : (await burnPasswordTime(code), false);
+    if (!u || !ok) {
+      await recordFailure(ctx.db, phoneIdx);
+      if (u) await securityEvent(ctx.db, u.id, "recovery_failed", clientIp(req));
+      throw unauthorized("wrong_phone_or_code");
+    }
+    await ctx.db.query(
+      `UPDATE users SET password_hash = $2, recovery_hash = NULL, recovery_created_at = NULL, updated_at = now() WHERE id = $1`,
+      [u.id, await hashPassword(input.newPassword)],
+    );
+    await ctx.db.query("DELETE FROM sessions WHERE user_id = $1", [u.id]);
+    await clearFailures(ctx.db, phoneIdx);
+    await securityEvent(ctx.db, u.id, "password_recovered", clientIp(req));
+    await createSession(ctx, req, reply, u.id);
+    notifyNewLogin(ctx, u.id, req.headers["user-agent"]);
+    return { me: await getMe(ctx, u.id) };
+  });
+
   /** Forgot password, step 2: the code + a new password. Signs out everywhere, then signs in here. */
   app.post("/auth/reset/confirm", { config: strict }, async (req, reply) => {
     const input = parse(ResetConfirmInput, req.body);
     const phoneIdx = ctx.keys.phoneIdx(input.phone);
     const ok = await checkCode(ctx, input.phone, "reset", input.code);
-    const u = ok
-      ? (await ctx.db.query<{ id: string }>("SELECT id FROM users WHERE phone_idx = $1", [phoneIdx])).rows[0]
-      : undefined;
+    const u = ok ? (await ctx.db.query<{ id: string }>("SELECT id FROM users WHERE phone_idx = $1", [phoneIdx])).rows[0] : undefined;
     if (!u) throw badRequest("wrong_code", { code: "wrong_code" });
     await ctx.db.query(
       `UPDATE users SET password_hash = $2, phone_verified_at = COALESCE(phone_verified_at, now()), updated_at = now()

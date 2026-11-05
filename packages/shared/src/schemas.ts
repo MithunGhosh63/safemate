@@ -52,6 +52,8 @@ export const smsCode = z.string().trim().regex(/^\d{6}$/, "code_format");
 
 export const ResetRequestInput = z.object({ phone: bdPhone });
 export const ResetConfirmInput = z.object({ phone: bdPhone, code: smsCode, newPassword: password });
+/** Forgot password without SMS: the recovery code she wrote down ("ABCD-EFGH-JKMN-PQRS"). */
+export const RecoverInput = z.object({ phone: bdPhone, code: z.string().trim().min(16).max(40), newPassword: password });
 export const VerifyConfirmInput = z.object({ code: smsCode });
 
 export const SettingsInput = z.object({

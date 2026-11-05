@@ -556,6 +556,19 @@ await page.getByText("Hi, Farha").waitFor();
 await page.getByRole("link", { name: "Settings" }).click();
 await exitSection.getByRole("button", { name: "Turn off" }).click();
 assert((await page.getByRole("button", { name: "Exit", exact: true }).count()) === 0, "exit button off");
+
+step("recovery code: made once in Settings, with the password");
+const recSection = page.locator("section").filter({ has: page.getByRole("heading", { name: "Recovery code" }) });
+await recSection.getByText("You don't have a recovery code yet.").waitFor();
+await recSection.getByLabel("Enter your password to confirm").fill("a strong pass 42");
+await recSection.getByRole("button", { name: "Make a recovery code" }).click();
+await recSection.getByText("Write it down now.", { exact: false }).waitFor();
+const recoveryCode = (await recSection.locator("p.font-mono").textContent())!.trim();
+assert(/^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$/.test(recoveryCode), `recovery code format: ${recoveryCode}`);
+await recSection.scrollIntoViewIfNeeded();
+await shot(page, "29g-recovery-code");
+await recSection.getByRole("button", { name: "I've written it down" }).click();
+await recSection.getByText(/You made your recovery code on/).waitFor();
 await page.getByRole("link", { name: "Home" }).click();
 
 step("Bangla");
@@ -614,6 +627,21 @@ if (SERVER_LOG) {
   // the old session on the first phone is signed out
   const meOld = await page.evaluate(async () => (await fetch("/api/me")).status);
   assert(meOld === 401, `old session should be signed out (got ${meOld})`);
+}
+
+step("forgot password without SMS: the recovery code");
+{
+  const rc = await browser.newContext({ ...phoneDevice });
+  const rcp = await rc.newPage();
+  await rcp.goto(`${BASE}/reset`);
+  await rcp.getByRole("button", { name: "No SMS? Use your recovery code" }).click();
+  await rcp.getByLabel("Mobile number").fill(phone);
+  await rcp.getByLabel("Recovery code").fill(recoveryCode.toLowerCase());
+  await rcp.getByLabel("New password").fill("a third pass 44");
+  await shot(rcp, "24b-recover");
+  await rcp.getByRole("button", { name: "Save and log in" }).click();
+  await rcp.getByText(/3 trusted people|৩ জন বিশ্বস্ত মানুষ/).waitFor();
+  await rc.close();
 }
 
 await browser.close();
