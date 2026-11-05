@@ -4,13 +4,15 @@ import { HttpError, badRequest, clientIp } from "../lib/http.ts";
 import { verifyPassword } from "../lib/password.ts";
 import { securityEvent } from "./auth.ts";
 
-export type PinResult = "safe" | "duress";
+export type PinResult = "safe" | "duress" | "password";
 
 /**
  * Checks what she typed to end an alert.
  * - No PIN set: "safe" (holding the button is enough), unless `requireSecret`: then the
  *   account password is needed (ending a silent alert must never be possible with nothing).
- * - Safe PIN or account password: "safe".
+ * - Safe PIN: "safe". Account password with no PIN set: "safe".
+ * - Account password while a PIN is set: "password". Her phone treats it like "safe", but her
+ *   people are asked to check on her: whoever has her phone may know her password, not her PIN (P28).
  * - Duress PIN: "duress" — the caller must make it look exactly like "safe".
  */
 export async function checkAlertPin(
@@ -40,7 +42,7 @@ export async function checkAlertPin(
     throw new HttpError(403, "wrong_pin");
   }
   if (input.password) {
-    if (await verifyPassword(u.password_hash, input.password)) return "safe";
+    if (await verifyPassword(u.password_hash, input.password)) return hasPin ? "password" : "safe";
     await securityEvent(ctx.db, userId, "wrong_alert_password", clientIp(req), {});
     throw new HttpError(403, "wrong_password");
   }

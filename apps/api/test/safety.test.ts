@@ -72,8 +72,11 @@ describe("defaults", () => {
 
 describe("alert PIN", () => {
   let owner: Client;
+  let rimaId: string;
   beforeAll(async () => {
-    ({ owner } = await ownerWithPeople("01711310001", "Mou"));
+    let ids: string[];
+    ({ owner, ids } = await ownerWithPeople("01711310001", "Mou"));
+    rimaId = ids[0]!;
   });
 
   it("needs the account password and two different PINs", async () => {
@@ -98,10 +101,33 @@ describe("alert PIN", () => {
     expect(ok.silent).toBeUndefined();
   });
 
-  it("accepts the account password when she forgot the PIN", async () => {
+  it("accepts the account password when she forgot the PIN, but asks her people to check on her", async () => {
     const a = json(await owner.post("/api/alerts", { source: "app_button" })).alert;
+    const token = watchToken(a.contacts.find((c: { name: string }) => c.name === "Rima").watchUrl);
+    await settle();
+    env.ctx.push.sent.length = 0;
     const res = json(await owner.post(`/api/alerts/${a.id}/resolve`, { reason: "false_alarm", password: "correct horse 1" }));
     expect(res.alert.status).toBe("resolved");
+    // Her phone: exactly like ending with the PIN.
+    expect(JSON.stringify(res)).not.toMatch(/password/i);
+    await settle();
+    const push = env.ctx.push.sent.find((s) => s.target === `contact:${rimaId}`);
+    expect(push?.msg.title).toContain("ended with her password");
+    expect(push?.msg.body).toContain("call her");
+    const view = json(await new Client(env.app).get(`/api/watch/${token}`)).view;
+    expect(view.status).toBe("resolved");
+    expect(view.endedByPassword).toBe(true);
+  });
+
+  it("with the PIN, her people just hear she is safe", async () => {
+    const a = json(await owner.post("/api/alerts", { source: "app_button" })).alert;
+    const token = watchToken(a.contacts.find((c: { name: string }) => c.name === "Rima").watchUrl);
+    await settle();
+    env.ctx.push.sent.length = 0;
+    await owner.post(`/api/alerts/${a.id}/resolve`, { reason: "safe", pin: "1234" });
+    await settle();
+    expect(env.ctx.push.sent.find((s) => s.target === `contact:${rimaId}`)?.msg.title).toContain("is safe now");
+    expect(json(await new Client(env.app).get(`/api/watch/${token}`)).view.endedByPassword).toBe(false);
   });
 
   it("can be turned off with the password", async () => {
@@ -148,9 +174,10 @@ describe("duress PIN", () => {
     expect(row.status).toBe("active");
     expect(row.duress_at).not.toBeNull();
 
-    const notified = await env.ctx.db.query("SELECT count(*)::int AS n FROM alert_contacts WHERE alert_id = $1 AND notified_at IS NOT NULL", [
-      alertId,
-    ]);
+    const notified = await env.ctx.db.query(
+      "SELECT count(*)::int AS n FROM alert_contacts WHERE alert_id = $1 AND notified_at IS NOT NULL",
+      [alertId],
+    );
     expect(notified.rows[0].n).toBe(3);
     const push = env.ctx.push.sent.find((s) => s.target === `contact:${ids[0]}`);
     expect(push?.msg.title).toContain("may be forced");
@@ -175,7 +202,9 @@ describe("duress PIN", () => {
     await new Client(env.app).post(`/api/watch/${rimaToken}/ack`, { type: "coming" });
     await settle();
     expect(env.ctx.push.sent.some((s) => s.target === `user:${userId}`)).toBe(false);
-    expect(json(await owner.get(`/api/alerts/${alertId}`)).alert.contacts.find((c: { name: string }) => c.name === "Rima").ackType).toBeNull();
+    expect(
+      json(await owner.get(`/api/alerts/${alertId}`)).alert.contacts.find((c: { name: string }) => c.name === "Rima").ackType,
+    ).toBeNull();
   });
 
   it("stays hidden when the device triggers again", async () => {
@@ -207,7 +236,9 @@ describe("duress PIN", () => {
     const t = json(await owner.post("/api/alerts", { source: "app_test" })).alert;
     await owner.post(`/api/alerts/${t.id}/resolve`, { reason: "safe", pin: "1357" });
     expect(await runDueJobs(env)).toBeGreaterThanOrEqual(0);
-    const jobs = await env.ctx.db.query("SELECT count(*)::int AS n FROM jobs WHERE kind = 'escalate' AND payload->>'alertId' = $1", [t.id]);
+    const jobs = await env.ctx.db.query("SELECT count(*)::int AS n FROM jobs WHERE kind = 'escalate' AND payload->>'alertId' = $1", [
+      t.id,
+    ]);
     expect(jobs.rows[0].n).toBe(0);
     await owner.post("/api/alerts/silent/end", { pin: "2468" });
   });
@@ -261,7 +292,9 @@ describe("requests exactly as the ESP32 firmware sends them", () => {
   it("accepts an empty POST body with or without a JSON content type", async () => {
     const { owner } = await ownerWithPeople("01711360001", "Joya");
     const creds = json(await owner.post("/api/devices", { name: "Guard" }));
-    const a = json(await new DeviceClient(env.app, creds.deviceId, creds.deviceSecret).post("/alerts", { trigger: "button", clientRef: "fw-1" }));
+    const a = json(
+      await new DeviceClient(env.app, creds.deviceId, creds.deviceSecret).post("/alerts", { trigger: "button", clientRef: "fw-1" }),
+    );
     const { signDeviceRequest } = await import("../src/services/devices.ts");
     for (const contentType of [undefined, "application/json"]) {
       const url = `/api/device/v1/alerts/${a.alertId}/duress`;
@@ -303,7 +336,9 @@ describe("secret cancel on the Guard", () => {
     await settle();
     expect(env.ctx.push.sent.find((s) => s.target === `contact:${ids[0]}`)?.msg.title).toContain("may be forced");
 
-    const after = json(await dev.post(`/alerts/${a.alertId}/sms-sent`, { phones: st.smsTargets.map((t: { phone: string }) => t.phone) }));
+    const after = json(
+      await dev.post(`/alerts/${a.alertId}/sms-sent`, { phones: st.smsTargets.map((t: { phone: string }) => t.phone) }),
+    );
     expect(after.smsTargets).toEqual([]);
 
     // Her phone: nothing running.

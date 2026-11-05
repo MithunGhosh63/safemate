@@ -336,10 +336,17 @@ await cpage.goto(`${BASE}/a/${await watchToken("Rima Akter")}`);
 await cpage.getByText("Farha didn't check in").waitFor();
 await cpage.getByText("Her trip: Home from campus").waitFor();
 await shot(cpage, "25-contact-trip");
+
+step("ended with the password instead of the PIN: her people are asked to check on her");
 await hold(page, "Hold: I'm safe", 1800);
-await page.getByRole("dialog", { name: "Enter your alert PIN" }).getByLabel("PIN").fill("2468");
-await page.getByRole("button", { name: "End alert" }).click();
+const pwSheet = page.getByRole("dialog", { name: "Enter your alert PIN" });
+await pwSheet.getByRole("button", { name: "Forgot your PIN? Use your password" }).click();
+await pwSheet.getByLabel("Password").fill("a strong pass 42");
+await pwSheet.getByRole("button", { name: "End alert" }).click();
 await page.getByText("3 trusted people").waitFor();
+await cpage.getByText("Farha's alert was ended").waitFor({ timeout: 10_000 });
+await cpage.getByText(/not with her alert PIN/).waitFor();
+await shot(cpage, "25b-contact-password-end");
 
 step("safe trip: 'I'm here' needs the PIN");
 await page.getByRole("button", { name: /Safe trip/ }).click();

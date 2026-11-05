@@ -49,7 +49,11 @@ describe("gateway adapters", () => {
     expect(urls[0]).toContain("number=8801711000011");
     expect(urls[0]).toContain("type=text");
     expect(urls[1]).toContain("type=unicode");
-    const bad = new BulkSmsBdProvider("KEY", "X", async () => new Response(JSON.stringify({ response_code: 1007, error_message: "Balance Insufficient" })));
+    const bad = new BulkSmsBdProvider(
+      "KEY",
+      "X",
+      async () => new Response(JSON.stringify({ response_code: 1007, error_message: "Balance Insufficient" })),
+    );
     await expect(bad.send("+8801711000011", "hi")).rejects.toThrow(/1007/);
   });
 });
@@ -72,7 +76,11 @@ describe("forgot password", () => {
     await settle();
     expect(log.sent).toHaveLength(1);
 
-    const wrong = await guest.post("/api/auth/reset/confirm", { phone: "01711500001", code: code === "000000" ? "111111" : "000000", newPassword: "brand new pass 1" });
+    const wrong = await guest.post("/api/auth/reset/confirm", {
+      phone: "01711500001",
+      code: code === "000000" ? "111111" : "000000",
+      newPassword: "brand new pass 1",
+    });
     expect(wrong.statusCode).toBe(400);
     expect(json(wrong).error).toBe("wrong_code");
 
@@ -82,8 +90,12 @@ describe("forgot password", () => {
     expect((await guest.get("/api/me")).statusCode).toBe(200); // signed in here
     expect((await old.get("/api/me")).statusCode).toBe(401); // and out everywhere else
     // The code works once
-    expect((await guest.post("/api/auth/reset/confirm", { phone: "01711500001", code, newPassword: "another pass 22" })).statusCode).toBe(400);
-    expect((await new Client(env.app).post("/api/auth/login", { phone: "01711500001", password: "brand new pass 1" })).statusCode).toBe(200);
+    expect(
+      (await guest.post("/api/auth/reset/confirm", { phone: "01711500001", code, newPassword: "another pass 22" })).statusCode,
+    ).toBe(400);
+    expect(
+      (await new Client(env.app).post("/api/auth/login", { phone: "01711500001", password: "brand new pass 1" })).statusCode,
+    ).toBe(200);
   });
 
   it("gives up after 5 wrong codes", async () => {
@@ -97,7 +109,9 @@ describe("forgot password", () => {
       await guest.post("/api/auth/reset/confirm", { phone: "01711500002", code: wrongCode, newPassword: "brand new pass 1" });
     }
     // Even the right code no longer works: ask for a new one
-    expect((await guest.post("/api/auth/reset/confirm", { phone: "01711500002", code, newPassword: "brand new pass 1" })).statusCode).toBe(400);
+    expect(
+      (await guest.post("/api/auth/reset/confirm", { phone: "01711500002", code, newPassword: "brand new pass 1" })).statusCode,
+    ).toBe(400);
   });
 
   it("codes expire, and at most 5 are sent per hour", async () => {
@@ -107,7 +121,9 @@ describe("forgot password", () => {
     await settle();
     const code = lastCodeTo("+8801711500003")!;
     await env.ctx.db.query("UPDATE phone_codes SET expires_at = now() - interval '1 second'");
-    expect((await guest.post("/api/auth/reset/confirm", { phone: "01711500003", code, newPassword: "brand new pass 1" })).statusCode).toBe(400);
+    expect(
+      (await guest.post("/api/auth/reset/confirm", { phone: "01711500003", code, newPassword: "brand new pass 1" })).statusCode,
+    ).toBe(400);
 
     for (let i = 0; i < 6; i++) {
       await ageCodes();
@@ -149,7 +165,15 @@ describe("phone verification", () => {
     const me = await registerUser(env.app, "01711510002", "Mix Me");
     await me.post("/api/me/verify/request");
     const verifyCode = lastCodeTo("+8801711510002")!;
-    expect((await new Client(env.app).post("/api/auth/reset/confirm", { phone: "01711510002", code: verifyCode, newPassword: "brand new pass 1" })).statusCode).toBe(400);
+    expect(
+      (
+        await new Client(env.app).post("/api/auth/reset/confirm", {
+          phone: "01711510002",
+          code: verifyCode,
+          newPassword: "brand new pass 1",
+        })
+      ).statusCode,
+    ).toBe(400);
   });
 });
 
@@ -171,7 +195,8 @@ describe("daily SMS limit", () => {
   });
 
   it("keeps no phone numbers or texts in the log", async () => {
-    const dump = (await env.ctx.db.query<{ t: string }>("SELECT string_agg(row_to_json(l)::text, ' ') AS t FROM sms_log l")).rows[0]!.t;
+    const dump = (await env.ctx.db.query<{ t: string }>("SELECT string_agg(row_to_json(l)::text, ' ') AS t FROM sms_log l")).rows[0]!
+      .t;
     expect(dump).not.toMatch(/8801711/);
     expect(dump).not.toMatch(/SafeMate/);
   });
@@ -223,6 +248,23 @@ describe("alert SMS from the server", () => {
     expect(log.sent).toEqual([{ to: "+8801711540012", text: "SafeMate: Nila is safe now. Thank you for helping." }]);
   });
 
+  it("asks people to check on her when a PIN is set but the password ended the alert", async () => {
+    const me = await registerUser(env.app, "01711560001", "Sumi");
+    await me.post("/api/contacts", { name: "Rima", phone: "01711560011" });
+    await me.put("/api/me/pin", { password: "correct horse 1", safePin: "2468", duressPin: "1357" });
+    const a = json(await me.post("/api/alerts", { source: "app_button" })).alert;
+    await settle();
+    log.sent.length = 0;
+    await me.post(`/api/alerts/${a.id}/resolve`, { reason: "safe", password: "correct horse 1" });
+    await settle();
+    expect(log.sent).toEqual([
+      {
+        to: "+8801711560011",
+        text: "SafeMate: Sumi's alert was ended with her password, not her PIN. Please call her to check she is OK.",
+      },
+    ]);
+  });
+
   it("sends the duress warning, and nothing for tests or device alerts", async () => {
     const me = await registerUser(env.app, "01711550001", "Tisha");
     await me.post("/api/contacts", { name: "Rima", phone: "01711550011" });
@@ -246,7 +288,9 @@ describe("alert SMS from the server", () => {
     // Device alerts: the device texts people itself
     const creds = json(await me.post("/api/devices", { name: "Guard" }));
     log.sent.length = 0;
-    const d = json(await new DeviceClient(env.app, creds.deviceId, creds.deviceSecret).post("/alerts", { trigger: "button", clientRef: "sms-1" }));
+    const d = json(
+      await new DeviceClient(env.app, creds.deviceId, creds.deviceSecret).post("/alerts", { trigger: "button", clientRef: "sms-1" }),
+    );
     await settle();
     expect(log.sent).toHaveLength(0);
     expect(d.smsTargets).toHaveLength(1);

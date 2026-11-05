@@ -127,7 +127,8 @@ export async function alertRoutes(app: FastifyInstance, ctx: Ctx) {
         // `silent` lets her app keep sending location quietly. The screen looks the same as a normal end.
         return { alert: await getAlertDetail(ctx, req.params.id, user.id), silent: true };
       }
-      await resolveAlert(ctx, req.params.id, input.reason, "owner_app");
+      // "password": her screen looks the same as with the PIN; only her people are asked to check on her.
+      await resolveAlert(ctx, req.params.id, input.reason, "owner_app", { byPassword: result === "password" });
       return { alert: await getAlertDetail(ctx, req.params.id, user.id) };
     },
   );
@@ -144,7 +145,7 @@ export async function alertRoutes(app: FastifyInstance, ctx: Ctx) {
     const id = await getSilentAlertId(ctx.db, user.id);
     if (id) {
       if (result === "duress") await duressAlert(ctx, id);
-      else await resolveAlert(ctx, id, "safe", "owner_app");
+      else await resolveAlert(ctx, id, "safe", "owner_app", { byPassword: result === "password" });
     }
     return { ok: true };
   });

@@ -140,6 +140,8 @@ export interface WatchView {
   helpers: { name: string; ackType: AckType; at: string }[];
   /** she entered her duress PIN: her phone shows the alert as ended, but she may be forced */
   duress: boolean;
+  /** she has an alert PIN but the alert was ended with her account password: ask her people to check on her */
+  endedByPassword: boolean;
   /** the alert came from a safe trip she did not check in from */
   trip: TripInfo | null;
   /** sound from her phone; hidden once the alert is resolved, like her location */

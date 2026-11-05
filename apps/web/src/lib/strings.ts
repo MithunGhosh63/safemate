@@ -461,6 +461,9 @@ export const en = {
     safeTitle: "{name} is safe",
     safeBody: "She ended the alert. Her location is no longer shared.",
     mistakeBody: "The alert was sent by mistake. She is fine.",
+    passwordTitle: "{name}'s alert was ended",
+    passwordBody:
+      "It was ended with her account password, not with her alert PIN. She is probably fine, but please call her to make sure. Her location is no longer shared.",
     tip: "If you cannot reach her, call 999 and tell them this location.",
     live: "Live",
     audioTitle: "Sound from her phone",
@@ -945,6 +948,9 @@ export const bn: Strings = {
     safeTitle: "{name} নিরাপদ",
     safeBody: "সে অ্যালার্ট বন্ধ করেছে। তার লোকেশন আর শেয়ার হচ্ছে না।",
     mistakeBody: "অ্যালার্টটি ভুল করে গিয়েছিল। সে ভালো আছে।",
+    passwordTitle: "{name}-এর অ্যালার্ট বন্ধ করা হয়েছে",
+    passwordBody:
+      "অ্যালার্টটি তার অ্যালার্ট পিন দিয়ে নয়, অ্যাকাউন্টের পাসওয়ার্ড দিয়ে বন্ধ করা হয়েছে। সম্ভবত সে ভালো আছে, তবু নিশ্চিত হতে একবার ফোন করুন। তার লোকেশন আর শেয়ার হচ্ছে না।",
     tip: "তার সাথে যোগাযোগ করতে না পারলে ৯৯৯-এ কল করে এই লোকেশন জানান।",
     live: "লাইভ",
     audioTitle: "তার ফোনের শব্দ",

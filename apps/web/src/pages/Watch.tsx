@@ -58,6 +58,29 @@ export function Watch() {
   const v = q.data;
   const first = v.ownerName.split(" ")[0] ?? v.ownerName;
 
+  if (v.status === "resolved" && v.endedByPassword) {
+    // P28: she has an alert PIN, but the alert was ended with her password. Probably fine; ask them to check.
+    return (
+      <div className="safe-top mx-auto flex min-h-dvh max-w-[30rem] flex-col px-6 pt-8">
+        <div className="mb-8 flex justify-end">
+          <LanguageSwitch />
+        </div>
+        <div className="rounded-[var(--radius-soft)] bg-turmeric-wash px-6 py-8 text-[#5c3d05]">
+          <h1 className="text-[28px] font-bold leading-tight">{f(s.watch.passwordTitle, { name: first })}</h1>
+          <p className="mt-2 text-[17px]">{s.watch.passwordBody}</p>
+        </div>
+        <a
+          href={`tel:${v.ownerPhone}`}
+          className="mt-4 flex h-14 items-center justify-center gap-2 rounded-[var(--radius-soft)] bg-ink text-lg font-semibold text-white"
+        >
+          <PhoneIcon size={20} />
+          {f(s.watch.callHer, { name: first })}
+          <span className="font-normal opacity-80">{formatBdPhone(v.ownerPhone)}</span>
+        </a>
+      </div>
+    );
+  }
+
   if (v.status === "resolved") {
     return (
       <div className="safe-top mx-auto flex min-h-dvh max-w-[30rem] flex-col px-6 pt-8">

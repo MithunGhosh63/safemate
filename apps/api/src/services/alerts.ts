@@ -37,6 +37,7 @@ interface AlertRow {
   acknowledged_at: string | null;
   resolved_at: string | null;
   resolve_reason: ResolveReason | null;
+  ended_by_password: boolean;
   battery_pct: number | null;
   escalation_level: number;
   last_lat: number | null;
@@ -94,12 +95,7 @@ async function lockAlert(c: pg.PoolClient, alertId: string): Promise<AlertRow | 
   return r.rows[0] ?? null;
 }
 
-async function insertLocations(
-  c: Queryable,
-  alertId: string,
-  points: LocationInput[],
-  source: "device" | "browser",
-): Promise<void> {
+async function insertLocations(c: Queryable, alertId: string, points: LocationInput[], source: "device" | "browser"): Promise<void> {
   if (points.length === 0) return;
   const now = Date.now();
   const rows = points
@@ -110,10 +106,14 @@ async function insertLocations(
     })
     .sort((a, b) => a.t - b.t);
   for (const p of rows) {
-    await c.query(
-      `INSERT INTO alert_locations(alert_id, lat, lng, accuracy, source, recorded_at) VALUES ($1,$2,$3,$4,$5,$6)`,
-      [alertId, p.lat, p.lng, p.accuracy ?? null, source, new Date(p.t).toISOString()],
-    );
+    await c.query(`INSERT INTO alert_locations(alert_id, lat, lng, accuracy, source, recorded_at) VALUES ($1,$2,$3,$4,$5,$6)`, [
+      alertId,
+      p.lat,
+      p.lng,
+      p.accuracy ?? null,
+      source,
+      new Date(p.t).toISOString(),
+    ]);
   }
   const last = rows[rows.length - 1]!;
   await c.query(
@@ -124,12 +124,7 @@ async function insertLocations(
 }
 
 /** Marks the next `count` not-yet-notified contacts as notified in round `tier`. */
-async function notifyNextTier(
-  c: pg.PoolClient,
-  alert: AlertRow,
-  tier: number,
-  count: number,
-): Promise<AlertContactRow[]> {
+async function notifyNextTier(c: pg.PoolClient, alert: AlertRow, tier: number, count: number): Promise<AlertContactRow[]> {
   const r = await c.query<AlertContactRow>(
     `UPDATE alert_contacts SET tier = $2, notified_at = now(),
        sms_requested_at = CASE WHEN $4 THEN now() ELSE NULL END
@@ -188,9 +183,7 @@ export async function startAlert(ctx: Ctx, input: StartAlertInput): Promise<Star
     ownerName = user.name;
 
     const open = (
-      await c.query<AlertRow>("SELECT * FROM alerts WHERE user_id = $1 AND status <> 'resolved' FOR UPDATE", [
-        input.userId,
-      ])
+      await c.query<AlertRow>("SELECT * FROM alerts WHERE user_id = $1 AND status <> 'resolved' FOR UPDATE", [input.userId])
     ).rows[0];
     if (open) {
       // Already in an emergency: merge the new trigger into it.
@@ -255,7 +248,11 @@ export async function startAlert(ctx: Ctx, input: StartAlertInput): Promise<Star
   return {
     alert,
     created,
-    firstTier: tier1.rows.map((r) => ({ name: r.contact_name, phone: ctx.keys.openPhone(r.contact_phone_enc), url: watchUrl(ctx, r.id) })),
+    firstTier: tier1.rows.map((r) => ({
+      name: r.contact_name,
+      phone: ctx.keys.openPhone(r.contact_phone_enc),
+      url: watchUrl(ctx, r.id),
+    })),
   };
 }
 
@@ -275,20 +272,20 @@ async function sendAlertPushes(
         kind === "help" && trip
           ? `⏰ ${ownerName} didn't check in`
           : kind === "test"
-          ? `TEST · ${ownerName} is testing SafeMate`
-          : kind === "reminder"
-            ? `🚨 Still no reply — ${ownerName} needs help`
-            : kind === "duress"
-              ? `⚠️ ${ownerName} may be forced to stop her alert`
-              : `🚨 ${ownerName} needs help`,
+            ? `TEST · ${ownerName} is testing SafeMate`
+            : kind === "reminder"
+              ? `🚨 Still no reply — ${ownerName} needs help`
+              : kind === "duress"
+                ? `⚠️ ${ownerName} may be forced to stop her alert`
+                : `🚨 ${ownerName} needs help`,
       body:
         kind === "help" && trip
           ? `She set a safe trip${trip.note ? ` (${trip.note})` : ""} and didn't say she arrived. Tap to see her last known location. ${ownerName} সময়মতো পৌঁছানোর খবর দেয়নি।`
           : kind === "test"
-          ? "This is only a test — tap to see how an alert looks. এটি একটি পরীক্ষা।"
-          : kind === "duress"
-            ? `She entered her secret code. Her phone shows the alert as ended, but she may still be in danger. Don't call her phone — go to her or call 999. ${ownerName} গোপন কোড দিয়েছে, সে এখনো বিপদে থাকতে পারে।`
-            : `Tap to see her live location and tell her you are coming. ${ownerName}-এর সাহায্য দরকার।`,
+            ? "This is only a test — tap to see how an alert looks. এটি একটি পরীক্ষা।"
+            : kind === "duress"
+              ? `She entered her secret code. Her phone shows the alert as ended, but she may still be in danger. Don't call her phone — go to her or call 999. ${ownerName} গোপন কোড দিয়েছে, সে এখনো বিপদে থাকতে পারে।`
+              : `Tap to see her live location and tell her you are coming. ${ownerName}-এর সাহায্য দরকার।`,
       url: watchUrl(ctx, r.id),
       tag: `alert-${alertId}`,
       requireInteraction: kind !== "test",
@@ -314,35 +311,41 @@ async function smsFromServer(
   ctx: Ctx,
   alertId: string,
   rows: AlertContactRow[],
-  kind: "help" | "test" | "reminder" | "duress" | "safe",
+  kind: "help" | "test" | "reminder" | "duress" | "safe" | "check",
 ): Promise<void> {
   if (!ctx.sms.alertsEnabled || !rows.length || kind === "test" || kind === "reminder") return;
   const a = await getAlertRow(ctx.db, alertId);
   if (!a || isDevice(a.source) || isTest(a.source)) return;
-  const u = (await ctx.db.query<{ name: string; sms_name: string | null }>("SELECT name, sms_name FROM users WHERE id = $1", [a.user_id]))
-    .rows[0]!;
+  const u = (
+    await ctx.db.query<{ name: string; sms_name: string | null }>("SELECT name, sms_name FROM users WHERE id = $1", [a.user_id])
+  ).rows[0]!;
   const who = smsNameFor(u.name, u.sms_name) || u.name;
   const sent: string[] = [];
   for (const r of rows) {
     if (kind === "help" && r.server_sms_at) continue; // already has the SOS SMS
-    if (kind === "safe" && !r.server_sms_at) continue; // only people who got an SMS
+    if ((kind === "safe" || kind === "check") && !r.server_sms_at) continue; // only people who got an SMS
     const url = watchUrl(ctx, r.id);
     const text =
       kind === "duress"
         ? `SafeMate WARNING: ${who} was forced to cancel her alert, may be in danger. Do NOT call her. Go to her or call 999. Live: ${url}`
         : kind === "safe"
           ? `SafeMate: ${who} is safe now. Thank you for helping.`
-          : a.source === "trip_timer"
-            ? `SafeMate: ${who} did not check in after her trip and may need help. Her last location: ${url}`
-            : `SafeMate SOS: ${who} needs help. See where she is and tell her you are coming: ${url}`;
+          : kind === "check"
+            ? `SafeMate: ${who}'s alert was ended with her password, not her PIN. Please call her to check she is OK.`
+            : a.source === "trip_timer"
+              ? `SafeMate: ${who} did not check in after her trip and may need help. Her last location: ${url}`
+              : `SafeMate SOS: ${who} needs help. See where she is and tell her you are coming: ${url}`;
     if (await ctx.sms.send(ctx.keys.openPhone(r.contact_phone_enc), text, "alert")) {
-      if (kind !== "safe") {
-        await ctx.db.query("UPDATE alert_contacts SET server_sms_at = now(), notified_at = COALESCE(notified_at, now()) WHERE id = $1", [r.id]);
+      if (kind !== "safe" && kind !== "check") {
+        await ctx.db.query(
+          "UPDATE alert_contacts SET server_sms_at = now(), notified_at = COALESCE(notified_at, now()) WHERE id = $1",
+          [r.id],
+        );
       }
       sent.push(r.contact_name);
     }
   }
-  if (sent.length && kind !== "safe") {
+  if (sent.length && kind !== "safe" && kind !== "check") {
     await addEvent(ctx.db, alertId, "sms_from_server", { names: sent });
     await publish(ctx.db, { alertId, userId: a.user_id, kind: "sms" });
   }
@@ -413,9 +416,7 @@ export async function acknowledge(ctx: Ctx, alertContactId: string, type: AckTyp
   let alertId = "";
   let hidden = false;
   await tx(ctx.db, async (c) => {
-    const ac = (
-      await c.query<AlertContactRow>("SELECT * FROM alert_contacts WHERE id = $1 FOR UPDATE", [alertContactId])
-    ).rows[0];
+    const ac = (await c.query<AlertContactRow>("SELECT * FROM alert_contacts WHERE id = $1 FOR UPDATE", [alertContactId])).rows[0];
     if (!ac) throw notFound();
     const a = (await lockAlert(c, ac.alert_id))!;
     if (a.status === "resolved") throw conflict("alert_closed");
@@ -537,10 +538,11 @@ export async function duressAlert(ctx: Ctx, alertId: string): Promise<void> {
     if (!a || a.status === "resolved") return;
     await c.query("UPDATE alerts SET duress_at = COALESCE(duress_at, now()), hidden_from_owner = true WHERE id = $1", [a.id]);
     await addEvent(c, a.id, "duress", {});
-    const user = (await c.query<{ name: string; escalate_after_sec: number }>(
-      "SELECT name, escalate_after_sec FROM users WHERE id = $1",
-      [a.user_id],
-    )).rows[0]!;
+    const user = (
+      await c.query<{ name: string; escalate_after_sec: number }>("SELECT name, escalate_after_sec FROM users WHERE id = $1", [
+        a.user_id,
+      ])
+    ).rows[0]!;
     ownerName = user.name;
     // Everyone hears now: waiting for the next round could cost minutes.
     const level = a.escalation_level + 1;
@@ -549,7 +551,12 @@ export async function duressAlert(ctx: Ctx, alertId: string): Promise<void> {
       await addEvent(c, a.id, "contacts_notified", { tier: level, names: fresh.map((n) => n.contact_name) });
       await c.query("UPDATE alerts SET escalation_level = $2 WHERE id = $1", [a.id, level]);
       if (!isTest(a.source)) {
-        await enqueueJob(c, "escalate", { alertId: a.id, expectedLevel: level }, new Date(Date.now() + user.escalate_after_sec * 1000));
+        await enqueueJob(
+          c,
+          "escalate",
+          { alertId: a.id, expectedLevel: level },
+          new Date(Date.now() + user.escalate_after_sec * 1000),
+        );
       }
     }
     rows = (
@@ -587,6 +594,7 @@ export async function resolveAlert(
   alertId: string,
   reason: ResolveReason,
   by: "owner_app" | "device",
+  { byPassword = false }: { byPassword?: boolean } = {},
 ): Promise<void> {
   let notified: AlertContactRow[] = [];
   let ownerName = "";
@@ -595,15 +603,15 @@ export async function resolveAlert(
     if (!a) throw notFound("alert_not_found");
     if (a.status === "resolved") return;
     await c.query(
-      "UPDATE alerts SET status = 'resolved', resolved_at = now(), resolve_reason = $2, hidden_from_owner = false WHERE id = $1",
-      [alertId, reason],
+      `UPDATE alerts SET status = 'resolved', resolved_at = now(), resolve_reason = $2, ended_by_password = $3, hidden_from_owner = false
+       WHERE id = $1`,
+      [alertId, reason, byPassword],
     );
+    // Not in the event: events are shown on her phone, and that must look the same either way.
     await addEvent(c, alertId, "alert_resolved", { reason, by });
     // Pending escalation jobs will see status = resolved and do nothing.
     notified = (
-      await c.query<AlertContactRow>("SELECT * FROM alert_contacts WHERE alert_id = $1 AND notified_at IS NOT NULL", [
-        alertId,
-      ])
+      await c.query<AlertContactRow>("SELECT * FROM alert_contacts WHERE alert_id = $1 AND notified_at IS NOT NULL", [alertId])
     ).rows;
     ownerName = (await c.query<{ name: string }>("SELECT name FROM users WHERE id = $1", [a.user_id])).rows[0]!.name;
     await publish(c, { alertId, userId: a.user_id, kind: "resolved" });
@@ -612,14 +620,24 @@ export async function resolveAlert(
     if (!r.contact_id) continue;
     void ctx.push
       .toContact(r.contact_id, {
-        title: `${ownerName} is safe now`,
-        body: reason === "false_alarm" ? "ভুল করে অ্যালার্ট গিয়েছিল। It was a false alarm." : `${ownerName} নিরাপদ। She marked herself safe.`,
+        ...(byPassword
+          ? {
+              title: `${ownerName}'s alert was ended with her password`,
+              body: "Not with her alert PIN. She is probably fine, but please call her to make sure. পিন নয়, পাসওয়ার্ড দিয়ে বন্ধ হয়েছে। একবার ফোন করে খোঁজ নিন।",
+            }
+          : {
+              title: `${ownerName} is safe now`,
+              body:
+                reason === "false_alarm"
+                  ? "ভুল করে অ্যালার্ট গিয়েছিল। It was a false alarm."
+                  : `${ownerName} নিরাপদ। She marked herself safe.`,
+            }),
         url: watchUrl(ctx, r.id),
         tag: `alert-${alertId}`,
       })
       .catch(() => {});
   }
-  void smsFromServer(ctx, alertId, notified, "safe").catch(() => {});
+  void smsFromServer(ctx, alertId, notified, byPassword ? "check" : "safe").catch(() => {});
 }
 
 // ---------------------------------------------------------------------------
@@ -725,31 +743,26 @@ export async function getAlertDetail(ctx: Ctx, alertId: string, userId: string):
     ...(await toSummary(db, a, true)),
     audio: await listClips(db, alertId, masked ? a.duress_at : null),
     locations: await getLocations(db, alertId, 500, masked),
-    contacts: contacts.rows.map(
-      (r): AlertContactState => ({
-        contactId: r.contact_id ?? r.id,
-        name: r.contact_name,
-        phone: ctx.keys.openPhone(r.contact_phone_enc),
-        relation: r.relation,
-        notifiedAt: r.notified_at,
-        openedAt: r.opened_at,
-        ackType: r.ack_type,
-        ackAt: r.ack_at,
-        smsAt: r.sms_sent_at ?? r.server_sms_at ?? r.owner_sms_at,
-        smsBy: r.sms_sent_at ? "device" : r.server_sms_at ? "server" : r.owner_sms_at ? "phone" : null,
-        pushEnabled: r.push_enabled,
-        watchUrl: open && r.notified_at ? watchUrl(ctx, r.id) : null,
-      }),
-    ),
+    contacts: contacts.rows.map((r): AlertContactState => ({
+      contactId: r.contact_id ?? r.id,
+      name: r.contact_name,
+      phone: ctx.keys.openPhone(r.contact_phone_enc),
+      relation: r.relation,
+      notifiedAt: r.notified_at,
+      openedAt: r.opened_at,
+      ackType: r.ack_type,
+      ackAt: r.ack_at,
+      smsAt: r.sms_sent_at ?? r.server_sms_at ?? r.owner_sms_at,
+      smsBy: r.sms_sent_at ? "device" : r.server_sms_at ? "server" : r.owner_sms_at ? "phone" : null,
+      pushEnabled: r.push_enabled,
+      watchUrl: open && r.notified_at ? watchUrl(ctx, r.id) : null,
+    })),
     events: eventList,
   };
 }
 
 export async function listAlerts(db: Queryable, userId: string, limit = 30): Promise<AlertSummary[]> {
-  const r = await db.query<AlertRow>("SELECT * FROM alerts WHERE user_id = $1 ORDER BY started_at DESC LIMIT $2", [
-    userId,
-    limit,
-  ]);
+  const r = await db.query<AlertRow>("SELECT * FROM alerts WHERE user_id = $1 ORDER BY started_at DESC LIMIT $2", [userId, limit]);
   return Promise.all(r.rows.map((a) => toSummary(db, a, true)));
 }
 
@@ -770,10 +783,9 @@ export async function getVisibleOpenAlertId(db: Queryable, userId: string): Prom
 
 /** A silent (duress) alert that is still running, if any. */
 export async function getSilentAlertId(db: Queryable, userId: string): Promise<string | null> {
-  const r = await db.query<{ id: string }>(
-    "SELECT id FROM alerts WHERE user_id = $1 AND status <> 'resolved' AND hidden_from_owner",
-    [userId],
-  );
+  const r = await db.query<{ id: string }>("SELECT id FROM alerts WHERE user_id = $1 AND status <> 'resolved' AND hidden_from_owner", [
+    userId,
+  ]);
   return r.rows[0]?.id ?? null;
 }
 
@@ -831,6 +843,7 @@ export async function getWatchView(ctx: Ctx, alertContactId: string): Promise<Wa
     myAck: me.ack_type,
     helpers: helpers.rows.map((h) => ({ name: h.contact_name, ackType: h.ack_type, at: h.ack_at })),
     duress: open && a.duress_at !== null,
+    endedByPassword: !open && a.ended_by_password,
     trip: a.source === "trip_timer" ? await tripForAlert(db, a.id) : null,
     audio: open ? await listClips(db, a.id) : [],
   };
@@ -892,10 +905,10 @@ export async function markSmsSent(ctx: Ctx, alertId: string, phones: string[]): 
 }
 
 export async function findAlertContactByPhone(ctx: Ctx, alertId: string, phone: string): Promise<string | null> {
-  const r = await ctx.db.query<{ id: string }>(
-    "SELECT id FROM alert_contacts WHERE alert_id = $1 AND contact_phone_idx = $2",
-    [alertId, ctx.keys.phoneIdx(phone)],
-  );
+  const r = await ctx.db.query<{ id: string }>("SELECT id FROM alert_contacts WHERE alert_id = $1 AND contact_phone_idx = $2", [
+    alertId,
+    ctx.keys.phoneIdx(phone),
+  ]);
   return r.rows[0]?.id ?? null;
 }
 
