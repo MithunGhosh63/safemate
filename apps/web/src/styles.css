@@ -127,6 +127,13 @@
 }
 .sos-glow { animation: sos-breathe 3.6s ease-in-out infinite; }
 
+/* Siren: red and white twice a second (slow enough to be safe for people with photosensitivity). */
+@keyframes siren-flash {
+  0%, 49% { background: #d8202c; }
+  50%, 100% { background: #ffffff; }
+}
+.siren-flash { background: #d8202c; animation: siren-flash 0.5s steps(1) infinite; }
+
 @keyframes sheet-in {
   from { transform: translateY(24px); opacity: 0.6; }
   to { transform: none; opacity: 1; }

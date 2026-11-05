@@ -70,6 +70,14 @@ export function writePendingSos(p: PendingSos | null) {
   pendingListeners.forEach((l) => l());
 }
 
+/** Called whenever the waiting offline SOS changes, from any screen. */
+export function onPendingSosChange(l: () => void): () => void {
+  pendingListeners.add(l);
+  return () => {
+    pendingListeners.delete(l);
+  };
+}
+
 /** True while an offline SOS is waiting to be sent (the layout hides its tabs, like during an alert). */
 export function useHasPendingSos(): boolean {
   return useSyncExternalStore(

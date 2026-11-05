@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { post } from "./api";
 import { readBattery } from "./battery";
 import { getQuickLocation } from "./geo";
-import { readPendingSos, writePendingSos, type PendingSos } from "./offline";
+import { onPendingSosChange, readPendingSos, writePendingSos, type PendingSos } from "./offline";
 import { keys } from "./queries";
 
 /**
@@ -35,6 +35,9 @@ export function usePendingSos() {
     writePendingSos(null);
     setPending(null);
   }, []);
+
+  // Another screen (the siren) can save an offline SOS too.
+  useEffect(() => onPendingSosChange(() => setPending(readPendingSos())), []);
 
   const hasPending = pending !== null;
   useEffect(() => {

@@ -110,6 +110,14 @@ export const MessageIcon = (p: P) => (
     <path d="M4 5h16v11H9l-5 4z" />
   </Base>
 );
+export const SirenIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M6 18v-5a6 6 0 0 1 12 0v5" />
+    <path d="M4 18h16v3H4z" />
+    <path d="M12 3v2M4.2 6.2l1.4 1.4M19.8 6.2l-1.4 1.4" />
+  </Base>
+);
+
 export const TripIcon = (p: P) => (
   <Base {...p}>
     <circle cx="12" cy="13" r="8" />

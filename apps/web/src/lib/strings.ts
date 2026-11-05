@@ -205,6 +205,16 @@ export const en = {
     noLocation: "No location yet. It appears when her phone sends it.",
   },
 
+  siren: {
+    button: "Siren",
+    on: "SIREN ON",
+    hint: "Loud alarm to get attention and scare someone off. Works without internet.",
+    stop: "Stop siren",
+    alsoSos: "Hold: send SOS too",
+    sosSent: "SOS sent. Your people are being alerted.",
+    offline: "No internet. Stop the siren to send SMS to your people from this phone.",
+  },
+
   fakeCall: {
     title: "Fake call",
     pitch: "Your phone rings like a real call, so you have a reason to step away or leave.",
@@ -677,6 +687,16 @@ export const bn: Strings = {
     endedBody: "তার লোকেশন আর শেয়ার হচ্ছে না।",
     whenOpen: "তার ফোনে SafeMate খোলা থাকলে লোকেশন আপডেট হয়।",
     noLocation: "এখনো লোকেশন আসেনি। তার ফোন পাঠালে দেখা যাবে।",
+  },
+
+  siren: {
+    button: "সাইরেন",
+    on: "সাইরেন চলছে",
+    hint: "জোরে অ্যালার্ম বাজে, যাতে লোকজন খেয়াল করে আর কেউ ভয় পেয়ে সরে যায়। ইন্টারনেট ছাড়াও চলে।",
+    stop: "সাইরেন বন্ধ করুন",
+    alsoSos: "চেপে ধরুন: সঙ্গে SOS-ও পাঠান",
+    sosSent: "SOS পাঠানো হয়েছে। আপনার লোকদের জানানো হচ্ছে।",
+    offline: "ইন্টারনেট নেই। এই ফোন থেকে SMS পাঠাতে সাইরেন বন্ধ করুন।",
   },
 
   fakeCall: {

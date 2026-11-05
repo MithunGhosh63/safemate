@@ -8,6 +8,7 @@ import { keys, useActiveAlert } from "../lib/queries";
 import { setSilentAlert, useSilentAlert } from "../lib/silent";
 import { useEventStream } from "../lib/stream";
 import { FakeCallScreen } from "./FakeCall";
+import { SirenScreen } from "./Siren";
 import { DeviceIcon, HistoryIcon, HomeIcon, PeopleIcon, SettingsIcon } from "./Icons";
 
 function useOnline(): boolean {
@@ -63,6 +64,7 @@ export function Shell() {
     <div className="flex min-h-dvh flex-col">
       <SilentSharing />
       <FakeCallScreen />
+      <SirenScreen />
       {!online && !focus ? (
         <p role="status" className="safe-top bg-turmeric-wash px-5 py-2 text-center text-[14px] font-medium text-[#7a5208]">
           {s.home.offlineBanner}

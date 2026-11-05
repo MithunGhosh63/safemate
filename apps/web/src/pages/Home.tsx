@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { ActiveAlert } from "../components/ActiveAlert";
 import { FakeCallSheet } from "../components/FakeCall";
 import { HelplinesSheet } from "../components/Helplines";
-import { DeviceIcon, PhoneIcon } from "../components/Icons";
+import { DeviceIcon, PhoneIcon, SirenIcon } from "../components/Icons";
 import { OfflineSos } from "../components/OfflineSos";
 import { SafeTrip } from "../components/SafeTrip";
 import { SafetyCheck } from "../components/SafetyCheck";
@@ -16,6 +16,7 @@ import { readBattery } from "../lib/battery";
 import { getQuickLocation, type GeoState } from "../lib/geo";
 import { useInstallPrompt } from "../lib/hooks";
 import { useI18n } from "../lib/i18n";
+import { startSiren } from "../lib/siren";
 import { isUnreachable, type PendingSos } from "../lib/offline";
 import { usePendingSos } from "../lib/pendingSos";
 import { keys, useActiveAlert, useActiveTrip, useContacts, useDevices, useMe } from "../lib/queries";
@@ -160,23 +161,21 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
             </>
           )}
 
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setSheet("fake")}
-              className="surface flex h-[68px] items-center gap-3 px-3.5 text-left text-[16px] font-semibold transition-transform active:scale-[0.98]"
-            >
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#e6e8fb] text-[#2b3486]">
+          <div className="mt-3 grid grid-cols-3 gap-2.5">
+            <button type="button" onClick={startSiren} className={tile}>
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-thread text-white">
+                <SirenIcon size={19} />
+              </span>
+              {s.siren.button}
+            </button>
+            <button type="button" onClick={() => setSheet("fake")} className={tile}>
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-[#e6e8fb] text-[#2b3486]">
                 <PhoneIcon size={19} />
               </span>
               {s.fakeCall.title}
             </button>
-            <button
-              type="button"
-              onClick={() => setSheet("help")}
-              className="surface flex h-[68px] items-center gap-3 px-3.5 text-left text-[16px] font-semibold transition-transform active:scale-[0.98]"
-            >
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-thread-wash text-[12px] font-bold text-thread-deep">
+            <button type="button" onClick={() => setSheet("help")} className={tile}>
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-thread-wash text-[12px] font-bold text-thread-deep">
                 999
               </span>
               {s.helplines.button}
@@ -237,3 +236,6 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
     </div>
   );
 }
+
+const tile =
+  "surface flex min-h-[92px] flex-col items-center justify-center gap-1.5 px-1.5 py-2.5 text-center text-[14px] font-semibold leading-tight transition-transform active:scale-[0.98]";

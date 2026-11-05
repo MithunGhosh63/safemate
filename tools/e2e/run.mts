@@ -407,6 +407,16 @@ assert((await page.getByRole("link", { name: /^999 National/ }).getAttribute("hr
 await shot(page, "29-helplines");
 await page.getByRole("button", { name: "Close" }).click();
 
+step("siren");
+await page.getByRole("button", { name: "Siren", exact: true }).click();
+const siren = page.getByRole("alertdialog", { name: "SIREN ON" });
+await siren.waitFor();
+assert(await siren.getByRole("button", { name: "Stop siren" }).isVisible(), "stop button");
+assert(await siren.getByText("Hold: send SOS too").isVisible(), "sos hold");
+await page.screenshot({ path: path.join(shots, "29b-siren.png") });
+await siren.getByRole("button", { name: "Stop siren" }).click();
+await siren.waitFor({ state: "detached" });
+
 step("Bangla");
 await page.getByRole("link", { name: "Settings" }).click();
 await page.getByRole("button", { name: "বাংলা" }).first().click();
