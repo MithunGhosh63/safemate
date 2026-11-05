@@ -5,13 +5,14 @@ import { get } from "../lib/api";
 import { useLocationSharing } from "../lib/geo";
 import { useI18n } from "../lib/i18n";
 import { useHasPendingSos } from "../lib/offline";
+import { quickExit, useQuickExit } from "../lib/quickExit";
 import { keys, useActiveAlert } from "../lib/queries";
 import { setSilentAlert, useSilentAlert } from "../lib/silent";
 import { useEventStream } from "../lib/stream";
 import { FakeCallScreen } from "./FakeCall";
 import { LocateSharing } from "./Locate";
 import { SirenScreen } from "./Siren";
-import { DeviceIcon, HistoryIcon, HomeIcon, PeopleIcon, SettingsIcon } from "./Icons";
+import { DeviceIcon, ExitIcon, HistoryIcon, HomeIcon, PeopleIcon, SettingsIcon } from "./Icons";
 
 function useOnline(): boolean {
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -69,6 +70,7 @@ export function Shell() {
   const pendingSos = useHasPendingSos();
   const focus = loc.pathname === "/" && (!!active.data || pendingSos);
   const online = useOnline();
+  const exitOn = useQuickExit();
 
   useEventStream("/api/stream", () => {
     void qc.invalidateQueries({ queryKey: keys.alerts });
@@ -96,9 +98,24 @@ export function Shell() {
         </p>
       ) : null}
       {/* Home draws its own dark header into the notch area. */}
-      <main className={`flex-1 ${focus ? "" : `${online && loc.pathname !== "/" ? "safe-top " : ""}pb-28`}`}>
+      <main className={`flex-1 ${focus ? "" : `${online && loc.pathname !== "/" ? "safe-top " : ""}${exitOn ? "pb-44" : "pb-28"}`}`}>
         <Outlet />
       </main>
+      {exitOn ? (
+        // Quick exit: on every screen, also during an alert (the alert goes on; only the screen leaves).
+        <button
+          type="button"
+          onClick={quickExit}
+          className={`fixed right-3 z-50 flex h-12 items-center gap-1.5 rounded-full bg-ink px-4 text-[15px] font-semibold text-white shadow-[var(--shadow-float)] active:scale-[0.97] ${
+            focus
+              ? "bottom-[max(0.75rem,env(safe-area-inset-bottom))]"
+              : "bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+80px)]"
+          }`}
+        >
+          <ExitIcon size={18} />
+          {s.quickExit.button}
+        </button>
+      ) : null}
       {focus ? null : (
         <nav
           aria-label="Main"

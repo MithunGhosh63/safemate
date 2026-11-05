@@ -10,6 +10,7 @@ import { ApiError, del, get, patch, post, put } from "../lib/api";
 import { fieldError, useI18n } from "../lib/i18n";
 import { clearOffline } from "../lib/offline";
 import { pushSupport, subscribeToPush } from "../lib/push";
+import { setQuickExit, useQuickExit } from "../lib/quickExit";
 import { keys, useMe, usePublicConfig } from "../lib/queries";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -257,6 +258,8 @@ export function Settings() {
       </Section>
 
       <PinSection me={me} />
+
+      <QuickExitSection />
 
       <Section title={s.settings.changePassword}>
         <form
@@ -534,5 +537,32 @@ function VerifyPhone({ me }: { me: Me }) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Quick exit button: a choice about this phone, so it is kept on the phone, not in the account. */
+function QuickExitSection() {
+  const { s } = useI18n();
+  const on = useQuickExit();
+  return (
+    <Section title={s.quickExit.title}>
+      <p className="text-[15px] text-ink-2">{s.quickExit.body}</p>
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <p className="text-[15px] font-medium">{s.quickExit.label}</p>
+        {on ? (
+          <span className="flex items-center gap-3">
+            <span className="font-semibold text-leaf">{s.settings.on}</span>
+            <Button size="sm" tone="outline" onClick={() => setQuickExit(false)}>
+              {s.settings.turnOff}
+            </Button>
+          </span>
+        ) : (
+          <Button size="sm" tone="outline" onClick={() => setQuickExit(true)}>
+            {s.settings.turnOn}
+          </Button>
+        )}
+      </div>
+      <p className="mt-3 text-[13.5px] text-muted">{s.quickExit.note}</p>
+    </Section>
   );
 }

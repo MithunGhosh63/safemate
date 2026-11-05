@@ -252,6 +252,14 @@ export const en = {
     signedOut: "Signed out. If someone else knows your password, change it now.",
   },
 
+  quickExit: {
+    button: "Exit",
+    title: "Quick exit",
+    body: "Shows an Exit button on every screen. One tap leaves SafeMate and opens Google, for when someone comes close and you don't want them to see.",
+    label: "Exit button on this phone",
+    note: "You stay logged in, and an alert that is on keeps going. Only this phone shows the button.",
+  },
+
   fakeCall: {
     title: "Fake call",
     pitch: "Your phone rings like a real call, so you have a reason to step away or leave.",
@@ -783,6 +791,14 @@ export const bn: Strings = {
     signOutOne: "{name} থেকে লগআউট",
     signOutAll: "বাকি সব জায়গা থেকে লগআউট",
     signedOut: "লগআউট হয়েছে। অন্য কেউ আপনার পাসওয়ার্ড জানলে এখনই বদলে ফেলুন।",
+  },
+
+  quickExit: {
+    button: "বের হন",
+    title: "দ্রুত বের হওয়া",
+    body: "প্রতিটা পেজে একটা “বের হন” বোতাম দেখাবে। এক ট্যাপে SafeMate বন্ধ হয়ে Google খুলে যাবে, যাতে কেউ কাছে এলে দেখতে না পায় আপনি কী দেখছিলেন।",
+    label: "এই ফোনে বের হওয়ার বোতাম",
+    note: "আপনি লগইন থাকবেন, আর চালু অ্যালার্ট চলতেই থাকবে। বোতামটা শুধু এই ফোনে দেখাবে।",
   },
 
   fakeCall: {

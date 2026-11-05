@@ -510,6 +510,22 @@ assert((await sessions.getByText("Chrome on Windows").count()) === 0, "laptop go
 await lp.reload();
 await lp.waitForURL(/\/(welcome|login)/);
 await laptopCtx.close();
+
+step("quick exit: one tap leaves for Google, and she is still logged in when she comes back");
+const exitSection = page.locator("section").filter({ has: page.getByRole("heading", { name: "Quick exit" }) });
+await exitSection.getByRole("button", { name: "Turn on" }).click();
+await page.getByRole("link", { name: "Home" }).click();
+await page.getByRole("button", { name: "Exit", exact: true }).waitFor();
+await shot(page, "29f-quick-exit");
+await page.route("https://www.google.com/**", (r) => r.fulfill({ contentType: "text/html", body: "<title>Google</title><p>Google</p>" }));
+await page.getByRole("button", { name: "Exit", exact: true }).click();
+await page.waitForURL("https://www.google.com/");
+await page.unroute("https://www.google.com/**");
+await page.goto(`${BASE}/`);
+await page.getByText("Hi, Farha").waitFor();
+await page.getByRole("link", { name: "Settings" }).click();
+await exitSection.getByRole("button", { name: "Turn off" }).click();
+assert((await page.getByRole("button", { name: "Exit", exact: true }).count()) === 0, "exit button off");
 await page.getByRole("link", { name: "Home" }).click();
 
 step("Bangla");
