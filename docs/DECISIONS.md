@@ -85,3 +85,12 @@ Production runs behind Caddy, which compresses, but demos and simple setups don'
 
 ### D28. Changing APP_SECRET happens at start-up, in one transaction
 A separate "rotate" command is easy to forget or to run against the wrong database. Instead the server keeps a short public fingerprint of its key in the database and compares it at every start: same key, nothing to do; previous key given in `APP_SECRET_OLD` matches, move everything (phone numbers re-encrypted and re-indexed, device secrets, sound clips) in one transaction under an advisory lock, then record the new fingerprint; anything else, stop with a clear message. Old links keep verifying against the previous key only while `APP_SECRET_OLD` is set, so removing it is how a leaked key is cut off. One-time SMS codes can't be moved (only their HMAC is stored) and are simply dropped.
+
+### D29. The siren is generated, not a sound file
+Two square waves swept by a slow wave give the familiar rising-falling alarm, through a compressor so it is as loud as the phone allows. Nothing to download or cache, so it works offline from the first run. The screen flashes twice a second, below the rate that can trigger seizures.
+
+### D30. "Where are you?" is opt-in each time, and "no" is invisible
+A family member who controls her should not be able to track her or to learn that she refused. So every ask needs her tap, sharing lasts 15 minutes and goes to that one person, one ask per person per hour, and the person who asked sees the same "asked at 10:32" whether she ignored it or said "not now". The location is deleted when sharing ends.
+
+### D31. Nearby help comes from OpenStreetMap, through our server
+The contact's page asks our server, never Overpass directly: the contact sends no coordinates, her location is rounded to about 1 km before it leaves our server, and each area is cached for a day, which also keeps us far below Overpass's fair-use limits. OpenStreetMap coverage of thanas and hospitals in Bangladesh is good in cities and patchy elsewhere, so the section simply does not appear when nothing is found. A paid places API can replace it later behind the same endpoint.
