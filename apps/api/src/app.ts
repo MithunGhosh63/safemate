@@ -17,6 +17,7 @@ import { meRoutes } from "./routes/me.ts";
 import { streamRoutes } from "./routes/stream.ts";
 import { tripRoutes } from "./routes/trips.ts";
 import { watchRoutes } from "./routes/watch.ts";
+import { locateRoutes } from "./routes/locate.ts";
 import { loadSession } from "./services/auth.ts";
 
 declare module "fastify" {
@@ -150,6 +151,7 @@ export async function buildApp(ctx: Ctx): Promise<FastifyInstance> {
         await deviceRoutes(web, ctx);
         await alertRoutes(web, ctx);
         await tripRoutes(web, ctx);
+        await locateRoutes(web, ctx);
         await watchRoutes(web, ctx);
         await streamRoutes(web, ctx);
       });

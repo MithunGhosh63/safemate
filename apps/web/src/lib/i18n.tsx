@@ -91,7 +91,9 @@ export function useRelativeTime() {
     (iso: string | null | undefined, now = Date.now()) => {
       if (!iso) return "";
       const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
-      const diff = (Date.parse(iso) - now) / 1000;
+      // Only past times are shown here. A moment "in the future" comes from a `now` that is a few
+      // seconds old, or a phone clock slightly ahead: it means "just now", not "in 1 second".
+      const diff = Math.min(0, (Date.parse(iso) - now) / 1000);
       const abs = Math.abs(diff);
       if (abs < 45) return rtf.format(Math.round(diff), "second");
       if (abs < 3600) return rtf.format(Math.round(diff / 60), "minute");

@@ -216,3 +216,32 @@ export interface ApiErrorBody {
   message?: string;
   fields?: Record<string, string>;
 }
+
+/** "Where are you?" — one of her people asked (her side). */
+export interface LocateRequest {
+  id: string;
+  contactName: string;
+  askedAt: string;
+}
+
+/** She is sharing her location with one person for a few minutes (her side). */
+export interface LocateShare {
+  id: string;
+  contactName: string;
+  until: string;
+}
+
+export interface MyLocate {
+  requests: LocateRequest[];
+  sharing: LocateShare[];
+}
+
+/** What the person who asked sees. Never shows whether she said "not now". */
+export interface LocateView {
+  /** when they last asked, if within the last hour or while she shares */
+  askedAt: string | null;
+  /** they can ask again from this time (null: now) */
+  nextAskAt: string | null;
+  sharedUntil: string | null;
+  location: LocationPoint | null;
+}

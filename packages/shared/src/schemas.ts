@@ -4,7 +4,7 @@ import { normalizeBdPhone } from "./phone.ts";
 import { SMS_NAME_RE } from "./text.ts";
 
 export { ACK_TYPES, LANGUAGES, LOW_BATTERY_PCT, RELATIONS };
-export { TRIP_GRACE_SEC, TRIP_MAX_HOURS, TRIP_MINUTES_MAX, TRIP_MINUTES_MIN, TRIP_NOTE_MAX } from "./constants.ts";
+export { LOCATE_ASK_GAP_MIN, LOCATE_SHARE_MIN, TRIP_GRACE_SEC, TRIP_MAX_HOURS, TRIP_MINUTES_MAX, TRIP_MINUTES_MIN, TRIP_NOTE_MAX } from "./constants.ts";
 export type { AckType, Language } from "./constants.ts";
 
 export const bdPhone = z
@@ -160,6 +160,11 @@ export const TripEndInput = z.object({
 
 export const TripLocationInput = z.object({
   location: LocationInput,
+});
+
+/** She shares her location with the person who asked "where are you?". */
+export const LocateShareInput = z.object({
+  location: LocationInput.optional(),
 });
 
 /** End an alert that is running silently after the duress PIN. */

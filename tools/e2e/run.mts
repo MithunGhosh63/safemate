@@ -434,6 +434,27 @@ await page.screenshot({ path: path.join(shots, "29b-siren.png") });
 await siren.getByRole("button", { name: "Stop siren" }).click();
 await siren.waitFor({ state: "detached" });
 
+step("where are you? a person asks, she shares for 15 minutes");
+const rimaRow = await db.query<{ id: string; invite_version: number }>(
+  "SELECT c.id, c.invite_version FROM contacts c JOIN users u ON u.id = c.user_id WHERE u.phone_idx = $1 AND c.name = 'Rima Akter'",
+  [ownerIdx],
+);
+await cpage.goto(`${BASE}/c/${keys.signLink("invite", rimaRow.rows[0]!.id, rimaRow.rows[0]!.invite_version)}`);
+await cpage.getByRole("button", { name: "Ask where she is" }).click();
+await cpage.getByText(/^Asked at /).waitFor();
+await page.getByText("Rima Akter asks where you are").waitFor({ timeout: 10_000 });
+await shot(page, "29c-locate-ask");
+await owner.setGeolocation({ latitude: 23.7806, longitude: 90.4074, accuracy: 15 });
+await page.getByRole("button", { name: "Share 15 min" }).click();
+await page.getByText("Sharing your location with Rima Akter").waitFor();
+await cpage.getByText("Farha is sharing her location").waitFor({ timeout: 15_000 });
+await cpage.getByRole("link", { name: "Open in Google Maps" }).waitFor();
+await cpage.waitForTimeout(800);
+await shot(cpage, "29d-locate-contact");
+await page.getByRole("button", { name: "Stop", exact: true }).click();
+await page.getByText("Sharing your location with Rima Akter").waitFor({ state: "detached" });
+await cpage.getByText("Where is Farha?").waitFor({ timeout: 15_000 });
+
 step("Bangla");
 await page.getByRole("link", { name: "Settings" }).click();
 await page.getByRole("button", { name: "বাংলা" }).first().click();

@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { ActiveAlert } from "../components/ActiveAlert";
 import { FakeCallSheet } from "../components/FakeCall";
 import { HelplinesSheet } from "../components/Helplines";
+import { LocateCard } from "../components/Locate";
 import { DeviceIcon, PhoneIcon, SirenIcon } from "../components/Icons";
 import { OfflineSos } from "../components/OfflineSos";
 import { SafeTrip } from "../components/SafeTrip";
@@ -144,6 +145,8 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
 
       <div className="relative -mt-7 rounded-t-[28px] bg-paper px-5 pt-6">
         <div className="mx-auto w-full max-w-[34rem]">
+          {/* Someone asking "where are you?" waits for an answer: it goes first. */}
+          <LocateCard />
           {/* A trip that is on is the most urgent thing here: it goes first. */}
           {tripOn ? (
             <>

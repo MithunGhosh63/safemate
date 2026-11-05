@@ -5,6 +5,7 @@ import { Keys } from "../lib/crypto.ts";
 import { noStore, notFound, parse } from "../lib/http.ts";
 import { acknowledge, getAlertRow, getWatchView, markOpened, resolveWatchToken } from "../services/alerts.ts";
 import { readClip } from "../services/audio.ts";
+import { askLocation, getLocateView } from "../services/locate.ts";
 
 /**
  * Routes used by trusted contacts. They have no account: access is through signed links.
@@ -54,13 +55,14 @@ export async function watchRoutes(app: FastifyInstance, ctx: Ctx) {
     if (!id) throw notFound("link_invalid_or_expired");
     const r = await ctx.db.query<{
       id: string;
+      user_id: string;
       name: string;
       invite_version: number;
       accepted_at: string | null;
       owner_name: string;
       push_count: number;
     }>(
-      `SELECT c.id, c.name, c.invite_version, c.accepted_at, u.name AS owner_name,
+      `SELECT c.id, c.user_id, c.name, c.invite_version, c.accepted_at, u.name AS owner_name,
               (SELECT count(*)::int FROM push_subscriptions p WHERE p.contact_id = c.id) AS push_count
        FROM contacts c JOIN users u ON u.id = c.user_id WHERE c.id = $1`,
       [id],
@@ -101,6 +103,24 @@ export async function watchRoutes(app: FastifyInstance, ctx: Ctx) {
     await ctx.db.query("UPDATE contacts SET accepted_at = COALESCE(accepted_at, now()) WHERE id = $1", [c.id]);
     return { invite: inviteView(await invite(req.params.token)) };
   });
+
+  /** "Where are you?": what this person asked, and her location while she shares it. */
+  app.get<{ Params: { token: string } }>("/invite/:token/locate", async (req, reply) => {
+    noStore(reply);
+    const c = await invite(req.params.token);
+    return { locate: await getLocateView(ctx, c.id) };
+  });
+
+  app.post<{ Params: { token: string } }>(
+    "/invite/:token/locate",
+    { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } },
+    async (req, reply) => {
+      noStore(reply);
+      const c = await invite(req.params.token);
+      await askLocation(ctx, { id: c.id, userId: c.user_id, name: c.name });
+      return { locate: await getLocateView(ctx, c.id) };
+    },
+  );
 
   /** Contact turns notifications off (on this phone, or everywhere). */
   app.post<{ Params: { token: string } }>("/invite/:token/push/remove", async (req, reply) => {

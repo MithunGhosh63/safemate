@@ -50,6 +50,9 @@ export const en = {
     pins_must_differ: "The two PINs must be different.",
     trip_active: "You already have a safe trip on.",
     trip_ended: "This trip has already ended.",
+    locate_wait: "You asked a short while ago. You can ask once an hour.",
+    locate_not_found: "That request has ended.",
+    locate_ended: "Location sharing has ended.",
     trip_too_long: "A trip can't run longer than 12 hours in total.",
     unknown: "Something went wrong. Try again.",
   },
@@ -213,6 +216,26 @@ export const en = {
     alsoSos: "Hold: send SOS too",
     sosSent: "SOS sent. Your people are being alerted.",
     offline: "No internet. Stop the siren to send SMS to your people from this phone.",
+  },
+
+  locate: {
+    asks: "{name} asks where you are",
+    asksBody: "Share your location with them for {min} minutes, or not. If you don't, they are not told. Asked at {time}.",
+    share: "Share {min} min",
+    notNow: "Not now",
+    sharingWith: "Sharing your location with {name}",
+    until: "Until {time}, while SafeMate is open",
+    stop: "Stop",
+    // the person who asks (invite page)
+    title: "Where is {name}?",
+    body: "Ask her to share her location with you for {min} minutes. She gets a notification and can say no.",
+    ask: "Ask where she is",
+    asked: "Asked at {time}. If she shares, her location shows here.",
+    askAgain: "You can ask again at {time}.",
+    sharedTitle: "{name} is sharing her location",
+    sharedUntil: "Until {time}. It updates every half minute while SafeMate is open on her phone.",
+    waiting: "Waiting for her location…",
+    mapLabel: "Where {name} is",
   },
 
   fakeCall: {
@@ -472,7 +495,7 @@ export const en = {
 
   invite: {
     title: "{owner} trusts you",
-    body: "{owner} added you to her SafeMate list. If she is ever in danger, you will get an alert with her location. Nothing is shared at any other time.",
+    body: "{owner} added you to her SafeMate list. If she is ever in danger, you will get an alert with her location. Nothing else is shared unless she chooses to.",
     turnOn: "Turn on alerts on this phone",
     onTitle: "Alerts are on",
     onBody: "Keep this browser on your phone. You will also get SMS from her device.",
@@ -537,6 +560,9 @@ export const bn: Strings = {
     pins_must_differ: "দুটি পিন আলাদা হতে হবে।",
     trip_active: "আপনার একটি নিরাপদ যাত্রা এখন চালু আছে।",
     trip_ended: "এই যাত্রা আগেই শেষ হয়েছে।",
+    locate_wait: "কিছুক্ষণ আগেই জানতে চেয়েছেন। ঘণ্টায় একবার জানতে চাওয়া যায়।",
+    locate_not_found: "এই অনুরোধটি আর চালু নেই।",
+    locate_ended: "লোকেশন শেয়ার বন্ধ হয়ে গেছে।",
     trip_too_long: "একটি যাত্রা সব মিলিয়ে ১২ ঘণ্টার বেশি হতে পারে না।",
     unknown: "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।",
   },
@@ -700,6 +726,25 @@ export const bn: Strings = {
     alsoSos: "চেপে ধরুন: সঙ্গে SOS-ও পাঠান",
     sosSent: "SOS পাঠানো হয়েছে। আপনার লোকদের জানানো হচ্ছে।",
     offline: "ইন্টারনেট নেই। এই ফোন থেকে SMS পাঠাতে সাইরেন বন্ধ করুন।",
+  },
+
+  locate: {
+    asks: "{name} জানতে চাইছে আপনি কোথায়",
+    asksBody: "চাইলে {min} মিনিটের জন্য আপনার লোকেশন তাকে দেখান। না দেখালে তাকে কিছু জানানো হবে না। জানতে চেয়েছে {time}-এ।",
+    share: "{min} মিনিট দেখান",
+    notNow: "এখন না",
+    sharingWith: "{name}-কে আপনার লোকেশন দেখানো হচ্ছে",
+    until: "{time} পর্যন্ত, SafeMate খোলা থাকলে",
+    stop: "বন্ধ করুন",
+    title: "{name} কোথায়?",
+    body: "তাকে {min} মিনিটের জন্য আপনার সঙ্গে লোকেশন শেয়ার করতে বলুন। সে নোটিফিকেশন পাবে, আর চাইলে না-ও বলতে পারে।",
+    ask: "সে কোথায় জানতে চান",
+    asked: "{time}-এ জানতে চেয়েছেন। সে শেয়ার করলে এখানে তার লোকেশন দেখা যাবে।",
+    askAgain: "আবার জানতে চাইতে পারবেন {time}-এ।",
+    sharedTitle: "{name} তার লোকেশন শেয়ার করছে",
+    sharedUntil: "{time} পর্যন্ত। তার ফোনে SafeMate খোলা থাকলে প্রতি আধা মিনিটে আপডেট হয়।",
+    waiting: "তার লোকেশনের অপেক্ষা…",
+    mapLabel: "{name} যেখানে আছে",
   },
 
   fakeCall: {
@@ -959,7 +1004,7 @@ export const bn: Strings = {
 
   invite: {
     title: "{owner} আপনাকে বিশ্বাস করে",
-    body: "{owner} আপনাকে তার SafeMate তালিকায় রেখেছে। কখনো বিপদে পড়লে তার লোকেশনসহ আপনাকে জানানো হবে। অন্য কোনো সময় কিছুই শেয়ার হয় না।",
+    body: "{owner} আপনাকে তার SafeMate তালিকায় রেখেছে। কখনো বিপদে পড়লে তার লোকেশনসহ আপনাকে জানানো হবে। সে নিজে না চাইলে অন্য কোনো সময় কিছুই শেয়ার হয় না।",
     turnOn: "এই ফোনে অ্যালার্ট চালু করুন",
     onTitle: "অ্যালার্ট চালু আছে",
     onBody: "এই ব্রাউজারটি ফোনে রাখুন। তার ডিভাইস থেকেও এসএমএস পাবেন।",

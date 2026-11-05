@@ -9,6 +9,7 @@ import { keys, useActiveAlert } from "../lib/queries";
 import { setSilentAlert, useSilentAlert } from "../lib/silent";
 import { useEventStream } from "../lib/stream";
 import { FakeCallScreen } from "./FakeCall";
+import { LocateSharing } from "./Locate";
 import { SirenScreen } from "./Siren";
 import { DeviceIcon, HistoryIcon, HomeIcon, PeopleIcon, SettingsIcon } from "./Icons";
 
@@ -72,6 +73,7 @@ export function Shell() {
   useEventStream("/api/stream", () => {
     void qc.invalidateQueries({ queryKey: keys.alerts });
     void qc.invalidateQueries({ queryKey: keys.devices });
+    void qc.invalidateQueries({ queryKey: keys.locate });
   });
 
   const items = [
@@ -85,6 +87,7 @@ export function Shell() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SilentSharing />
+      <LocateSharing />
       <FakeCallScreen />
       <SirenScreen />
       {!online && !focus ? (

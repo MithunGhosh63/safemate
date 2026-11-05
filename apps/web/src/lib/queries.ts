@@ -1,7 +1,15 @@
-import type { AlertDetail, AlertSummary, Contact, Device, Me, PublicConfig, Trip } from "@safemate/shared/types";
+import type { AlertDetail, AlertSummary, Contact, Device, Me, MyLocate, PublicConfig, Trip } from "@safemate/shared/types";
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { ApiError, get } from "./api";
-import { isUnreachable, offlineContacts, offlineMe, offlineTrip, saveContactsOffline, saveMeOffline, saveTripOffline } from "./offline";
+import {
+  isUnreachable,
+  offlineContacts,
+  offlineMe,
+  offlineTrip,
+  saveContactsOffline,
+  saveMeOffline,
+  saveTripOffline,
+} from "./offline";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -11,8 +19,7 @@ export const queryClient = new QueryClient({
     queries: {
       networkMode: "always",
       staleTime: 15_000,
-      retry: (count, err) =>
-        !(err instanceof ApiError && err.status >= 400 && err.status < 500) && navigator.onLine && count < 2,
+      retry: (count, err) => !(err instanceof ApiError && err.status >= 400 && err.status < 500) && navigator.onLine && count < 2,
       refetchOnWindowFocus: true,
     },
   },
@@ -26,6 +33,7 @@ export const keys = {
   active: ["alerts", "active"] as const,
   alert: (id: string) => ["alerts", id] as const,
   trip: ["trip"] as const,
+  locate: ["locate"] as const,
 };
 
 // Keep this phone's offline copy in step with every change, however it happened
@@ -92,6 +100,15 @@ export function useActiveAlert() {
 }
 
 /** Her safe trip, if one is on. Without internet, the copy on this phone keeps the countdown going. */
+/** "Where are you?": open asks from her people, and who she is sharing her location with now. */
+export function useLocate() {
+  return useQuery({
+    queryKey: keys.locate,
+    queryFn: () => get<MyLocate>("/locate"),
+    refetchInterval: (q) => (q.state.data?.sharing.length ? 60_000 : false),
+  });
+}
+
 export function useActiveTrip() {
   return useQuery({
     queryKey: keys.trip,

@@ -148,7 +148,9 @@ export class Keys {
    */
   verifyLink(purpose: string, token: string, version = 1): string | null {
     const parts = token.split(".");
-    if (parts.length !== 2 || !parts[0] || !parts[1] || parts[1].length > 40) return null;
+    // Exactly 24 characters (18 bytes): Node's base64 decoder ignores extra trailing characters,
+    // which would let one link be written in several ways.
+    if (parts.length !== 2 || !parts[0] || !parts[1] || !/^[A-Za-z0-9_-]{24}$/.test(parts[1])) return null;
     const id = b64ToUuid(parts[0]);
     if (!id) return null;
     const expected = hmacSha256(this.linkKey, `${purpose}:${id}:${version}`).subarray(0, 18);
