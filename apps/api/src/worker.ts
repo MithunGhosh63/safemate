@@ -25,6 +25,8 @@ export function setupJobs(ctx: Ctx): void {
     await ctx.db.query("DELETE FROM jobs WHERE done_at < now() - interval '7 days'");
     await ctx.db.query("DELETE FROM phone_codes WHERE created_at < now() - interval '1 day'");
     await ctx.db.query("DELETE FROM sms_log WHERE created_at < now() - interval '90 days'");
+    // Sign-in and security records: 180 days, as the privacy page says.
+    await ctx.db.query("DELETE FROM security_events WHERE at < now() - interval '180 days'");
     await ctx.db.query("DELETE FROM trips WHERE ended_at < now() - interval '30 days'");
     await purgeOldAudio(ctx.db, 30);
     await purgeLocate(ctx);

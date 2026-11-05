@@ -3,7 +3,7 @@ import { askForMicrophone, recordingMime } from "../lib/audioEvidence";
 import { smsNameFor } from "@safemate/shared/text";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { SessionsSection, sessionsKey } from "../components/Sessions";
 import { Button, Field, LanguageSwitch, Notice, Page } from "../components/ui";
 import { ApiError, del, get, patch, post, put } from "../lib/api";
@@ -327,6 +327,15 @@ export function Settings() {
           </Button>
         </form>
       </Section>
+
+      <p className="mt-2 flex justify-center gap-5 text-[15px]">
+        <Link to="/privacy" className="font-medium text-ink-2 underline underline-offset-4">
+          {s.legal.privacy}
+        </Link>
+        <Link to="/terms" className="font-medium text-ink-2 underline underline-offset-4">
+          {s.legal.terms}
+        </Link>
+      </p>
     </Page>
   );
 }

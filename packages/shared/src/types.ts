@@ -202,6 +202,8 @@ export interface PublicConfig {
   pushPublicKey: string | null;
   /** the server can send SMS (password reset, phone check, invites) */
   smsEnabled: boolean;
+  /** for questions and data requests (privacy and terms pages) */
+  supportEmail: string | null;
 }
 
 export interface InviteView {

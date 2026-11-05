@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { Button, buttonClasses, Field, LanguageSwitch, Notice } from "../components/ui";
 import { post } from "../lib/api";
 import { fieldError, useI18n } from "../lib/i18n";
+import { AgreeLine } from "../components/AgreeLine";
 import { afterAuth, keys, usePublicConfig } from "../lib/queries";
 
 function Logo() {
@@ -154,7 +155,8 @@ export function Register() {
           required
         />
         {general ? <Notice tone="error">{general}</Notice> : null}
-        <Button type="submit" size="lg" block busy={m.isPending} className="mt-2">
+        <AgreeLine className="mt-1" />
+        <Button type="submit" size="lg" block busy={m.isPending} className="mt-1">
           {s.auth.createAccount}
         </Button>
       </form>

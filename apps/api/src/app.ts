@@ -137,6 +137,7 @@ export async function buildApp(ctx: Ctx): Promise<FastifyInstance> {
         tileAttribution: config.map.attribution,
         pushPublicKey: ctx.push.publicKey,
         smsEnabled: ctx.sms.enabled,
+        supportEmail: config.supportEmail || null,
       }));
 
       // Browser routes: session cookie + CSRF header on writes.

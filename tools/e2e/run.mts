@@ -109,6 +109,7 @@ step("register");
 await page.getByRole("link", { name: "Create account" }).click();
 await page.getByLabel("Your name").fill("Farha Islam");
 await page.getByLabel("Mobile number").fill(phone);
+assert((await page.getByRole("link", { name: "Privacy policy" }).getAttribute("href")) === "/privacy", "privacy link on register");
 await page.getByLabel("Password").fill("short");
 await page.getByRole("button", { name: "Create account" }).click();
 await page.getByText("Use at least 8 characters.").waitFor();
@@ -546,6 +547,18 @@ const inv = keys.signLink("invite", c.rows[0]!.id, c.rows[0]!.invite_version);
 await cpage.goto(`${BASE}/c/${inv}`);
 await cpage.getByText("Farha Islam trusts you").waitFor();
 await shot(cpage, "22-invite");
+
+step("privacy policy and terms");
+await cpage.goto(`${BASE}/privacy`);
+await cpage.getByRole("heading", { name: "Privacy policy", level: 1 }).waitFor();
+await cpage.getByText("Location trail of an alert: deleted 30 days after the alert ends.", { exact: false }).waitFor();
+await shot(cpage, "22b-privacy");
+await cpage.getByRole("link", { name: "Terms of use" }).click();
+await cpage.getByRole("heading", { name: "Terms of use", level: 1 }).waitFor();
+await cpage.getByText("SafeMate is not an emergency service").waitFor();
+await cpage.getByRole("button", { name: "বাংলা" }).click();
+await cpage.getByRole("heading", { name: "ব্যবহারের শর্ত", level: 1 }).waitFor();
+await cpage.getByRole("button", { name: "English" }).click();
 
 step("bad link");
 await cpage.goto(`${BASE}/a/AAAAAAAAAAAAAAAAAAAAAA.bad`);

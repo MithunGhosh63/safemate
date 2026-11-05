@@ -11,6 +11,7 @@ import { Home } from "./pages/Home";
 const Watch = lazy(() => import("./pages/Watch").then((m) => ({ default: m.Watch })));
 const Invite = lazy(() => import("./pages/Invite").then((m) => ({ default: m.Invite })));
 const TripFollow = lazy(() => import("./pages/TripFollow").then((m) => ({ default: m.TripFollow })));
+const Legal = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Legal })));
 const Welcome = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Welcome })));
 const Register = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Register })));
 const Login = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Login })));
@@ -99,6 +100,8 @@ const router = createBrowserRouter([
   { path: "/a/:token", element: L(<Watch />) },
   { path: "/c/:token", element: L(<Invite />) },
   { path: "/f/:token", element: L(<TripFollow />) },
+  { path: "/privacy", element: L(<Legal doc="privacy" />) },
+  { path: "/terms", element: L(<Legal doc="terms" />) },
   {
     element: <GuestOnly />,
     children: [
