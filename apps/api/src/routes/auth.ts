@@ -14,6 +14,7 @@ import {
   securityEvent,
 } from "../services/auth.ts";
 import { checkCode, issueCode } from "../services/codes.ts";
+import { notifyNewLogin } from "../services/sessions.ts";
 
 const strict = { rateLimit: { max: 10, timeWindow: "1 minute" } };
 
@@ -58,6 +59,7 @@ export async function authRoutes(app: FastifyInstance, ctx: Ctx) {
     await clearFailures(ctx.db, phoneIdx);
     await securityEvent(ctx.db, u.id, "login", clientIp(req));
     await createSession(ctx, req, reply, u.id);
+    notifyNewLogin(ctx, u.id, req.headers["user-agent"]);
     return { me: await getMe(ctx, u.id) };
   });
 
@@ -119,6 +121,7 @@ export async function authRoutes(app: FastifyInstance, ctx: Ctx) {
     await clearFailures(ctx.db, phoneIdx);
     await securityEvent(ctx.db, u.id, "password_reset", clientIp(req));
     await createSession(ctx, req, reply, u.id);
+    notifyNewLogin(ctx, u.id, req.headers["user-agent"]);
     return { me: await getMe(ctx, u.id) };
   });
 }

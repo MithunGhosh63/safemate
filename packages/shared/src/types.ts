@@ -254,3 +254,16 @@ export interface NearbyPlace {
   lng: number;
   phone: string | null;
 }
+
+/** One place where she is signed in (Settings → "Where you're signed in"). */
+export interface SignedInSession {
+  id: string;
+  /** "Chrome", "Samsung Internet"… null when unknown */
+  browser: string | null;
+  /** "Android", "iPhone", "Windows"… null when unknown */
+  os: string | null;
+  signedInAt: string;
+  lastActiveAt: string;
+  /** the browser asking */
+  current: boolean;
+}

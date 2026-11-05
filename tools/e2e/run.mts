@@ -487,6 +487,31 @@ await page.getByRole("button", { name: "Stop", exact: true }).click();
 await page.getByText("Sharing your location with Rima Akter").waitFor({ state: "detached" });
 await cpage.getByText("Where is Farha?").waitFor({ timeout: 15_000 });
 
+step("where she is signed in: a second login shows up, and she signs it out");
+const laptopCtx = await browser.newContext({
+  viewport: { width: 1280, height: 800 },
+  userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36",
+});
+const lp = await laptopCtx.newPage();
+await lp.goto(`${BASE}/login`);
+await lp.getByLabel("Mobile number").fill(phone);
+await lp.getByLabel("Password").fill("a strong pass 42");
+await lp.getByRole("button", { name: "Log in" }).click();
+await lp.getByText("Hi, Farha").waitFor();
+await page.getByRole("link", { name: "Settings" }).click();
+const sessions = page.locator("#sessions");
+await sessions.getByText("Chrome on Windows").waitFor();
+await sessions.getByText("This one").waitFor();
+await sessions.scrollIntoViewIfNeeded();
+await shot(page, "29e-sessions");
+await sessions.getByRole("button", { name: "Sign out Chrome on Windows" }).click();
+await sessions.getByText("Signed out.", { exact: false }).waitFor();
+assert((await sessions.getByText("Chrome on Windows").count()) === 0, "laptop gone from the list");
+await lp.reload();
+await lp.waitForURL(/\/(welcome|login)/);
+await laptopCtx.close();
+await page.getByRole("link", { name: "Home" }).click();
+
 step("Bangla");
 await page.getByRole("link", { name: "Settings" }).click();
 await page.getByRole("button", { name: "বাংলা" }).first().click();

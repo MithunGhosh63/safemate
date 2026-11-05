@@ -6,6 +6,7 @@ import { HttpError, badRequest, clientIp, parse, tooMany } from "../lib/http.ts"
 import { hashPassword, verifyPassword } from "../lib/password.ts";
 import { getMe, requireUser, SESSION_COOKIE, securityEvent } from "../services/auth.ts";
 import { checkCode, issueCode } from "../services/codes.ts";
+import { listSessions } from "../services/sessions.ts";
 
 export async function meRoutes(app: FastifyInstance, ctx: Ctx) {
   app.get("/me", async (req) => {
@@ -121,4 +122,25 @@ export async function meRoutes(app: FastifyInstance, ctx: Ctx) {
   });
 
   app.get("/push/public-key", async () => ({ publicKey: ctx.push.publicKey }));
+
+  /** Where she is signed in. She can sign out any other browser, or all of them at once. */
+  app.get("/me/sessions", async (req) => {
+    const user = requireUser(req);
+    return { sessions: await listSessions(ctx.db, user.id, user.sessionId) };
+  });
+
+  app.delete<{ Params: { id: string } }>("/me/sessions/:id", async (req) => {
+    const user = requireUser(req);
+    const id = parse(z.uuid(), req.params.id);
+    // This browser signs out with "Log out"; here only the others.
+    if (id !== user.sessionId) await ctx.db.query("DELETE FROM sessions WHERE id = $1 AND user_id = $2", [id, user.id]);
+    return { sessions: await listSessions(ctx.db, user.id, user.sessionId) };
+  });
+
+  app.post("/me/sessions/end-others", async (req) => {
+    const user = requireUser(req);
+    const r = await ctx.db.query("DELETE FROM sessions WHERE user_id = $1 AND id <> $2", [user.id, user.sessionId]);
+    if (r.rowCount) await securityEvent(ctx.db, user.id, "signed_out_others", clientIp(req), { count: r.rowCount });
+    return { sessions: await listSessions(ctx.db, user.id, user.sessionId) };
+  });
 }

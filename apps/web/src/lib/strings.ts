@@ -238,6 +238,20 @@ export const en = {
     mapLabel: "Where {name} is",
   },
 
+  sessions: {
+    title: "Where you're signed in",
+    intro: "If you see a phone or computer that isn't yours, sign it out and change your password.",
+    device: "{browser} on {os}",
+    unknown: "Unknown browser",
+    thisOne: "This one",
+    since: "Signed in {time}",
+    lastActive: "Last used {time}",
+    signOut: "Sign out",
+    signOutOne: "Sign out {name}",
+    signOutAll: "Sign out everywhere else",
+    signedOut: "Signed out. If someone else knows your password, change it now.",
+  },
+
   fakeCall: {
     title: "Fake call",
     pitch: "Your phone rings like a real call, so you have a reason to step away or leave.",
@@ -755,6 +769,20 @@ export const bn: Strings = {
     sharedUntil: "{time} পর্যন্ত। তার ফোনে SafeMate খোলা থাকলে প্রতি আধা মিনিটে আপডেট হয়।",
     waiting: "তার লোকেশনের অপেক্ষা…",
     mapLabel: "{name} যেখানে আছে",
+  },
+
+  sessions: {
+    title: "যেখানে লগইন আছে",
+    intro: "আপনার নয় এমন কোনো ফোন বা কম্পিউটার দেখলে সেটা থেকে লগআউট করুন, আর পাসওয়ার্ড বদলে ফেলুন।",
+    device: "{os}-এ {browser}",
+    unknown: "অজানা ব্রাউজার",
+    thisOne: "এইটা",
+    since: "লগইন {time}",
+    lastActive: "শেষ ব্যবহার {time}",
+    signOut: "লগআউট",
+    signOutOne: "{name} থেকে লগআউট",
+    signOutAll: "বাকি সব জায়গা থেকে লগআউট",
+    signedOut: "লগআউট হয়েছে। অন্য কেউ আপনার পাসওয়ার্ড জানলে এখনই বদলে ফেলুন।",
   },
 
   fakeCall: {

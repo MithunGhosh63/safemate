@@ -4,6 +4,7 @@ import { smsNameFor } from "@safemate/shared/text";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
+import { SessionsSection, sessionsKey } from "../components/Sessions";
 import { Button, Field, LanguageSwitch, Notice, Page } from "../components/ui";
 import { ApiError, del, get, patch, post, put } from "../lib/api";
 import { fieldError, useI18n } from "../lib/i18n";
@@ -86,6 +87,7 @@ export function Settings() {
     onSuccess: () => {
       setPw({ currentPassword: "", newPassword: "" });
       setPwDone(true);
+      void qc.invalidateQueries({ queryKey: sessionsKey }); // a new password signs out everywhere else
     },
   });
 
@@ -291,6 +293,8 @@ export function Settings() {
           </Button>
         </form>
       </Section>
+
+      <SessionsSection />
 
       <Section title={s.settings.logOut}>
         <Button tone="outline" onClick={() => logout.mutate()} busy={logout.isPending}>
