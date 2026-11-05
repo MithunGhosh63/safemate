@@ -61,7 +61,18 @@ npm run dev            # API on :8080, web on :5173 (proxies /api)
 
 Map tiles use OpenStreetMap by default. Before a real launch, set `MAP_TILE_URL` and `MAP_TILE_ATTRIBUTION` to a tile provider.
 
-Open http://localhost:5173 on your computer, or open Chrome DevTools in phone mode. To try it on a real phone, use the same WiFi and the computer's IP, but GPS, push and install need HTTPS. Use a tunnel (for example `cloudflared tunnel --url http://localhost:5173`) or deploy it.
+Open http://localhost:5173 on your computer, or open Chrome DevTools in phone mode.
+
+### On a real phone, for free (from this computer)
+
+GPS, notifications and "Add to Home Screen" need HTTPS. Install [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) once (Windows: `winget install --id Cloudflare.cloudflared`, then open a new terminal), then:
+
+```bash
+npm run tunnel            # builds, starts the server and a free https link, prints the link
+npm run tunnel -- --no-build   # same, without building again
+```
+
+Keep the window open. It gives the server the link by itself (no `.env` edit), starts the server again if it stops, and if the link stops answering (for example after the computer slept) it starts a new tunnel and prints the new link. A new link means links sent before (invites, trips, alerts) no longer open. For a link that never changes you need a domain or an always-on server. On a laptop, set Windows to never sleep while plugged in.
 
 ### With Docker
 

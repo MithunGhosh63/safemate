@@ -18,8 +18,18 @@ export class Realtime {
   private emitter = new EventEmitter();
   private client: pg.Client | null = null;
   private stopped = false;
+  private beat: NodeJS.Timeout | null = null;
 
-  constructor(private databaseUrl: string) {
+  /**
+   * `beatMs`: how often the listening connection is checked. After a laptop sleeps, or a network
+   * blip, a connection can die without any error, and live updates would silently stop; a
+   * check that gets no answer within `beatTimeoutMs` replaces the connection.
+   */
+  constructor(
+    private databaseUrl: string,
+    private beatMs = 30_000,
+    private beatTimeoutMs = 10_000,
+  ) {
     this.emitter.setMaxListeners(0);
   }
 
@@ -29,7 +39,7 @@ export class Realtime {
   }
 
   private async connect(): Promise<void> {
-    const client = new pg.Client({ connectionString: this.databaseUrl });
+    const client = new pg.Client({ connectionString: this.databaseUrl, keepAlive: true, keepAliveInitialDelayMillis: 10_000 });
     client.on("notification", (msg) => {
       if (msg.channel !== CHANNEL || !msg.payload) return;
       try {
@@ -45,6 +55,25 @@ export class Realtime {
     await client.connect();
     await client.query(`LISTEN ${CHANNEL}`);
     this.client = client;
+    this.startBeat(client);
+  }
+
+  private startBeat(client: pg.Client) {
+    if (this.beat) clearInterval(this.beat);
+    this.beat = setInterval(() => {
+      if (this.client !== client) return;
+      const answered = client.query("SELECT 1").then(
+        () => true,
+        () => false,
+      );
+      const timeout = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), this.beatTimeoutMs).unref());
+      void Promise.race([answered, timeout]).then((ok) => {
+        if (ok || this.client !== client) return;
+        this.reconnect(client);
+        void client.end().catch(() => {});
+      });
+    }, this.beatMs);
+    this.beat.unref();
   }
 
   private reconnect(old: pg.Client) {
@@ -62,6 +91,8 @@ export class Realtime {
 
   async stop(): Promise<void> {
     this.stopped = true;
+    if (this.beat) clearInterval(this.beat);
+    this.beat = null;
     const c = this.client;
     this.client = null;
     await c?.end().catch(() => {});

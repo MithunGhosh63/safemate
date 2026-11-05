@@ -8,7 +8,8 @@ pg.types.setTypeParser(pg.types.builtins.TIMESTAMPTZ, (v) => new Date(v).toISOSt
 pg.types.setTypeParser(pg.types.builtins.INT8, (v) => Number(v));
 
 export function createPool(databaseUrl: string): Db {
-  const pool = new pg.Pool({ connectionString: databaseUrl, max: 10, idleTimeoutMillis: 30_000 });
+  // keepAlive: notice dead connections (laptop sleep, network blips) instead of hanging on them.
+  const pool = new pg.Pool({ connectionString: databaseUrl, max: 10, idleTimeoutMillis: 30_000, keepAlive: true });
   pool.on("error", (err) => {
     // An idle client errored (e.g. DB restarted). Log; the pool will create new clients.
     console.error("[db] idle client error", err.message);
