@@ -648,7 +648,7 @@ export async function getAlertRow(db: Queryable, alertId: string): Promise<Alert
   return (await db.query<AlertRow>("SELECT * FROM alerts WHERE id = $1", [alertId])).rows[0] ?? null;
 }
 
-function lastLocation(a: AlertRow): LocationPoint | null {
+export function lastLocation(a: AlertRow): LocationPoint | null {
   return a.last_lat !== null && a.last_lng !== null && a.last_located_at
     ? { lat: a.last_lat, lng: a.last_lng, accuracy: a.last_accuracy, recordedAt: a.last_located_at }
     : null;

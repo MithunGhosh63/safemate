@@ -4,6 +4,7 @@
  *   npx tsx --env-file=.env tools/e2e/run.mts
  * Screenshots go to tools/e2e/shots/.
  */
+import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -24,6 +25,27 @@ const ownerIdx = keys.phoneIdx(`+88${phone}`);
 const step = (msg: string) => console.log(`• ${msg}`);
 // In development the server prints SMS to its log instead of sending them (SMS_PROVIDER=log).
 const SERVER_LOG = process.env.SERVER_LOG ?? "";
+
+// A stand-in for the Overpass API (nearby police / hospitals). The server uses it when started
+// with OVERPASS_URL=http://127.0.0.1:8099/ ; otherwise that step is skipped.
+const fakeOverpass = createServer((req, res) => {
+  let body = "";
+  req.on("data", (c) => (body += c));
+  req.on("end", () => {
+    const m = /around:\d+,([\d.-]+),([\d.-]+)/.exec(decodeURIComponent(body.replace(/\+/g, " ")));
+    const [lat, lng] = m ? [Number(m[1]), Number(m[2])] : [23.78, 90.4];
+    res.setHeader("Content-Type", "application/json");
+    res.end(
+      JSON.stringify({
+        elements: [
+          { type: "node", lat: lat + 0.004, lon: lng + 0.002, tags: { amenity: "police", name: "Gulshan Thana", phone: "+880 2-9881813" } },
+          { type: "way", center: { lat: lat - 0.009, lon: lng + 0.006 }, tags: { amenity: "hospital", name: "City General Hospital" } },
+        ],
+      }),
+    );
+  });
+});
+fakeOverpass.listen(8099, "127.0.0.1").unref();
 async function smsCodeFor(phoneE164: string): Promise<string> {
   for (let i = 0; i < 50; i++) {
     const lines = existsSync(SERVER_LOG) ? readFileSync(SERVER_LOG, "utf8").split("\n") : [];
@@ -170,6 +192,16 @@ await cpage.goto(`${BASE}/a/${await watchToken("Rima Akter")}`);
 await cpage.getByText("Farha Islam needs help").waitFor();
 await cpage.waitForTimeout(800);
 await shot(cpage, "10-contact-watch");
+
+step("police and hospitals near her");
+const nearby = (await (await fetch(`${BASE}/api/watch/${await watchToken("Rima Akter")}/nearby`)).json()) as { places: unknown[] };
+if (nearby.places.length) {
+  await cpage.getByRole("heading", { name: "Police and hospitals near her" }).waitFor();
+  await cpage.getByRole("link", { name: "Directions to Gulshan Thana" }).waitFor();
+  assert((await cpage.getByRole("link", { name: "Call Gulshan Thana" }).getAttribute("href")) === "tel:+88029881813", "thana phone");
+  await cpage.getByRole("heading", { name: "Police and hospitals near her" }).scrollIntoViewIfNeeded();
+  await cpage.screenshot({ path: path.join(shots, "10b-contact-nearby.png") });
+} else console.log("  (skipped: start the server with OVERPASS_URL=http://127.0.0.1:8099/)");
 
 step("I'm coming");
 await cpage.getByRole("button", { name: "I'm coming" }).click();

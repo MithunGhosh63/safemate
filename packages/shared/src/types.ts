@@ -245,3 +245,12 @@ export interface LocateView {
   sharedUntil: string | null;
   location: LocationPoint | null;
 }
+
+/** A police station or hospital near her last location (OpenStreetMap), for the contact's alert page. */
+export interface NearbyPlace {
+  kind: "police" | "hospital";
+  name: string;
+  lat: number;
+  lng: number;
+  phone: string | null;
+}

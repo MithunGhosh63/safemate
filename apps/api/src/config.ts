@@ -23,6 +23,8 @@ const Env = z.object({
   /** Map tiles. OpenStreetMap's own servers are for light use only: set a provider for production. */
   MAP_TILE_URL: z.string().default("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"),
   MAP_TILE_ATTRIBUTION: z.string().default("© OpenStreetMap"),
+  /** Nearby police stations and hospitals on the contact's alert page (OpenStreetMap data). Empty: off. */
+  OVERPASS_URL: z.string().default("https://overpass-api.de/api/interpreter"),
   /** SMS gateway: none | log (prints to the server log) | smsnetbd (sms.net.bd / Alpha SMS) | bulksmsbd */
   SMS_PROVIDER: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["none", "log", "smsnetbd", "bulksmsbd"]).optional()),
   SMS_API_KEY: z.string().optional().default(""),
@@ -49,6 +51,8 @@ export interface Config {
   trustProxy: boolean;
   webDist: string | undefined;
   map: { tileUrl: string; attribution: string; imgSrc: string };
+  /** Overpass API endpoint for nearby police / hospitals; "" turns the feature off */
+  overpassUrl: string;
   sms: { provider: "none" | "log" | "smsnetbd" | "bulksmsbd"; apiKey: string; senderId: string; dailyLimit: number; alerts: boolean };
   /** worker poll interval for jobs (ms) */
   jobPollMs: number;
@@ -80,6 +84,7 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     trustProxy: e.TRUST_PROXY,
     webDist: e.WEB_DIST,
     map: { tileUrl: e.MAP_TILE_URL, attribution: e.MAP_TILE_ATTRIBUTION, imgSrc: tileImgSrc(e.MAP_TILE_URL) },
+    overpassUrl: e.OVERPASS_URL,
     sms: {
       // Development and tests print SMS to the log; production sends nothing until a gateway is set.
       provider: e.SMS_PROVIDER ?? (isProd ? "none" : "log"),

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router";
 import { PhoneIcon, PinIcon } from "../components/Icons";
 import { MapView } from "../components/MapView";
+import { NearbyHelp } from "../components/NearbyHelp";
 import { Button, LanguageSwitch, Notice, Spinner } from "../components/ui";
 import { get, post } from "../lib/api";
 import { mapsLink } from "../lib/geo";
@@ -253,6 +254,7 @@ export function Watch() {
           {ack.error ? <Notice tone="error">{i.errorText(ack.error)}</Notice> : null}
           <p className="mt-2 text-sm text-muted">{s.watch.tip}</p>
         </section>
+        {last ? <NearbyHelp token={token} last={last} /> : null}
       </main>
     </div>
   );

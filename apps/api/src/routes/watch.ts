@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import type { Ctx } from "../ctx.ts";
 import { Keys } from "../lib/crypto.ts";
 import { noStore, notFound, parse } from "../lib/http.ts";
-import { acknowledge, getAlertRow, getWatchView, markOpened, resolveWatchToken } from "../services/alerts.ts";
+import { acknowledge, getAlertRow, getWatchView, lastLocation, markOpened, resolveWatchToken } from "../services/alerts.ts";
 import { readClip } from "../services/audio.ts";
 import { askLocation, getLocateView } from "../services/locate.ts";
 
@@ -25,6 +25,22 @@ export async function watchRoutes(app: FastifyInstance, ctx: Ctx) {
     await markOpened(ctx, w.alertContactId);
     return { view: await getWatchView(ctx, w.alertContactId) };
   });
+
+  /**
+   * Police stations and hospitals near her last location, while the alert is open.
+   * The contact never sends a location: the server uses hers, rounded (see services/nearby.ts).
+   */
+  app.get<{ Params: { token: string } }>(
+    "/watch/:token/nearby",
+    { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } },
+    async (req, reply) => {
+      noStore(reply);
+      const w = await watch(req.params.token);
+      const a = await getAlertRow(ctx.db, w.alertId);
+      const last = a && a.status !== "resolved" ? lastLocation(a) : null;
+      return { places: last ? await ctx.nearby.find(last.lat, last.lng) : [] };
+    },
+  );
 
   /** A sound clip from her phone, while the alert is open (like her location). */
   app.get<{ Params: { token: string; clipId: string } }>("/watch/:token/audio/:clipId", async (req, reply) => {
