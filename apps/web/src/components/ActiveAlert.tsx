@@ -1,5 +1,6 @@
 import { smsNameFor } from "@safemate/shared/text";
 import { useAudioEvidence } from "../lib/audioEvidence";
+import { PhotoEvidence } from "./PhotoEvidence";
 import type { AlertContactState, AlertDetail } from "@safemate/shared/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -125,6 +126,7 @@ export function ActiveAlert({ alert }: { alert: AlertDetail }) {
       </section>
 
       <div className="mx-auto w-full max-w-[34rem] flex-1 px-5 pt-5">
+        {isTest ? null : <PhotoEvidence alertId={alert.id} count={alert.photos.length} />}
         {coming.length ? (
           <div className="rounded-[var(--radius-soft)] bg-leaf px-5 py-4 text-white">
             <p className="text-[22px] font-bold">

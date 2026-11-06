@@ -122,8 +122,15 @@ export interface AlertSummary {
   escalationLevel: number;
 }
 
+export interface AlertPhoto {
+  id: string;
+  at: string;
+  bytes: number;
+}
+
 export interface AlertDetail extends AlertSummary {
   audio: AudioClip[];
+  photos: AlertPhoto[];
   locations: LocationPoint[];
   contacts: AlertContactState[];
   events: AlertEvent[];
@@ -154,6 +161,8 @@ export interface WatchView {
   trip: TripInfo | null;
   /** sound from her phone; hidden once the alert is resolved, like her location */
   audio: AudioClip[];
+  /** photos she took, while the alert is open */
+  photos: AlertPhoto[];
 }
 
 export type TripEndReason = "arrived" | "cancelled" | "alerted";

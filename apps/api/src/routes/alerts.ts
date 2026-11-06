@@ -18,6 +18,7 @@ import {
 import { requireUser } from "../services/auth.ts";
 import { AUDIO_MAX_BYTES, addClip, audioMime, readClip } from "../services/audio.ts";
 import { checkAlertPin } from "../services/pin.ts";
+import { PHOTO_MAX_BYTES, addPhoto, photoMime, readPhoto } from "../services/photos.ts";
 
 export async function alertRoutes(app: FastifyInstance, ctx: Ctx) {
   const ownAlert = async (alertId: string, userId: string) => {
@@ -28,6 +29,8 @@ export async function alertRoutes(app: FastifyInstance, ctx: Ctx) {
 
   // Sound clips arrive as raw audio bodies (see POST /alerts/:id/audio).
   app.addContentTypeParser(/^audio\//, { parseAs: "buffer", bodyLimit: AUDIO_MAX_BYTES }, (_req, body, done) => done(null, body));
+  // Photos too (see POST /alerts/:id/photos).
+  app.addContentTypeParser(/^image\//, { parseAs: "buffer", bodyLimit: PHOTO_MAX_BYTES }, (_req, body, done) => done(null, body));
 
   app.get("/alerts", async (req) => {
     const user = requireUser(req);
@@ -124,6 +127,36 @@ export async function alertRoutes(app: FastifyInstance, ctx: Ctx) {
         );
       }
       return reply.send(c.data);
+    },
+  );
+
+  /** A photo she took during the alert (already shrunk by her phone). Body: the image. */
+  app.post<{ Params: { id: string } }>(
+    "/alerts/:id/photos",
+    { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } },
+    async (req, reply) => {
+      const user = requireUser(req);
+      const mime = photoMime(req.headers["content-type"]);
+      if (!mime || !Buffer.isBuffer(req.body)) throw badRequest("photo_type");
+      const photo = await addPhoto(ctx, user.id, req.params.id, { mime, data: req.body });
+      reply.code(201);
+      return { photo };
+    },
+  );
+
+  /** See or download one photo (her own alerts only). */
+  app.get<{ Params: { id: string; photoId: string }; Querystring: { download?: string } }>(
+    "/alerts/:id/photos/:photoId",
+    async (req, reply) => {
+      const user = requireUser(req);
+      const a = await ownAlert(req.params.id, user.id);
+      const p = await readPhoto(ctx, a.id, req.params.photoId);
+      reply.header("cache-control", "private, no-store").type(p.mime);
+      if (req.query.download) {
+        const ext = p.mime === "image/png" ? "png" : p.mime === "image/webp" ? "webp" : "jpg";
+        reply.header("content-disposition", `attachment; filename="safemate-photo-${p.at.slice(0, 19).replace(/[:T]/g, "-")}.${ext}"`);
+      }
+      return reply.send(p.data);
     },
   );
 

@@ -15,6 +15,7 @@ import {
 } from "../services/alerts.ts";
 import { readClip } from "../services/audio.ts";
 import { askLocation, getLocateView } from "../services/locate.ts";
+import { readPhoto } from "../services/photos.ts";
 
 /**
  * Routes used by trusted contacts. They have no account: access is through signed links.
@@ -59,6 +60,16 @@ export async function watchRoutes(app: FastifyInstance, ctx: Ctx) {
     if (!a || a.status === "resolved") throw notFound("clip_not_found");
     const c = await readClip(ctx, a.id, req.params.clipId);
     return reply.type(c.mime).send(c.data);
+  });
+
+  /** A photo she took, while the alert is open (like her location). */
+  app.get<{ Params: { token: string; photoId: string } }>("/watch/:token/photos/:photoId", async (req, reply) => {
+    noStore(reply);
+    const w = await watch(req.params.token);
+    const a = await getAlertRow(ctx.db, w.alertId);
+    if (!a || a.status === "resolved") throw notFound("photo_not_found");
+    const p = await readPhoto(ctx, a.id, req.params.photoId);
+    return reply.type(p.mime).send(p.data);
   });
 
   app.post<{ Params: { token: string } }>(

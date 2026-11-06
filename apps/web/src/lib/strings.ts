@@ -388,6 +388,17 @@ export const en = {
     sendNow: "Send now",
   },
 
+  photos: {
+    take: "Take a photo",
+    hint: "Goes to your people at once",
+    sending: "Sending…",
+    failed: "Not sent. Try again.",
+    sentOne: "1 photo sent",
+    sent: "{n} photos sent",
+    title: "Photos",
+    alt: "Photo taken {time}",
+  },
+
   fakeCall: {
     title: "Fake call",
     pitch: "Your phone rings like a real call, so you have a reason to step away or leave.",
@@ -551,6 +562,7 @@ export const en = {
     events: {
       alert_started: "Alert started",
       audio_started: "Sound recording started",
+      photo_added: "Photo taken",
       contacts_notified: "Alerted {names}",
       contacts_reminded: "Reminded everyone again",
       push_sent: "Notification sent to {name}",
@@ -1082,6 +1094,17 @@ export const bn: Strings = {
     sendNow: "এখনই পাঠান",
   },
 
+  photos: {
+    take: "ছবি তুলুন",
+    hint: "সঙ্গে সঙ্গে আপনার মানুষদের কাছে যাবে",
+    sending: "পাঠানো হচ্ছে…",
+    failed: "যায়নি। আবার চেষ্টা করুন।",
+    sentOne: "১টি ছবি গেছে",
+    sent: "{n}টি ছবি গেছে",
+    title: "ছবি",
+    alt: "ছবি তোলা হয়েছে {time}",
+  },
+
   fakeCall: {
     title: "নকল কল",
     pitch: "আসল কলের মতো ফোন বাজবে, যাতে সরে যাওয়ার বা চলে যাওয়ার একটা কারণ পান।",
@@ -1245,6 +1268,7 @@ export const bn: Strings = {
     events: {
       alert_started: "অ্যালার্ট শুরু",
       audio_started: "শব্দ রেকর্ডিং শুরু",
+      photo_added: "ছবি তোলা হয়েছে",
       contacts_notified: "জানানো হয়েছে: {names}",
       contacts_reminded: "সবাইকে আবার মনে করানো হয়েছে",
       push_sent: "{name}-কে নোটিফিকেশন পাঠানো হয়েছে",

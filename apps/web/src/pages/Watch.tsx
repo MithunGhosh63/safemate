@@ -185,6 +185,29 @@ export function Watch() {
           )
         ) : null}
 
+        {v.photos.length ? (
+          <section className="mt-5" aria-labelledby="photos-h">
+            <h2 id="photos-h" className="mb-2 text-[17px] font-semibold">
+              {s.photos.title}
+            </h2>
+            <ul className="grid grid-cols-2 gap-2">
+              {[...v.photos].reverse().map((p) => (
+                <li key={p.id}>
+                  <a href={`/api/watch/${token}/photos/${p.id}`} target="_blank" rel="noreferrer">
+                    <img
+                      src={`/api/watch/${token}/photos/${p.id}`}
+                      alt={f(s.photos.alt, { time: rel(p.at, now) })}
+                      loading="lazy"
+                      className="aspect-square w-full rounded-[var(--radius-soft)] bg-line object-cover"
+                    />
+                  </a>
+                  <p className="mt-1 text-[13px] text-muted">{rel(p.at, now)}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         {v.audio.length ? (
           <section className="mt-5" aria-labelledby="audio-h">
             <h2 id="audio-h" className="mb-2 text-[17px] font-semibold">

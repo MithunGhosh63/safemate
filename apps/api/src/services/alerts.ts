@@ -22,6 +22,7 @@ import { enqueueJob } from "./jobs.ts";
 import type { PushMessage } from "./push.ts";
 import { publish } from "./realtime.ts";
 import { sealEventData } from "../lib/names.ts";
+import { listPhotos } from "./photos.ts";
 
 /** After all contacts have been alerted, keep re-alerting until this many rounds, then stop. */
 const MAX_ESCALATION_LEVEL = 6;
@@ -788,6 +789,7 @@ export async function getAlertDetail(ctx: Ctx, alertId: string, userId: string):
   return {
     ...(await toSummary(db, a, true)),
     audio: await listClips(db, alertId, masked ? a.duress_at : null),
+    photos: await listPhotos(db, alertId, masked ? a.duress_at : null),
     locations: await getLocations(db, alertId, 500, masked),
     contacts: contacts.rows.map((r): AlertContactState => ({
       contactId: r.contact_id ?? r.id,
@@ -916,6 +918,7 @@ export async function getWatchView(ctx: Ctx, alertContactId: string): Promise<Wa
     endedByPassword: !open && a.ended_by_password,
     trip: a.source === "trip_timer" ? await tripForAlert(db, a.id) : null,
     audio: open ? await listClips(db, a.id) : [],
+    photos: open ? await listPhotos(db, a.id) : [],
   };
 }
 

@@ -110,6 +110,13 @@ export const MessageIcon = (p: P) => (
     <path d="M4 5h16v11H9l-5 4z" />
   </Base>
 );
+export const CameraIcon = (p: P) => (
+  <Base {...p}>
+    <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+    <circle cx="12" cy="13" r="3.5" />
+  </Base>
+);
+
 export const ExitIcon = (p: P) => (
   <Base {...p}>
     <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />

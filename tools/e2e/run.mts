@@ -249,6 +249,15 @@ await page.getByText("Rima Akter is coming").waitFor({ timeout: 8000 });
 await page.getByText(/^Rima Akter: [\d.,]+ (km|m) away/).waitFor({ timeout: 8000 });
 await shot(page, "12-owner-help-coming");
 
+step("a photo taken during the alert reaches her people at once");
+const photoFile = await page.screenshot({ type: "png" });
+await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: photoFile });
+await page.getByText("1 photo sent").waitFor({ timeout: 10_000 });
+await cpage.getByRole("heading", { name: "Photos" }).waitFor({ timeout: 10_000 });
+const shown = cpage.getByRole("img", { name: /^Photo taken/ }).first();
+await shown.waitFor();
+assert((await shown.evaluate((img: HTMLImageElement) => img.naturalWidth)) > 0, "photo loads on the contact page");
+
 step("owner holds I'm safe");
 await hold(page, "Hold: I'm safe", 1800);
 await page.getByText("3 trusted people").waitFor();

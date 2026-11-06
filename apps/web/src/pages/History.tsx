@@ -101,6 +101,31 @@ export function AlertDetailPage() {
               <MapView points={a.locations} height={240} label={s.history.title} />
             </div>
           ) : null}
+          {a.photos.length ? (
+            <section className="mt-6" aria-labelledby="photos-h">
+              <h2 id="photos-h" className="mb-3 text-lg font-semibold">
+                {s.photos.title}
+              </h2>
+              <ul className="grid grid-cols-2 gap-2">
+                {a.photos.map((p) => (
+                  <li key={p.id}>
+                    <img
+                      src={`/api/alerts/${a.id}/photos/${p.id}`}
+                      alt={f(s.photos.alt, { time: dt(p.at) })}
+                      loading="lazy"
+                      className="aspect-square w-full rounded-[var(--radius-soft)] bg-line object-cover"
+                    />
+                    <div className="mt-1 flex items-center justify-between text-[13px]">
+                      <span className="text-muted">{dt(p.at)}</span>
+                      <a href={`/api/alerts/${a.id}/photos/${p.id}?download=1`} className="font-semibold underline underline-offset-4">
+                        {s.history.download}
+                      </a>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           {a.audio.length ? (
             <section className="mt-6" aria-labelledby="audio-h">
               <h2 id="audio-h" className="mb-3 text-lg font-semibold">
