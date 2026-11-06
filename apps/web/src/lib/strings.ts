@@ -221,6 +221,7 @@ export const en = {
     button: "Siren",
     on: "SIREN ON",
     hint: "Loud alarm to get attention and scare someone off. Works without internet.",
+    tapToSound: "Tap the screen once to start the sound.",
     stop: "Stop siren",
     alsoSos: "Hold: send SOS too",
     sosSent: "SOS sent. Your people are being alerted.",
@@ -378,6 +379,13 @@ export const en = {
     body: "Download everything SafeMate keeps about you: your account, your people and their numbers, your alerts with their timelines and locations, trips, devices and sign-ins. Keep the file somewhere private: it has your people's numbers.",
     download: "Download my data",
     done: "Downloaded. Look in your Downloads folder.",
+  },
+
+  shortcut: {
+    sosIn: "Sending SOS",
+    sosBody: "Your people get your alert and location when this reaches 0. Cancel if it was a mistake.",
+    cancel: "Cancel",
+    sendNow: "Send now",
   },
 
   fakeCall: {
@@ -896,6 +904,7 @@ export const bn: Strings = {
     button: "সাইরেন",
     on: "সাইরেন চলছে",
     hint: "জোরে অ্যালার্ম বাজে, যাতে লোকজন খেয়াল করে আর কেউ ভয় পেয়ে সরে যায়। ইন্টারনেট ছাড়াও চলে।",
+    tapToSound: "শব্দ শুরু করতে স্ক্রিনে একবার চাপুন।",
     stop: "সাইরেন বন্ধ করুন",
     alsoSos: "চেপে ধরুন: সঙ্গে SOS-ও পাঠান",
     sosSent: "SOS পাঠানো হয়েছে। আপনার লোকদের জানানো হচ্ছে।",
@@ -1052,6 +1061,13 @@ export const bn: Strings = {
     body: "SafeMate আপনার যা যা রাখে সব ডাউনলোড করুন: অ্যাকাউন্ট, আপনার মানুষ ও তাদের নম্বর, অ্যালার্ট (সময়রেখা আর লোকেশনসহ), যাত্রা, ডিভাইস আর লগইন। ফাইলটা গোপন জায়গায় রাখুন: এতে আপনার মানুষদের নম্বর আছে।",
     download: "আমার তথ্য ডাউনলোড করুন",
     done: "ডাউনলোড হয়েছে। Downloads ফোল্ডারে দেখুন।",
+  },
+
+  shortcut: {
+    sosIn: "SOS পাঠানো হচ্ছে",
+    sosBody: "০ হলেই আপনার মানুষেরা অ্যালার্ট আর লোকেশন পাবে। ভুল করে হলে বাতিল করুন।",
+    cancel: "বাতিল",
+    sendNow: "এখনই পাঠান",
   },
 
   fakeCall: {

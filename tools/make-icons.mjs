@@ -33,6 +33,21 @@ const badge = `
   <circle cx="48" cy="48" r="14" fill="#fff"/>
 </svg>`;
 
+// Long-press shortcuts (Android): the same gradient, one white sign each. 24-unit icon paths, scaled.
+const shortcut = (inner) => `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B2BB5"/><stop offset="1" stop-color="#E2457A"/></linearGradient></defs>
+  <circle cx="48" cy="48" r="48" fill="url(#g)"/>
+  ${inner}
+</svg>`;
+const glyph = (paths) =>
+  `<g transform="translate(24 24) scale(2)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</g>`;
+const SOS = shortcut('<text x="48" y="57" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="27" fill="#fff">SOS</text>');
+const SIREN = shortcut(glyph('<path d="M6 18v-5a6 6 0 0 1 12 0v5"/><path d="M4 18h16v3H4z"/><path d="M12 3v2M4.2 6.2l1.4 1.4M19.8 6.2l-1.4 1.4"/>'));
+const CALL = shortcut(
+  glyph('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),
+);
+
 // The same mark as the browser-tab icon.
 writeFileSync(path.join(out, "icon.svg"), icon(false).trim() + "\n");
 
@@ -43,6 +58,9 @@ const jobs = [
   ["apple-touch-icon.png", icon(true), 180, false],
   ["maskable-512.png", icon(true), 512, false],
   ["badge-96.png", badge, 96, true],
+  ["shortcut-sos.png", SOS, 96, true],
+  ["shortcut-siren.png", SIREN, 96, true],
+  ["shortcut-call.png", CALL, 96, true],
 ];
 
 const browser = await chromium.launch();

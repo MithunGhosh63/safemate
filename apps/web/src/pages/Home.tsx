@@ -1,7 +1,7 @@
 import type { AlertDetail } from "@safemate/shared/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { ActiveAlert } from "../components/ActiveAlert";
 import { FakeCallSheet } from "../components/FakeCall";
 import { HelplinesSheet } from "../components/Helplines";
@@ -50,6 +50,9 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
   const [geo, setGeo] = useState<GeoState>("idle");
   const [sheet, setSheet] = useState<"fake" | "help" | null>(null);
   const tripOn = !!useActiveTrip().data;
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [params, setParams] = useSearchParams();
+  const handled = useRef(false);
 
   const start = useMutation({
     mutationFn: async (source: "app_button" | "app_test") => {
@@ -78,6 +81,17 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
       void qc.invalidateQueries({ queryKey: keys.alerts });
     },
   });
+
+  // Long-press shortcuts on the app icon (manifest): /?do=sos | siren | fakecall.
+  useEffect(() => {
+    const what = params.get("do");
+    if (!what || handled.current) return;
+    handled.current = true;
+    setParams({}, { replace: true });
+    if (what === "sos") setCountdown(SOS_COUNTDOWN);
+    else if (what === "siren") startSiren();
+    else if (what === "fakecall") setSheet("fake");
+  }, [params, setParams]);
 
   const people = contacts.data ?? [];
   const device = devices.data?.devices[0];
@@ -185,6 +199,16 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
             </button>
           </div>
           <FakeCallSheet open={sheet === "fake"} onClose={() => setSheet(null)} />
+          {countdown !== null ? (
+            <SosCountdown
+              from={countdown}
+              onCancel={() => setCountdown(null)}
+              onGo={() => {
+                setCountdown(null);
+                start.mutate("app_button");
+              }}
+            />
+          ) : null}
           <HelplinesSheet open={sheet === "help"} onClose={() => setSheet(null)} />
 
           <section className="mt-6" aria-labelledby="circle-h">
@@ -242,3 +266,58 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
 
 const tile =
   "surface flex min-h-[92px] flex-col items-center justify-center gap-1.5 px-1.5 py-2.5 text-center text-[14px] font-semibold leading-tight transition-transform active:scale-[0.98]";
+
+const SOS_COUNTDOWN = 5;
+
+/**
+ * The SOS shortcut: no hold needed (she may only manage a long-press and a tap), but a few
+ * seconds to cancel a mistake, then the SOS goes exactly like the button's.
+ */
+function SosCountdown({ from, onCancel, onGo }: { from: number; onCancel: () => void; onGo: () => void }) {
+  const { s, f } = useI18n();
+  const [left, setLeft] = useState(from);
+  const go = useRef(onGo);
+  go.current = onGo;
+  useEffect(() => {
+    navigator.vibrate?.(200);
+    const t = setInterval(() => setLeft((n) => n - 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (left <= 0) go.current();
+    else navigator.vibrate?.(80);
+  }, [left]);
+  return (
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="sos-cd"
+      className="fixed inset-0 z-[65] flex flex-col items-center justify-center gap-6 bg-thread px-6 text-center text-white"
+    >
+      <p id="sos-cd" className="text-[22px] font-semibold">
+        {s.shortcut.sosIn}
+      </p>
+      <p className="text-[96px] font-bold leading-none tabular-nums" aria-live="assertive">
+        {Math.max(left, 0)}
+      </p>
+      <p className="max-w-[18rem] text-[16px] text-white/85">{f(s.shortcut.sosBody, { n: from })}</p>
+      <div className="flex w-full max-w-[22rem] flex-col gap-3">
+        <button
+          type="button"
+          onClick={onCancel}
+          autoFocus
+          className="h-16 rounded-[var(--radius-soft)] bg-white text-[20px] font-bold text-thread-deep"
+        >
+          {s.shortcut.cancel}
+        </button>
+        <button
+          type="button"
+          onClick={() => go.current()}
+          className="h-12 rounded-[var(--radius-soft)] border-2 border-white/70 text-[17px] font-semibold"
+        >
+          {s.shortcut.sendNow}
+        </button>
+      </div>
+    </div>
+  );
+}

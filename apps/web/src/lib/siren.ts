@@ -25,6 +25,7 @@ export function startSiren() {
     audio = null;
   }
   if (audio) {
+    audio.onstatechange = notify;
     void audio.resume();
     const master = audio.createGain();
     master.gain.value = 0.9;
@@ -93,4 +94,23 @@ export function useSiren(): boolean {
     },
     () => on,
   );
+}
+
+/**
+ * Opened from the home-screen shortcut, the page has had no tap yet, so the browser may keep
+ * the sound off until one. True while that is the case: the siren screen then asks for a tap.
+ */
+export function useSirenMuted(): boolean {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => on && !!audio && audio.state !== "running",
+  );
+}
+
+/** A tap anywhere on the siren screen lets the sound start. */
+export function resumeSiren() {
+  void audio?.resume();
 }

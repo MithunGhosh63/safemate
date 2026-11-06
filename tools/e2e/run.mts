@@ -496,6 +496,22 @@ await page.screenshot({ path: path.join(shots, "29b-siren.png") });
 await siren.getByRole("button", { name: "Stop siren" }).click();
 await siren.waitFor({ state: "detached" });
 
+step("long-press shortcuts on the app icon: SOS (with a countdown to cancel), siren, fake call");
+await page.goto(`${BASE}/?do=sos`);
+const countdown = page.getByRole("alertdialog", { name: "Sending SOS" });
+await countdown.waitFor();
+await shot(page, "29a-shortcut-sos");
+await countdown.getByRole("button", { name: "Cancel" }).click();
+await countdown.waitFor({ state: "detached" });
+await page.waitForTimeout(5500);
+assert((await page.getByText("Your alert is on").count()) === 0, "cancelled shortcut SOS sends nothing");
+assert(new URL(page.url()).search === "", "shortcut parameter removed");
+await page.goto(`${BASE}/?do=siren`);
+await page.getByRole("alertdialog", { name: "SIREN ON" }).getByRole("button", { name: "Stop siren" }).click();
+await page.goto(`${BASE}/?do=fakecall`);
+await page.getByRole("dialog", { name: "Fake call" }).waitFor();
+await page.getByRole("button", { name: "Close" }).click();
+
 step("where are you? a person asks, she shares for 15 minutes");
 const rimaRow = await db.query<{ id: string; invite_version: number }>(
   "SELECT c.id, c.invite_version FROM contacts c JOIN users u ON u.id = c.user_id WHERE u.phone_idx = $1 AND c.name = 'Rima Akter'",

@@ -6,7 +6,7 @@ import { getQuickLocation } from "../lib/geo";
 import { useI18n } from "../lib/i18n";
 import { isUnreachable, writePendingSos } from "../lib/offline";
 import { keys } from "../lib/queries";
-import { stopSiren, useSiren } from "../lib/siren";
+import { resumeSiren, stopSiren, useSiren, useSirenMuted } from "../lib/siren";
 import { HoldBar } from "./Hold";
 import { Notice } from "./ui";
 
@@ -14,6 +14,7 @@ import { Notice } from "./ui";
 export function SirenScreen() {
   const { s, errorText } = useI18n();
   const on = useSiren();
+  const muted = useSirenMuted();
   const qc = useQueryClient();
   const sos = useMutation({
     mutationFn: async () => {
@@ -43,10 +44,11 @@ export function SirenScreen() {
       aria-modal="true"
       aria-label={s.siren.on}
       className="siren-flash fixed inset-0 z-[65] grid place-items-center p-6"
+      onPointerDown={resumeSiren}
     >
       <div className="w-full max-w-[22rem] rounded-[28px] bg-white/95 p-6 text-center text-ink shadow-[var(--shadow-float)]">
         <p className="text-[34px] font-bold leading-tight text-thread">{s.siren.on}</p>
-        <p className="mt-1 text-[15px] text-ink-2">{s.siren.hint}</p>
+        <p className="mt-1 text-[15px] text-ink-2">{muted ? s.siren.tapToSound : s.siren.hint}</p>
         <button
           type="button"
           onClick={stopSiren}
