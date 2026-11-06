@@ -27,6 +27,8 @@ This repository has the web app (a mobile-first PWA), the API, and the device AP
 - Monthly reminder: after 30 days without a test alert, one daytime notification asks her to send one.
 - Login security: Settings lists every browser where she is signed in, with sign-out for each; every new sign-in sends her a notification.
 - Quick exit (optional, per phone): an Exit button on every screen that replaces the app with Google in one tap.
+- History: delete an alert (with her alert PIN or password). Settings → "Your data": download everything kept about her as one file.
+- Admin page for the people who run SafeMate (`ADMIN_PHONES`): counts only, server health, last backup, and problems the app hit on phones (sent without personal data). A crashed screen still offers Reload, 999 and 109.
 - Privacy policy and terms of use (English and Bangla) at `/privacy` and `/terms`; set `SUPPORT_EMAIL` to show a contact address.
 - Settings: how many people to tell first, how long to wait before telling the next ones, language, name for SMS (English letters), alert PIN, password, and account deletion.
 - With an SMS gateway: forgot password (code by SMS), phone confirmation, invites texted by SafeMate, and alert SMS to people who can't get notifications.

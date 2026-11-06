@@ -109,3 +109,15 @@ The person coming to help chooses to share (a button, not automatic), because th
 
 ### D36. Recovery code instead of a security question or e-mail
 With SMS off, the account needs another way back. Security questions are guessable by exactly the people she may need protection from, and many users have no e-mail they check. A random one-time code on paper is the simplest thing that is hard to guess: about 78 bits, no easily confused letters, stored only as an argon2id hash, made only with the password, and covered by the same lockout as passwords.
+
+### D37. On a laptop the server makes its own backups
+The free launch runs on a laptop without Docker, so the Docker backup service doesn't run there. The server already has a job queue that survives restarts, so a daily `pg_dump` is one more job: due a day after the newest file (or a minute after start if the laptop was off), retried in an hour if it fails, and its result shown on the admin page. The password goes to `pg_dump` in the environment, never on the command line. Docker turns it off with `BACKUP_DIR=""` so there are not two.
+
+### D38. The admin page counts, it doesn't look
+The people who run SafeMate need to know whether it works (are alerts answered, how fast, is the server healthy), not who did what. So the page has numbers only, no names, phone numbers, notes or locations, and for anyone not in `ADMIN_PHONES` the API answers "not found", as if it didn't exist.
+
+### D39. Error reports are scrubbed twice and grouped
+A report is useless if it is noisy and harmful if it carries personal data. The phone removes long digit runs (phone numbers), the secret part of contact links and query strings before sending; the server does it again, because the phone can't be trusted to. Reports are grouped by kind and message with a count, capped at 500 kinds and 30 days, and a page load sends at most 5.
+
+### D40. Deleting from history is real, except when it must not be
+She may need history gone before someone checks her phone, so a delete with her PIN or password removes the alert and everything with it. Two cases only hide it from her: a silent alert that is still running (deleting it must not stop the help), and a delete confirmed with the duress PIN (someone is making her do it, so the record stays for later).
