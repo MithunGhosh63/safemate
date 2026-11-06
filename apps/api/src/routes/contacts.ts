@@ -17,6 +17,7 @@ interface ContactRow {
   priority: number;
   invite_version: number;
   accepted_at: string | null;
+  phone_check: "ok" | "wrong" | null;
   created_at: string;
   push_count: number;
 }
@@ -33,6 +34,7 @@ function toContact(r: ContactRow, keys: Keys): Contact {
     priority: r.priority,
     pushEnabled: r.push_count > 0,
     acceptedAt: r.accepted_at,
+    phoneCheck: r.phone_check,
     createdAt: r.created_at,
   };
 }
@@ -43,7 +45,9 @@ export function inviteUrl(ctx: Ctx, contactId: string, version: number): string 
 
 export async function contactRoutes(app: FastifyInstance, ctx: Ctx) {
   const list = async (userId: string) =>
-    (await ctx.db.query<ContactRow>(`${SELECT} WHERE c.user_id = $1 ORDER BY c.priority`, [userId])).rows.map((r) => toContact(r, ctx.keys));
+    (await ctx.db.query<ContactRow>(`${SELECT} WHERE c.user_id = $1 ORDER BY c.priority`, [userId])).rows.map((r) =>
+      toContact(r, ctx.keys),
+    );
 
   app.get("/contacts", async (req) => {
     const user = requireUser(req);
@@ -83,7 +87,10 @@ export async function contactRoutes(app: FastifyInstance, ctx: Ctx) {
     try {
       const r = await ctx.db.query(
         `UPDATE contacts SET name = COALESCE($3, name), phone_enc = COALESCE($4, phone_enc), phone_idx = COALESCE($5, phone_idx),
-           relation = COALESCE($6, relation)
+           relation = COALESCE($6, relation),
+           -- a new number has not been confirmed by them
+           phone_check = CASE WHEN $5::bytea IS NULL OR $5::bytea = phone_idx THEN phone_check END,
+           phone_checked_at = CASE WHEN $5::bytea IS NULL OR $5::bytea = phone_idx THEN phone_checked_at END
          WHERE id = $1 AND user_id = $2`,
         [req.params.id, user.id, input.name ?? null, phone?.enc ?? null, phone?.idx ?? null, input.relation ?? null],
       );
@@ -99,18 +106,17 @@ export async function contactRoutes(app: FastifyInstance, ctx: Ctx) {
   app.delete<{ Params: { id: string } }>("/contacts/:id", async (req) => {
     const user = requireUser(req);
     await tx(ctx.db, async (c) => {
-      const r = await c.query<{ priority: number }>(
-        "DELETE FROM contacts WHERE id = $1 AND user_id = $2 RETURNING priority",
-        [req.params.id, user.id],
-      ).catch((err) => {
-        if ((err as { code?: string }).code === "22P02") throw notFound();
-        throw err;
-      });
+      const r = await c
+        .query<{ priority: number }>("DELETE FROM contacts WHERE id = $1 AND user_id = $2 RETURNING priority", [
+          req.params.id,
+          user.id,
+        ])
+        .catch((err) => {
+          if ((err as { code?: string }).code === "22P02") throw notFound();
+          throw err;
+        });
       if (!r.rows[0]) throw notFound();
-      await c.query("UPDATE contacts SET priority = priority - 1 WHERE user_id = $1 AND priority > $2", [
-        user.id,
-        r.rows[0].priority,
-      ]);
+      await c.query("UPDATE contacts SET priority = priority - 1 WHERE user_id = $1 AND priority > $2", [user.id, r.rows[0].priority]);
     });
     return { contacts: await list(user.id) };
   });

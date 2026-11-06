@@ -51,6 +51,8 @@ export interface Contact {
   /** contact opened their invite link and turned on notifications */
   pushEnabled: boolean;
   acceptedAt: string | null;
+  /** what the contact said about the saved number on their invite page */
+  phoneCheck: "ok" | "wrong" | null;
   createdAt: string;
 }
 
@@ -217,6 +219,9 @@ export interface InviteView {
   contactName: string;
   acceptedAt: string | null;
   pushEnabled: boolean;
+  /** the number she saved for them, partly hidden ("01711-•••678"), to confirm */
+  phoneHint: string;
+  phoneCheck: "ok" | "wrong" | null;
 }
 
 export interface ApiErrorBody {

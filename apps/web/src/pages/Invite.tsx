@@ -94,6 +94,7 @@ export function Invite() {
             {problem ? <Notice tone="warn">{s.invite[problem]}</Notice> : null}
             {enable.error ? <Notice tone="error">{i.errorText(enable.error)}</Notice> : null}
           </div>
+          <PhoneCheck token={token} invite={q.data.invite} />
           <WhereIs token={token} owner={q.data.invite.ownerName} />
         </>
       )}
@@ -172,6 +173,56 @@ function WhereIs({ token, owner }: { token: string; owner: string }) {
       {ask.error ? (
         <div className="mt-3">
           <Notice tone="error">{i.errorText(ask.error)}</Notice>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** "Is this your number?" A wrong one is told to her at once, so she can fix it before it matters. */
+function PhoneCheck({ token, invite }: { token: string; invite: InviteView }) {
+  const i = useI18n();
+  const { s, f } = i;
+  const qc = useQueryClient();
+  const [again, setAgain] = useState(false);
+  const first = invite.ownerName.split(" ")[0] ?? invite.ownerName;
+  const answer = useMutation({
+    mutationFn: (a: "ok" | "wrong") => post<{ invite: InviteView }>(`/invite/${token}/phone`, { answer: a }),
+    onSuccess: (d) => {
+      setAgain(false);
+      qc.setQueryData(["invite", token], (old: { invite: InviteView } | undefined) => (old ? { ...old, invite: d.invite } : old));
+    },
+  });
+  const done = invite.phoneCheck && !again;
+  return (
+    <section className="mt-10 border-t border-line pt-8" aria-labelledby="phone-h">
+      <h2 id="phone-h" className="text-[22px] font-bold">
+        {s.invite.phoneTitle}
+      </h2>
+      <p className="mt-2 font-mono text-[22px] font-semibold tracking-wide">{invite.phoneHint}</p>
+      {done ? (
+        <p className={`mt-2 text-[15px] ${invite.phoneCheck === "ok" ? "text-leaf" : "text-thread-deep"}`}>
+          {invite.phoneCheck === "ok" ? s.invite.phoneOk : f(s.invite.phoneWrongDone, { name: first })}{" "}
+          <button type="button" className="font-medium text-ink-2 underline underline-offset-4" onClick={() => setAgain(true)}>
+            {s.invite.phoneChange}
+          </button>
+        </p>
+      ) : (
+        <>
+          <p className="mt-1 text-[15px] text-ink-2">{f(s.invite.phoneBody, { name: first })}</p>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <Button tone="outline" onClick={() => answer.mutate("ok")} busy={answer.isPending && answer.variables === "ok"}>
+              {s.invite.phoneYes}
+            </Button>
+            <Button tone="quiet" onClick={() => answer.mutate("wrong")} busy={answer.isPending && answer.variables === "wrong"}>
+              {s.invite.phoneNo}
+            </Button>
+          </div>
+        </>
+      )}
+      {answer.error ? (
+        <div className="mt-3">
+          <Notice tone="error">{i.errorText(answer.error)}</Notice>
         </div>
       ) : null}
     </section>

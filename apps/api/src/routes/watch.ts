@@ -1,4 +1,5 @@
-import { AckInput, PushSubscriptionInput, TripLocationInput, type InviteView } from "@safemate/shared";
+import { AckInput, PhoneCheckInput, PushSubscriptionInput, TripLocationInput, type InviteView } from "@safemate/shared";
+import { formatBdPhone } from "@safemate/shared";
 import type { FastifyInstance } from "fastify";
 import type { Ctx } from "../ctx.ts";
 import { Keys } from "../lib/crypto.ts";
@@ -96,10 +97,12 @@ export async function watchRoutes(app: FastifyInstance, ctx: Ctx) {
       name: string;
       invite_version: number;
       accepted_at: string | null;
+      phone_enc: Buffer;
+      phone_check: "ok" | "wrong" | null;
       owner_name: string;
       push_count: number;
     }>(
-      `SELECT c.id, c.user_id, c.name, c.invite_version, c.accepted_at, u.name AS owner_name,
+      `SELECT c.id, c.user_id, c.name, c.invite_version, c.accepted_at, c.phone_enc, c.phone_check, u.name AS owner_name,
               (SELECT count(*)::int FROM push_subscriptions p WHERE p.contact_id = c.id) AS push_count
        FROM contacts c JOIN users u ON u.id = c.user_id WHERE c.id = $1`,
       [id],
@@ -114,6 +117,27 @@ export async function watchRoutes(app: FastifyInstance, ctx: Ctx) {
     contactName: c.name,
     acceptedAt: c.accepted_at,
     pushEnabled: c.push_count > 0,
+    phoneHint: phoneHint(ctx.keys.openPhone(c.phone_enc)),
+    phoneCheck: c.phone_check,
+  });
+
+  /** "Is this your number?" If not, she is told at once: an SMS to a wrong number reaches nobody. */
+  app.post<{ Params: { token: string } }>("/invite/:token/phone", async (req, reply) => {
+    noStore(reply);
+    const c = await invite(req.params.token);
+    const { answer } = parse(PhoneCheckInput, req.body);
+    await ctx.db.query("UPDATE contacts SET phone_check = $2, phone_checked_at = now() WHERE id = $1", [c.id, answer]);
+    if (answer === "wrong" && c.phone_check !== "wrong") {
+      void ctx.push
+        .toUser(c.user_id, {
+          title: `${c.name} says the number you saved is wrong`,
+          body: "Fix it in People, or an SMS in an emergency won't reach them. নম্বরটা ভুল, People-এ ঠিক করুন।",
+          url: "/people",
+          tag: `phone-check-${c.id}`,
+        })
+        .catch(() => {});
+    }
+    return { invite: inviteView(await invite(req.params.token)) };
   });
 
   app.get<{ Params: { token: string } }>("/invite/:token", async (req, reply) => {
@@ -171,4 +195,10 @@ export async function watchRoutes(app: FastifyInstance, ctx: Ctx) {
     }
     return { invite: inviteView(await invite(req.params.token)) };
   });
+}
+
+/** "01711-•••678": enough for them to recognise it, not enough to read it off a shared screen. */
+export function phoneHint(e164: string): string {
+  const f = formatBdPhone(e164); // 01711-555678
+  return f.length > 9 ? `${f.slice(0, 6)}•••${f.slice(-3)}` : f;
 }

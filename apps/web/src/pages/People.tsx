@@ -11,7 +11,6 @@ import { fieldError, useI18n } from "../lib/i18n";
 import { keys, useContacts, useMe, usePublicConfig } from "../lib/queries";
 import { formatBdPhone } from "@safemate/shared/phone";
 
-
 export function People() {
   const { s, f } = useI18n();
   const me = useMe().data!;
@@ -81,6 +80,11 @@ export function People() {
                     <p className={`text-sm ${c.pushEnabled ? "text-leaf" : "text-muted"}`}>
                       {c.pushEnabled ? s.people.notificationsOn : s.people.notificationsOff}
                     </p>
+                    {c.phoneCheck === "wrong" ? (
+                      <p className="text-sm font-semibold text-thread-deep">{s.people.numberWrong}</p>
+                    ) : c.phoneCheck === "ok" ? (
+                      <p className="text-sm text-leaf">{s.people.numberOk}</p>
+                    ) : null}
                   </button>
                   <div className="flex flex-col">
                     <button
@@ -183,7 +187,11 @@ export function ContactForm({ contact, onDone }: { contact: Contact | null; onDo
         onChange={(e) => setForm({ ...form, phone: e.target.value })}
         error={fieldError(i, err, "phone")}
       />
-      <SelectField label={s.people.relationLabel} value={form.relation} onChange={(e) => setForm({ ...form, relation: e.target.value })}>
+      <SelectField
+        label={s.people.relationLabel}
+        value={form.relation}
+        onChange={(e) => setForm({ ...form, relation: e.target.value })}
+      >
         {RELATIONS.map((r) => (
           <option key={r} value={r}>
             {s.people.relations[r]}
@@ -245,7 +253,10 @@ export function InvitePanel({ contact, ownerName }: { contact: Contact; ownerNam
       {url ? (
         <>
           <p className="break-all rounded-[var(--radius-soft)] border border-line bg-card px-4 py-3 text-[14px] text-ink-2">{url}</p>
-          <a href={smsHref} className="flex h-12 items-center justify-center gap-2 rounded-[var(--radius-soft)] bg-ink text-base font-semibold text-white">
+          <a
+            href={smsHref}
+            className="flex h-12 items-center justify-center gap-2 rounded-[var(--radius-soft)] bg-ink text-base font-semibold text-white"
+          >
             <MessageIcon size={20} />
             {s.people.sendSms}
           </a>

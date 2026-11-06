@@ -522,6 +522,14 @@ const rimaRow = await db.query<{ id: string; invite_version: number }>(
   [ownerIdx],
 );
 await cpage.goto(`${BASE}/c/${keys.signLink("invite", rimaRow.rows[0]!.id, rimaRow.rows[0]!.invite_version)}`);
+// Is this your number? (P26)
+await cpage.getByText("Is this your number?").waitFor();
+await cpage.getByText(/^01711-•••\d{3}$/).waitFor();
+await cpage.getByRole("button", { name: "No, it's wrong" }).click();
+await cpage.getByText("Farha has been told to fix it.").waitFor();
+await cpage.getByRole("button", { name: "Change" }).click();
+await cpage.getByRole("button", { name: "Yes, it's mine" }).click();
+await cpage.getByText("You confirmed it. Thank you.").waitFor();
 await cpage.getByRole("button", { name: "Ask where she is" }).click();
 await cpage.getByText(/^Asked at /).waitFor();
 await page.getByText("Rima Akter asks where you are").waitFor({ timeout: 10_000 });

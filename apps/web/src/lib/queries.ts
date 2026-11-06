@@ -75,7 +75,7 @@ export function useContacts() {
       } catch (err) {
         const saved = isUnreachable(err) ? offlineContacts() : null;
         if (saved) {
-          return saved.map((c): Contact => ({ ...c, relation: "other", pushEnabled: false, acceptedAt: null, createdAt: "" }));
+          return saved.map((c): Contact => ({ ...c, relation: "other", pushEnabled: false, acceptedAt: null, phoneCheck: null, createdAt: "" }));
         }
         throw err;
       }

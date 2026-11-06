@@ -484,6 +484,8 @@ export const en = {
     },
     notificationsOn: "Alerts on in browser",
     notificationsOff: "Gets SMS only",
+    numberWrong: "Says this number is wrong: check it",
+    numberOk: "Confirmed this number",
     invite: "Send invite link",
     inviteHelp:
       "Send this link so {name} can turn on alerts in the browser. Without it, {name} still gets SMS from your device.",
@@ -670,6 +672,13 @@ export const en = {
   },
 
   invite: {
+    phoneTitle: "Is this your number?",
+    phoneBody: "This is the number {name} saved for you. If it's wrong, an SMS in an emergency won't reach you.",
+    phoneYes: "Yes, it's mine",
+    phoneNo: "No, it's wrong",
+    phoneOk: "You confirmed it. Thank you.",
+    phoneWrongDone: "{name} has been told to fix it.",
+    phoneChange: "Change",
     title: "{owner} trusts you",
     body: "{owner} added you to her SafeMate list. If she is ever in danger, you will get an alert with her location. Nothing else is shared unless she chooses to.",
     turnOn: "Turn on alerts on this phone",
@@ -1169,6 +1178,8 @@ export const bn: Strings = {
     },
     notificationsOn: "ব্রাউজারে অ্যালার্ট চালু",
     notificationsOff: "শুধু এসএমএস পাবে",
+    numberWrong: "বলছে নম্বরটা ভুল: ঠিক করুন",
+    numberOk: "নম্বরটা নিশ্চিত করেছে",
     invite: "ইনভাইট লিংক পাঠান",
     inviteHelp:
       "{name} যেন ব্রাউজারে অ্যালার্ট চালু করতে পারে, তাই এই লিংক পাঠান। লিংক ছাড়াও {name} আপনার ডিভাইস থেকে এসএমএস পাবে।",
@@ -1355,6 +1366,13 @@ export const bn: Strings = {
   },
 
   invite: {
+    phoneTitle: "এটা কি আপনার নম্বর?",
+    phoneBody: "{name} আপনার জন্য এই নম্বরটা রেখেছে। ভুল হলে বিপদের সময় SMS আপনার কাছে পৌঁছাবে না।",
+    phoneYes: "হ্যাঁ, আমার",
+    phoneNo: "না, ভুল",
+    phoneOk: "আপনি নিশ্চিত করেছেন। ধন্যবাদ।",
+    phoneWrongDone: "{name}-কে ঠিক করতে বলা হয়েছে।",
+    phoneChange: "বদলান",
     title: "{owner} আপনাকে বিশ্বাস করে",
     body: "{owner} আপনাকে তার SafeMate তালিকায় রেখেছে। কখনো বিপদে পড়লে তার লোকেশনসহ আপনাকে জানানো হবে। সে নিজে না চাইলে অন্য কোনো সময় কিছুই শেয়ার হয় না।",
     turnOn: "এই ফোনে অ্যালার্ট চালু করুন",

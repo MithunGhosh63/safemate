@@ -164,6 +164,9 @@ export const TripLocationInput = z.object({
   location: LocationInput,
 });
 
+/** The contact's answer to "is this your number?" on their invite page. */
+export const PhoneCheckInput = z.object({ answer: z.enum(["ok", "wrong"]) });
+
 /** A problem the app hit on someone's phone (scrubbed of personal data before sending). */
 export const ClientErrorInput = z.object({
   kind: z.enum(["crash", "error", "promise"]),
