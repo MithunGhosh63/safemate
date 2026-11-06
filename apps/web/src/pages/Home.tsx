@@ -102,30 +102,8 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
   return (
     <div className="flex w-full flex-col">
       <section className="hero-light safe-top relative overflow-hidden px-5 pb-12 pt-5">
-        {/* faint stitched rings around the SOS, widening outwards */}
-        <svg
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-[218px] -translate-x-1/2 -translate-y-1/2"
-          width="560"
-          height="560"
-          viewBox="0 0 560 560"
-        >
-          {[165, 215, 268].map((r, k) => (
-            <circle
-              key={r}
-              cx="280"
-              cy="280"
-              r={r}
-              fill="none"
-              stroke="#6c3ce9"
-              strokeOpacity={0.12 - k * 0.03}
-              strokeWidth="2"
-              strokeDasharray="7 9"
-            />
-          ))}
-        </svg>
         <div className="relative mx-auto max-w-[34rem]">
-          <header className="flex items-start justify-between gap-3">
+          <header className="relative z-10 flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h1 className="text-[24px] font-bold leading-tight">{f(s.home.greeting, { name: me.name.split(" ")[0] ?? me.name })}</h1>
               <p className="mt-0.5 text-[15px] text-muted">{s.home.subtitle}</p>
@@ -147,16 +125,22 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
           </header>
 
           <div className="mt-6 flex flex-col items-center gap-4">
-            <SosButton
-              onTrigger={() => start.mutate("app_button")}
-              busy={start.isPending}
-              label="SOS"
-              sublabel={start.isPending ? s.home.sending : s.home.holdSeconds}
-              ariaLabel={s.home.holdToAlert}
-            />
-            <p className="max-w-[26ch] text-center text-[17px] font-medium text-ink-2">{s.home.holdToAlert}</p>
-            {start.error ? <Notice tone="error">{i.errorText(start.error)}</Notice> : null}
-            {geo === "denied" ? <Notice tone="warn">{s.home.locationDenied}</Notice> : null}
+            <div className="relative grid place-items-center">
+              <SosBackdrop people={people.map((c) => c.name)} firstRound={firstRound} />
+              <SosButton
+                onTrigger={() => start.mutate("app_button")}
+                busy={start.isPending}
+                label="SOS"
+                sublabel={start.isPending ? s.home.sending : s.home.holdSeconds}
+                ariaLabel={s.home.holdToAlert}
+              />
+            </div>
+            {/* Above the rings behind the SOS. */}
+            <div className="relative z-10 flex flex-col items-center gap-4">
+              <p className="max-w-[26ch] text-center text-[17px] font-medium text-ink-2">{s.home.holdToAlert}</p>
+              {start.error ? <Notice tone="error">{i.errorText(start.error)}</Notice> : null}
+              {geo === "denied" ? <Notice tone="warn">{s.home.locationDenied}</Notice> : null}
+            </div>
           </div>
         </div>
       </section>
@@ -266,6 +250,61 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
           ) : null}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Where her people sit around the SOS (degrees, 0 = right): two above, two below, clear of the text. */
+const ORBIT_ANGLES = [-150, -30, 160, 20];
+const ORBIT_R = 150;
+
+/**
+ * Behind the SOS: soft violet rings (slowly breathing), and the people an SOS reaches, joined to it
+ * by a thread: red for those told at once, violet for those told if nobody answers. Decoration only.
+ */
+function SosBackdrop({ people, firstRound }: { people: string[]; firstRound: number }) {
+  const shown = people.slice(0, ORBIT_ANGLES.length);
+  const at = (k: number) => {
+    const a = (ORBIT_ANGLES[k]! * Math.PI) / 180;
+    return { x: Math.cos(a) * ORBIT_R, y: Math.sin(a) * ORBIT_R };
+  };
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-0 w-0">
+      <svg className="absolute overflow-visible" style={{ left: 0, top: 0 }} width="1" height="1">
+        <g className="ring-breathe">
+          <circle r="182" fill="#ece5ff" opacity="0.7" />
+          <circle r="158" fill="#e4d9ff" opacity="0.75" />
+          <circle r="136" fill="#dacdff" opacity="0.8" />
+        </g>
+        <circle r={ORBIT_R} fill="none" stroke="#b99aff" strokeWidth="1.5" strokeDasharray="5 7" />
+        {shown.map((_, k) => {
+          const { x, y } = at(k);
+          return (
+            <line
+              key={k}
+              x1="0"
+              y1="0"
+              x2={x}
+              y2={y}
+              stroke={k < firstRound ? "#dc3545" : "#b99aff"}
+              strokeWidth="2.5"
+              strokeDasharray="6 6"
+              strokeLinecap="round"
+            />
+          );
+        })}
+      </svg>
+      {shown.map((name, k) => {
+        const { x, y } = at(k);
+        return (
+          <span key={k} className="absolute" style={{ left: x - 21, top: y - 21 }}>
+            <Initials
+              name={name}
+              className={`!h-[42px] !w-[42px] !text-[14px] !ring-[3px] ${k < firstRound ? "" : "bg-brand-soft"}`}
+            />
+          </span>
+        );
+      })}
     </div>
   );
 }

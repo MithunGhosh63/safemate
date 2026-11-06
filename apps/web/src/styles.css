@@ -168,6 +168,20 @@
   animation: sos-breathe 3.6s ease-in-out infinite;
 }
 
+/* The rings behind the SOS on Home: a slow, small swell. */
+@keyframes ring-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+.ring-breathe {
+  animation: ring-breathe 4.8s ease-in-out infinite;
+}
+
 /* Siren: red and white twice a second (slow enough to be safe for people with photosensitivity). */
 @keyframes siren-flash {
   0%,
