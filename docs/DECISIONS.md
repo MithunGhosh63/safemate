@@ -51,7 +51,7 @@ The web can't send SMS, but an `sms:` link opens her messaging app with the numb
 Her people's names and numbers and her profile are kept on the phone (cleared on log out). The service worker stores the app's files on first visit, so the app opens with no network. An SOS pressed offline is saved on the phone and sent automatically when the connection returns, while the SMS screen lets her reach people right away.
 
 ### D17. Phone numbers encrypted, found by a blind index
-Who a woman trusts, and their numbers, is exactly what an abuser would want from a leaked database. Every number is stored AES-256-GCM encrypted (with "phone" as associated data, so a ciphertext can't be moved to another column) plus HMAC-SHA256(phone) under a separate derived key for exact-match lookups and uniqueness. Both keys come from APP_SECRET via HKDF and never touch the database. Cost: no partial search on numbers (not needed), and APP_SECRET becomes critical to keep (PROBLEMS P31). Migrations can now carry a code step (`-- @hook`, `data-migrations.ts`) for changes SQL can't do; it runs in the same transaction, so a failed conversion changes nothing.
+Who a woman trusts, and their numbers, is exactly what an abuser would want from a leaked database. Every number is stored AES-256-GCM encrypted (with "phone" as associated data, so a ciphertext can't be moved to another column) plus HMAC-SHA256(phone) under a separate derived key for exact-match lookups and uniqueness. Both keys come from APP_SECRET via HKDF and never touch the database. Cost: no partial search on numbers (not needed), and APP_SECRET becomes critical to keep (PROBLEMS P31). Names followed later (D42). Migrations can now carry a code step (`-- @hook`, `data-migrations.ts`) for changes SQL can't do; it runs in the same transaction, so a failed conversion changes nothing.
 
 ### D18. Backups with plain tools
 A small `postgres:16-alpine` service runs `pg_dump` every 24 hours into `./backups` (owner-only files, written to a temporary name first, 14 days kept). Restore is one script that checks the file before touching the database and restores in a single transaction. No extra backup product to learn or pay for. Off-server copies are left to the operator (e.g. rclone to cloud storage) until there is a real server.
@@ -121,3 +121,12 @@ A report is useless if it is noisy and harmful if it carries personal data. The 
 
 ### D40. Deleting from history is real, except when it must not be
 She may need history gone before someone checks her phone, so a delete with her PIN or password removes the alert and everything with it. Two cases only hide it from her: a silent alert that is still running (deleting it must not stop the help), and a delete confirmed with the duress PIN (someone is making her do it, so the record stays for later).
+
+### D41. The SOS shortcut counts down instead of asking for a hold
+On the app icon's long-press menu she has already made two deliberate moves, and a hold may be more than she can manage then. So the shortcut skips the hold but shows a 5-second countdown with a large Cancel, which keeps D8's protection against mistakes without the delay of finding and holding the button.
+
+### D42. Names are sealed as text and opened by the database client
+Encrypting names like phone numbers (D17) would have meant changing every one of about seventy queries that read a name, and one missed reader shows gibberish or leaks a plain copy. Instead a sealed name stays text ("enc1:" + AES-256-GCM, associated data "name"), so SQL can still copy it between tables without the key, and the database client opens every sealed value in every result. Writing is the only thing each feature must get right, and a test (plus the browser test) fails if any name or note is ever stored in plain text. Names are not searched or sorted in SQL; the one list that was sorted by name is sorted after reading.
+
+### D43. The contact confirms their own number
+Without an SMS gateway SafeMate can't prove a number is real, but the person the link reached can say whether the number she saved is theirs. A wrong number is the failure that only shows in an emergency (the SMS goes nowhere), so a "No" tells her at once. The number is shown partly hidden, because invite links get forwarded.

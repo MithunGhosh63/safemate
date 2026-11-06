@@ -20,6 +20,8 @@ This repository has the web app (a mobile-first PWA), the API, and the device AP
 - Fake call: her phone rings like a real incoming call (now, or in 10 s / 30 s / 1 min) with the caller name she chooses, so she has a reason to walk away.
 - Helplines: 999, 109 (violence against women and children), 1098 and 16430, one tap to call, offline too.
 - First-run setup after "Create account": add people, invite links, notifications, location and a test alert, one step per screen (all skippable).
+- Shortcuts on the app icon (Android, long-press): SOS with a 5-second countdown to cancel, Siren, Fake call.
+- Contacts confirm their number on their invite page; a wrong one warns her at once.
 - Siren: a loud alarm with a red and white flashing screen, offline too. From the siren screen a hold sends an SOS as well.
 - "Where are you?": when one of her people asks (at most once an hour), she gets a notification and a card on Home: share her location with that person for 15 minutes, or "not now". They are never told she said no.
 - Optional alert PIN, plus a secret duress PIN: if someone forces her to stop the alert, the duress PIN makes her phone look normal while everyone is warned and her location keeps going (even after a reload). If the alert is ended with her password instead of the PIN, her people are asked to check on her.
@@ -39,7 +41,7 @@ This repository has the web app (a mobile-first PWA), the API, and the device AP
 - "I can't come" moves the alert on to the next contact immediately.
 - For a missed safe trip: "she didn't check in", when she should have arrived, and her trip note.
 - A clear warning if she used her duress PIN (and no "call her" button, so her phone doesn't ring), and a warning when her battery is low.
-- Police stations and hospitals near her last location (OpenStreetMap), with distance, directions and a call button.
+- Police stations and hospitals near her last location (OpenStreetMap), with distance, directions and a call button, plus a Google Maps search around her.
 - On their invite page: "Ask where she is", and her location on a map while she shares it.
 - After "I'm coming" they can share where they are, so her alert screen shows how far away help is.
 
