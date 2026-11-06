@@ -130,3 +130,18 @@ Encrypting names like phone numbers (D17) would have meant changing every one of
 
 ### D43. The contact confirms their own number
 Without an SMS gateway SafeMate can't prove a number is real, but the person the link reached can say whether the number she saved is theirs. A wrong number is the failure that only shows in an emergency (the SMS goes nowhere), so a "No" tells her at once. The number is shown partly hidden, because invite links get forwarded.
+
+### D44. Photos are shrunk on the phone and sent one by one
+In an alert the network is often slow and the phone may be taken any moment. So each photo is shrunk on the phone (longest side 1600 px, JPEG) to a few hundred KB and uploaded the moment it is taken; nothing waits to be sent in a batch. They are sealed like sound clips (AES-256-GCM, bound to the alert and the photo), at most 3 MB and 20 per alert, shown to her people only while the alert is on, and deleted 30 days after it ends.
+
+### D45. The police report is a printable page, not a PDF made on the server
+A PDF library on the server would add weight and one more thing that handles her data. The browser already prints any page to PDF, in Bangla too, with the fonts the app already has. So the report is a plain page made for paper (times in Bangladesh time, no buttons), and "Save as PDF" is the phone's own print dialog.
+
+### D46. The number plate photo moves into the alert
+A trip forgets its note and location when it ends (D22), and the plate photo is forgotten with it. But if she doesn't check in, that photo is exactly the evidence her people and the police need, so it is copied into the alert's photos (sealed again with the alert's key binding) in the same transaction that ends the trip. The vehicle number goes into the alert messages and the trip record of the alert.
+
+### D47. The daily check-in is off by default and asks, it doesn't nag
+A question every night is a burden many won't want, so it is off until she turns it on, and "Not today" skips one day. The server keeps the time (like a safe trip), so a phone that is off still leads to an alert. Answers are one tap on the notification itself: the buttons post to a signed link, so the app doesn't open and an expired login doesn't matter. "30 min later" works twice. The one case where no answer does not alert: when the question reached none of her phones (notifications turned off), because then silence means nothing and a false alarm would teach her people to ignore SafeMate.
+
+### D48. The guides are part of the app, short, and say where they come from
+Advice is needed exactly when the internet may not be, so the guides are built into the app (offline) instead of fetched. Each is a few numbered steps with one-tap calls, not an article. Facts were checked in November 2026 against public sources: Police Cyber Support for Women (police.gov.bd, hotline 01320000888), One-Stop Crisis Centres at government medical college hospitals and the 72-hour window for emergency medicines (GOV.UK guidance for survivors in Bangladesh), the High Court order that police must record rape complaints and that a complaint can go directly to the Nari-o-Shishu tribunal (Daily Star reports), and protection orders under the Domestic Violence (Prevention and Protection) Act 2010 (the Act). They are general information, not legal advice, and point to 16430 for a person's own case.

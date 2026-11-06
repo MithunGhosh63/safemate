@@ -507,6 +507,8 @@ export const en = {
       "16430": { name: "Government Legal Aid", what: "Free legal advice." },
     },
     note: "Tap a number to call. In danger right now, call 999.",
+    guides: "What to do",
+    guidesHint: "Harassment, online abuse, after an assault, police, violence at home",
   },
 
   active: {
@@ -1296,6 +1298,8 @@ export const bn: Strings = {
       "16430": { name: "সরকারি আইনি সহায়তা", what: "বিনা খরচে আইনি পরামর্শ।" },
     },
     note: "নম্বরে চাপলেই কল যাবে। এখনই বিপদে থাকলে ৯৯৯-এ কল করুন।",
+    guides: "কী করবেন",
+    guidesHint: "হয়রানি, অনলাইন নির্যাতন, যৌন নির্যাতনের পরে, পুলিশ, ঘরে নির্যাতন",
   },
 
   active: {

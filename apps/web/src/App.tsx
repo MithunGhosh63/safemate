@@ -13,6 +13,7 @@ const Watch = lazy(() => import("./pages/Watch").then((m) => ({ default: m.Watch
 const Invite = lazy(() => import("./pages/Invite").then((m) => ({ default: m.Invite })));
 const TripFollow = lazy(() => import("./pages/TripFollow").then((m) => ({ default: m.TripFollow })));
 const Legal = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Legal })));
+const Guides = lazy(() => import("./pages/Guides").then((m) => ({ default: m.Guides })));
 const Welcome = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Welcome })));
 const Register = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Register })));
 const Login = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Login })));
@@ -135,6 +136,8 @@ const router = createBrowserRouter([
       { path: "/f/:token", element: L(<TripFollow />) },
       { path: "/privacy", element: L(<Legal doc="privacy" />) },
       { path: "/terms", element: L(<Legal doc="terms" />) },
+      // "What to do" guides: open to anyone, and work offline.
+      { path: "/guides", element: L(<Guides />) },
       {
         element: <GuestOnly />,
         children: [
@@ -149,8 +152,8 @@ const router = createBrowserRouter([
         children: [
           // First-run setup: full screen, no tabs.
           { path: "/setup", element: L(<Setup />) },
-      // The report for the police: full page, no tabs, made for printing.
-      { path: "/history/:id/report", element: L(<AlertReportPage />) },
+          // The report for the police: full page, no tabs, made for printing.
+          { path: "/history/:id/report", element: L(<AlertReportPage />) },
           {
             element: <Shell />,
             children: [

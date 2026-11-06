@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useI18n } from "../lib/i18n";
 import { PhoneIcon } from "./Icons";
 import { Sheet } from "./ui";
@@ -13,11 +14,10 @@ export function HelplinesSheet({ open, onClose }: { open: boolean; onClose: () =
       <ul className="flex flex-col gap-2">
         {NUMBERS.map((n) => (
           <li key={n}>
-            <a
-              href={`tel:${n}`}
-              className="surface flex items-center gap-4 px-4 py-3 transition-transform active:scale-[0.99]"
-            >
-              <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${n === "999" ? "bg-thread" : "bg-ink"} text-white`}>
+            <a href={`tel:${n}`} className="surface flex items-center gap-4 px-4 py-3 transition-transform active:scale-[0.99]">
+              <span
+                className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${n === "999" ? "bg-thread" : "bg-ink"} text-white`}
+              >
                 <PhoneIcon size={20} />
               </span>
               <span className="min-w-0 flex-1">
@@ -29,6 +29,19 @@ export function HelplinesSheet({ open, onClose }: { open: boolean; onClose: () =
           </li>
         ))}
       </ul>
+      <Link
+        to="/guides"
+        onClick={onClose}
+        className="mt-4 flex min-h-12 items-center justify-between gap-3 rounded-[var(--radius-soft)] border border-line bg-card px-4 py-3"
+      >
+        <span>
+          <span className="block text-[16px] font-semibold">{s.helplines.guides}</span>
+          <span className="block text-[14px] text-muted">{s.helplines.guidesHint}</span>
+        </span>
+        <span aria-hidden="true" className="text-[20px] text-muted">
+          ›
+        </span>
+      </Link>
       <p className="mt-3 text-[13px] text-muted">{s.helplines.note}</p>
     </Sheet>
   );

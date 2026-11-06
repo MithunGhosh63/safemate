@@ -575,7 +575,21 @@ await page.getByRole("button", { name: /Helplines/ }).click();
 assert((await page.getByRole("link", { name: /^109 Violence/ }).getAttribute("href")) === "tel:109", "109 link");
 assert((await page.getByRole("link", { name: /^999 National/ }).getAttribute("href")) === "tel:999", "999 link");
 await shot(page, "29-helplines");
-await page.getByRole("button", { name: "Close" }).click();
+
+step("what-to-do guides open from Helplines, even with no internet");
+await owner.setOffline(true);
+await page.getByRole("link", { name: /What to do/ }).click();
+await page.waitForURL("**/guides");
+await page.getByRole("heading", { name: "What to do" }).waitFor();
+await page.getByText("After a sexual assault").click();
+await page.getByText(/within 72 hours/).waitFor();
+assert((await page.getByRole("link", { name: /^01320000888/ }).count()) === 0, "closed guide hides its calls");
+await page.getByText("Harassment online: threats, photos, blackmail").click();
+assert((await page.getByRole("link", { name: /^01320000888/ }).getAttribute("href")) === "tel:01320000888", "PCSW link");
+await shot(page, "29a-guides");
+await owner.setOffline(false);
+await page.goBack();
+await page.getByText("Hi, Farha").waitFor();
 
 step("siren");
 await page.getByRole("button", { name: "Siren", exact: true }).click();

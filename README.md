@@ -15,10 +15,13 @@ This repository has the web app (a mobile-first PWA), the API, and the device AP
 - No internet? SOS opens "SMS Rima" buttons that open the phone's SMS app with her location filled in, and the alert goes out by itself when the connection is back. The app opens offline too.
 - "Text them from your phone" during an alert, for people who haven't turned on notifications.
 - Safety check on Home: what is missing for an alert to really reach someone (people who can't get alerts yet, location, notifications, PIN, install, a recent test), each with a button that fixes it.
-- Safe trip: "I'm going home, 30 minutes". If she doesn't tap "I'm here" in time, she gets a reminder, and 5 minutes later the server alerts her people with her last location, even if her phone is off. "+15 min" and cancel; the alert PIN and duress PIN work here too. Up to 3 people can follow the trip live through a link (told by notification or SMS), and hear "arrived safely".
+- Safe trip: "I'm going home, 30 minutes". If she doesn't tap "I'm here" in time, she gets a reminder, and 5 minutes later the server alerts her people with her last location, even if her phone is off. "+15 min" and cancel; the alert PIN and duress PIN work here too. Up to 3 people can follow the trip live through a link (told by notification or SMS), and hear "arrived safely". Optional vehicle number and a photo of the number plate: followers see them during the trip, and if she misses her check-in they go into the alert.
 - Sound recording (opt-in): during an alert her phone records 30-second clips and uploads each at once; her people can listen while the alert is on, she keeps them in History (download). Encrypted, 30 minutes at most, deleted after 30 days, never during a duress alert.
+- Photos during an alert: one button opens the camera; each photo is shrunk on the phone and uploaded at once (encrypted). Her people see them while the alert is on; she keeps them in History for 30 days.
+- Report for the police: any alert in History opens as a printable page (save as PDF) with the timeline, who was told and who came, places and photos, in Bangladesh time.
+- Daily check-in (off until she turns it on): at the time and days she picks, her phone asks "Are you home safe?" with "I'm home" and "30 min later" buttons right on the notification. No answer in 30 minutes (a reminder 10 minutes before) alerts her people. "Not today" on Home skips a day. Never an alert about a question her phone didn't get.
 - Fake call: her phone rings like a real incoming call (now, or in 10 s / 30 s / 1 min) with the caller name she chooses, so she has a reason to walk away.
-- Helplines: 999, 109 (violence against women and children), 1098 and 16430, one tap to call, offline too.
+- Helplines: 999, 109 (violence against women and children), 1098 and 16430, one tap to call, offline too. "What to do" guides (Bangla and English, offline, also at `/guides`): someone following her, online harassment, after a sexual assault, going to the police, violence at home.
 - First-run setup after "Create account": add people, invite links, notifications, location and a test alert, one step per screen (all skippable).
 - Shortcuts on the app icon (Android, long-press): SOS with a 5-second countdown to cancel, Siren, Fake call.
 - Contacts confirm their number on their invite page; a wrong one warns her at once.
@@ -39,7 +42,8 @@ This repository has the web app (a mobile-first PWA), the API, and the device AP
 **For her contacts (no app, no account)**
 - The link opens a page with her name, live map, Google Maps link, call buttons, and "I'm coming" or "I can't come".
 - "I can't come" moves the alert on to the next contact immediately.
-- For a missed safe trip: "she didn't check in", when she should have arrived, and her trip note.
+- For a missed safe trip: "she didn't check in", when she should have arrived, her trip note and vehicle. For a missed daily check-in: what it means and "call her first".
+- Photos she takes during the alert.
 - A clear warning if she used her duress PIN (and no "call her" button, so her phone doesn't ring), and a warning when her battery is low.
 - Police stations and hospitals near her last location (OpenStreetMap), with distance, directions and a call button, plus a Google Maps search around her.
 - On their invite page: "Ask where she is", and her location on a map while she shares it.

@@ -11,8 +11,8 @@ import { usePublicConfig } from "../lib/queries";
 
 type Doc = { title: string; updated: string; intro: string; sections: { h: string; p: string[] }[] };
 
-const UPDATED_EN = "Last updated: 5 November 2026";
-const UPDATED_BN = "সর্বশেষ হালনাগাদ: ৫ নভেম্বর ২০২৬";
+const UPDATED_EN = "Last updated: 7 November 2026";
+const UPDATED_BN = "সর্বশেষ হালনাগাদ: ৭ নভেম্বর ২০২৬";
 
 const privacy: Record<"en" | "bn", Doc> = {
   en: {
@@ -26,8 +26,9 @@ const privacy: Record<"en" | "bn", Doc> = {
         p: [
           "Your account: your name, mobile number, password (only as a one-way hash that nobody can read back), language and settings.",
           "Your trusted people: their names and mobile numbers.",
-          "During an alert: your location (about every 15 seconds while the app is open), battery level, who was told, who opened the link and who answered. If you turn on sound recording, 30-second sound clips.",
-          "Safe trips: the time, your note and your last location. “Where are you?”: who asked, and your location while you share it.",
+          "During an alert: your location (about every 15 seconds while the app is open), battery level, who was told, who opened the link and who answered. If you turn on sound recording, 30-second sound clips. Photos you take during the alert.",
+          "Safe trips: the time, your note, the vehicle number and number-plate photo if you add them, and your last location. “Where are you?”: who asked, and your location while you share it.",
+          "Daily check-in, if you turn it on: your time and days, and each day whether you answered.",
           "Security: for each sign-in, the browser name and IP address, and a record of sign-ins and failed attempts.",
           "A SafeMate Guard, if you pair one: its pairing data and the alerts it sends.",
           "When the app hits a problem on a phone: the error text, the page and the browser name, with numbers and link codes removed. Kept 30 days.",
@@ -36,7 +37,7 @@ const privacy: Record<"en" | "bn", Doc> = {
       {
         h: "How it is protected",
         p: [
-          "Phone numbers, sound clips and device secrets are encrypted in the database (AES-256), so a stolen copy of the database does not reveal them. All traffic uses HTTPS.",
+          "Names, phone numbers, trip notes, vehicle numbers, sound clips, photos and device secrets are encrypted in the database (AES-256), so a stolen copy of the database does not reveal them. All traffic uses HTTPS.",
           "The links your people get are signed and personal, and stop showing your location when the alert ends.",
           "There are no ads, no tracking and no analytics. Your data is never sold or used for marketing.",
         ],
@@ -44,8 +45,8 @@ const privacy: Record<"en" | "bn", Doc> = {
       {
         h: "Who sees what",
         p: [
-          "Your trusted people see your name, number, location, battery and sound clips only during an alert, through their own link. When it ends, they see only that you are safe.",
-          "People following a safe trip see it only while the trip is on. A person who asks “where are you?” sees your location only if you tap Share, for 15 minutes.",
+          "Your trusted people see your name, number, location, battery, sound clips and photos only during an alert, through their own link. When it ends, they see only that you are safe.",
+          "People following a safe trip see it, with the vehicle details you added, only while the trip is on. A person who asks “where are you?” sees your location only if you tap Share, for 15 minutes.",
           "Nobody else. The people who run SafeMate can reach the database only to keep the service working.",
         ],
       },
@@ -63,8 +64,8 @@ const privacy: Record<"en" | "bn", Doc> = {
       {
         h: "How long it is kept",
         p: [
-          "Location trail of an alert: deleted 30 days after the alert ends. Sound clips: deleted after 30 days.",
-          "Safe trips: the note and location are deleted when the trip ends, the rest after 30 days. “Where are you?”: the location is deleted when sharing ends, the request after 7 days.",
+          "Location trail of an alert: deleted 30 days after the alert ends. Sound clips and photos: deleted after 30 days.",
+          "Safe trips: the note, vehicle details and location are deleted when the trip ends (if you didn't check in, the number-plate photo stays with the alert), the rest after 30 days. Daily check-in answers: 30 days. “Where are you?”: the location is deleted when sharing ends, the request after 7 days.",
           "Sign-ins: until you sign out, or after 30 days without use. Security records: 180 days.",
           "Alert history (times, who was told, who answered): in your account until you delete the account.",
           "Backups of the database: kept up to 14 days.",
@@ -95,8 +96,9 @@ const privacy: Record<"en" | "bn", Doc> = {
         p: [
           "আপনার অ্যাকাউন্ট: নাম, মোবাইল নম্বর, পাসওয়ার্ড (এমনভাবে রাখা যে কেউ পড়তে পারে না), ভাষা আর সেটিংস।",
           "আপনার বিশ্বস্ত মানুষ: তাদের নাম আর মোবাইল নম্বর।",
-          "অ্যালার্টের সময়: আপনার লোকেশন (অ্যাপ খোলা থাকলে প্রায় প্রতি ১৫ সেকেন্ডে), ব্যাটারি, কাকে জানানো হয়েছে, কে লিংক খুলেছে, কে উত্তর দিয়েছে। সাউন্ড রেকর্ডিং চালু করলে ৩০ সেকেন্ডের সাউন্ড ক্লিপ।",
-          "নিরাপদ যাত্রা: সময়, আপনার নোট আর শেষ লোকেশন। “আপনি কোথায়?”: কে জানতে চেয়েছে, আর আপনি শেয়ার করলে সেই সময়ের লোকেশন।",
+          "অ্যালার্টের সময়: আপনার লোকেশন (অ্যাপ খোলা থাকলে প্রায় প্রতি ১৫ সেকেন্ডে), ব্যাটারি, কাকে জানানো হয়েছে, কে লিংক খুলেছে, কে উত্তর দিয়েছে। সাউন্ড রেকর্ডিং চালু করলে ৩০ সেকেন্ডের সাউন্ড ক্লিপ। অ্যালার্টের সময় তোলা ছবি।",
+          "নিরাপদ যাত্রা: সময়, আপনার নোট, দিলে গাড়ির নম্বর ও নম্বর প্লেটের ছবি, আর শেষ লোকেশন। “আপনি কোথায়?”: কে জানতে চেয়েছে, আর আপনি শেয়ার করলে সেই সময়ের লোকেশন।",
+          "প্রতিদিনের চেক-ইন চালু করলে: আপনার সময় ও দিন, আর প্রতিদিন আপনি উত্তর দিয়েছেন কি না।",
           "নিরাপত্তা: প্রতিটা লগইনের ব্রাউজারের নাম ও IP ঠিকানা, আর লগইন ও ভুল চেষ্টার রেকর্ড।",
           "SafeMate Guard যুক্ত করলে: তার পেয়ারিং তথ্য আর সেটা থেকে পাঠানো অ্যালার্ট।",
           "ফোনে অ্যাপে কোনো সমস্যা হলে: সমস্যার লেখা, পেজের নাম আর ব্রাউজারের নাম, নম্বর আর লিংকের কোড বাদ দিয়ে। ৩০ দিন রাখা হয়।",
@@ -105,7 +107,7 @@ const privacy: Record<"en" | "bn", Doc> = {
       {
         h: "কীভাবে সুরক্ষিত রাখা হয়",
         p: [
-          "ফোন নম্বর, সাউন্ড ক্লিপ আর ডিভাইসের গোপন চাবি ডেটাবেসে এনক্রিপ্ট করা থাকে (AES-256), তাই ডেটাবেসের কপি চুরি হলেও এগুলো পড়া যায় না। সব যোগাযোগ HTTPS-এ হয়।",
+          "নাম, ফোন নম্বর, যাত্রার নোট, গাড়ির নম্বর, সাউন্ড ক্লিপ, ছবি আর ডিভাইসের গোপন চাবি ডেটাবেসে এনক্রিপ্ট করা থাকে (AES-256), তাই ডেটাবেসের কপি চুরি হলেও এগুলো পড়া যায় না। সব যোগাযোগ HTTPS-এ হয়।",
           "আপনার মানুষদের লিংক সাইন করা ও ব্যক্তিগত, আর অ্যালার্ট শেষ হলে আর লোকেশন দেখায় না।",
           "কোনো বিজ্ঞাপন, ট্র্যাকিং বা অ্যানালিটিক্স নেই। আপনার তথ্য কখনো বিক্রি বা মার্কেটিংয়ে ব্যবহার হয় না।",
         ],
@@ -113,8 +115,8 @@ const privacy: Record<"en" | "bn", Doc> = {
       {
         h: "কে কী দেখতে পায়",
         p: [
-          "আপনার বিশ্বস্ত মানুষেরা শুধু অ্যালার্টের সময়, নিজেদের লিংক দিয়ে, আপনার নাম, নম্বর, লোকেশন, ব্যাটারি আর সাউন্ড ক্লিপ দেখে। অ্যালার্ট শেষ হলে শুধু দেখে যে আপনি নিরাপদ।",
-          "নিরাপদ যাত্রা যারা ফলো করে, তারা যাত্রা চলার সময়ই শুধু দেখে। কেউ “আপনি কোথায়?” জানতে চাইলে, আপনি শেয়ার চাপলে তবেই ১৫ মিনিট লোকেশন দেখে।",
+          "আপনার বিশ্বস্ত মানুষেরা শুধু অ্যালার্টের সময়, নিজেদের লিংক দিয়ে, আপনার নাম, নম্বর, লোকেশন, ব্যাটারি, সাউন্ড ক্লিপ আর ছবি দেখে। অ্যালার্ট শেষ হলে শুধু দেখে যে আপনি নিরাপদ।",
+          "নিরাপদ যাত্রা যারা ফলো করে, তারা যাত্রা চলার সময়ই শুধু সেটা দেখে, আপনার দেওয়া গাড়ির তথ্যসহ। কেউ “আপনি কোথায়?” জানতে চাইলে, আপনি শেয়ার চাপলে তবেই ১৫ মিনিট লোকেশন দেখে।",
           "আর কেউ না। যারা SafeMate চালায়, তারা শুধু সার্ভিস চালু রাখার জন্য ডেটাবেসে যেতে পারে।",
         ],
       },
@@ -132,8 +134,8 @@ const privacy: Record<"en" | "bn", Doc> = {
       {
         h: "কতদিন রাখা হয়",
         p: [
-          "অ্যালার্টের লোকেশনের পথ: অ্যালার্ট শেষ হওয়ার ৩০ দিন পর মুছে যায়। সাউন্ড ক্লিপ: ৩০ দিন পর মুছে যায়।",
-          "নিরাপদ যাত্রা: যাত্রা শেষ হলেই নোট আর লোকেশন মুছে যায়, বাকিটা ৩০ দিন পর। “আপনি কোথায়?”: শেয়ার শেষ হলেই লোকেশন মুছে যায়, অনুরোধটা ৭ দিন পর।",
+          "অ্যালার্টের লোকেশনের পথ: অ্যালার্ট শেষ হওয়ার ৩০ দিন পর মুছে যায়। সাউন্ড ক্লিপ ও ছবি: ৩০ দিন পর মুছে যায়।",
+          "নিরাপদ যাত্রা: যাত্রা শেষ হলেই নোট, গাড়ির তথ্য আর লোকেশন মুছে যায় (সময়মতো না জানালে নম্বর প্লেটের ছবি অ্যালার্টের সঙ্গে থাকে), বাকিটা ৩০ দিন পর। প্রতিদিনের চেক-ইনের উত্তর: ৩০ দিন। “আপনি কোথায়?”: শেয়ার শেষ হলেই লোকেশন মুছে যায়, অনুরোধটা ৭ দিন পর।",
           "লগইন: আপনি লগআউট করা পর্যন্ত, বা ৩০ দিন ব্যবহার না হলে। নিরাপত্তার রেকর্ড: ১৮০ দিন।",
           "অ্যালার্টের ইতিহাস (সময়, কাকে জানানো হয়েছে, কে উত্তর দিয়েছে): অ্যাকাউন্ট মুছে ফেলা পর্যন্ত।",
           "ডেটাবেসের ব্যাকআপ: সর্বোচ্চ ১৪ দিন।",
