@@ -1,12 +1,44 @@
+import { formatBdPhone } from "@safemate/shared/phone";
 import type { AlertEvent, AlertSummary } from "@safemate/shared/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { MapView } from "../components/MapView";
-import { Button, Field, Notice, Page, Sheet, Spinner } from "../components/ui";
+import { Button, buttonClasses, Field, Notice, Page, Sheet, Spinner } from "../components/ui";
 import { post } from "../lib/api";
 import { fieldError, useDateTime, useI18n, useNameList } from "../lib/i18n";
 import { keys, useAlert, useAlerts, useMe } from "../lib/queries";
+
+/** One line per timeline event, in her language (History and the report). */
+function useEventText() {
+  const { s, f } = useI18n();
+  const names = useNameList();
+  return (e: AlertEvent): string | null => {
+    const d = e.data as { names?: string[]; name?: string; type?: string; pct?: number };
+    switch (e.type) {
+      case "contacts_notified":
+        return f(s.history.events.contacts_notified, { names: names(d.names ?? []) });
+      case "sms_sent":
+        return f(s.history.events.sms_sent, { names: names(d.names ?? []) });
+      case "sms_from_phone":
+        return f(s.history.events.sms_from_phone, { names: names(d.names ?? []) });
+      case "sms_from_server":
+        return f(s.history.events.sms_from_server, { names: names(d.names ?? []) });
+      case "battery_low":
+        return f(s.history.events.battery_low, { pct: d.pct ?? 0 });
+      case "push_sent":
+        return f(s.history.events.push_sent, { name: d.name ?? "" });
+      case "contact_opened":
+        return f(s.history.events.contact_opened, { name: d.name ?? "" });
+      case "contact_ack":
+        return f(d.type === "coming" ? s.history.events.ack_coming : s.history.events.ack_cant_help, { name: d.name ?? "" });
+      default: {
+        const t = (s.history.events as Record<string, string>)[e.type];
+        return t ?? null;
+      }
+    }
+  };
+}
 
 function useStatusText() {
   const { s } = useI18n();
@@ -60,31 +92,7 @@ export function AlertDetailPage() {
   const names = useNameList();
   const statusText = useStatusText();
 
-  const eventText = (e: AlertEvent): string | null => {
-    const d = e.data as { names?: string[]; name?: string; type?: string; pct?: number };
-    switch (e.type) {
-      case "contacts_notified":
-        return f(s.history.events.contacts_notified, { names: names(d.names ?? []) });
-      case "sms_sent":
-        return f(s.history.events.sms_sent, { names: names(d.names ?? []) });
-      case "sms_from_phone":
-        return f(s.history.events.sms_from_phone, { names: names(d.names ?? []) });
-      case "sms_from_server":
-        return f(s.history.events.sms_from_server, { names: names(d.names ?? []) });
-      case "battery_low":
-        return f(s.history.events.battery_low, { pct: d.pct ?? 0 });
-      case "push_sent":
-        return f(s.history.events.push_sent, { name: d.name ?? "" });
-      case "contact_opened":
-        return f(s.history.events.contact_opened, { name: d.name ?? "" });
-      case "contact_ack":
-        return f(d.type === "coming" ? s.history.events.ack_coming : s.history.events.ack_cant_help, { name: d.name ?? "" });
-      default: {
-        const t = (s.history.events as Record<string, string>)[e.type];
-        return t ?? null;
-      }
-    }
-  };
+  const eventText = useEventText();
 
   const a = q.data;
   return (
@@ -165,6 +173,9 @@ export function AlertDetailPage() {
               );
             })}
           </ol>
+          <Link to={`/history/${a.id}/report`} className={`${buttonClasses("outline", "md", true)} mt-8`}>
+            {s.report.open}
+          </Link>
           <DeleteAlert alertId={a.id} />
         </>
       )}
@@ -238,3 +249,174 @@ function DeleteAlert({ alertId }: { alertId: string }) {
     </div>
   );
 }
+
+/** Times in reports are always Bangladesh time, whatever the phone is set to. */
+function useDhakaTime() {
+  const { locale } = useI18n();
+  const fmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "medium", timeZone: "Asia/Dhaka" });
+  return (iso: string) => fmt.format(new Date(iso));
+}
+
+/**
+ * A report of one alert to take to the police (a GD or a case) or a lawyer: what happened when,
+ * where she was, who was told and who came, and the evidence. The browser prints it or saves it
+ * as a PDF, so Bangla text and photos come out right and nothing extra is installed.
+ */
+export function AlertReportPage() {
+  const { id = "" } = useParams();
+  const { s, f } = useI18n();
+  const q = useAlert(id);
+  const me = useMe().data;
+  const t = useDhakaTime();
+  const eventText = useEventText();
+  const statusText = useStatusText();
+  if (q.isPending || !me) return <Spinner />;
+  const a = q.data;
+  if (!a) return <p className="p-6">{s.notFound}</p>;
+
+  const points = a.locations;
+  // At most 40 rows: every n-th point, always the first and the last.
+  const step = Math.max(1, Math.ceil(points.length / 40));
+  const rows = points.filter((_, k) => k % step === 0 || k === points.length - 1);
+  const minutes = a.resolvedAt ? Math.round((Date.parse(a.resolvedAt) - Date.parse(a.startedAt)) / 60000) : null;
+  const ack = (c: (typeof a.contacts)[number]) =>
+    c.ackType === "coming" ? s.report.came : c.ackType === "cant_help" ? s.report.couldNot : c.openedAt ? s.report.opened : "–";
+
+  return (
+    <div className="report mx-auto max-w-[48rem] bg-white px-6 py-8 text-[14px] leading-relaxed text-black print:max-w-none print:px-0 print:py-0">
+      <div className="mb-6 flex gap-3 print:hidden">
+        <button type="button" onClick={() => window.print()} className={buttonClasses("ink", "md")}>
+          {s.report.print}
+        </button>
+        <Link to={`/history/${a.id}`} className={buttonClasses("outline", "md")}>
+          {s.back}
+        </Link>
+      </div>
+      <p className="mb-6 text-[14px] text-muted print:hidden">{s.report.howTo}</p>
+
+      <h1 className="text-[24px] font-bold">{s.report.title}</h1>
+      <p className="text-[13px] text-neutral-600">{f(s.report.made, { time: t(new Date().toISOString()), id: a.id })}</p>
+
+      <h2 className="mt-6 border-b border-neutral-300 pb-1 text-[17px] font-semibold">{s.report.summary}</h2>
+      <table className="mt-2 w-full">
+        <tbody>
+          <Row k={s.report.person} v={`${me.name}, ${formatBdPhone(me.phone)}`} />
+          <Row k={s.report.started} v={`${t(a.startedAt)} (${s.history.source[a.source]})`} />
+          <Row k={s.report.ended} v={a.resolvedAt ? `${t(a.resolvedAt)} (${statusText(a)})` : s.history.status[a.status]} />
+          {minutes !== null ? <Row k={s.report.length} v={f(s.report.minutes, { n: minutes })} /> : null}
+          <Row k={s.report.firstPlace} v={points[0] ? place(points[0]) : "–"} />
+          <Row k={s.report.lastPlace} v={points.length ? place(points[points.length - 1]!) : "–"} />
+          <Row
+            k={s.report.evidence}
+            v={f(s.report.evidenceCount, { photos: a.photos.length, clips: a.audio.length, points: points.length })}
+          />
+        </tbody>
+      </table>
+
+      <h2 className="mt-6 border-b border-neutral-300 pb-1 text-[17px] font-semibold">{s.report.people}</h2>
+      <table className="mt-2 w-full text-left">
+        <thead>
+          <tr className="text-[12px] text-neutral-600">
+            <th className="py-1 pr-2 font-medium">{s.report.name}</th>
+            <th className="py-1 pr-2 font-medium">{s.report.told}</th>
+            <th className="py-1 font-medium">{s.report.answer}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {a.contacts.map((c) => (
+            <tr key={c.contactId} className="border-t border-neutral-200 align-top">
+              <td className="py-1 pr-2">
+                {c.name}
+                <br />
+                <span className="text-[12px] text-neutral-600">{formatBdPhone(c.phone)}</span>
+              </td>
+              <td className="py-1 pr-2">{c.notifiedAt ? t(c.notifiedAt) : s.report.notTold}</td>
+              <td className="py-1">
+                {ack(c)}
+                {c.ackAt ? <span className="block text-[12px] text-neutral-600">{t(c.ackAt)}</span> : null}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2 className="mt-6 border-b border-neutral-300 pb-1 text-[17px] font-semibold">{s.history.timeline}</h2>
+      <table className="mt-2 w-full">
+        <tbody>
+          {a.events.map((e, k) => {
+            const text = eventText(e);
+            return text ? (
+              <tr key={k} className="border-t border-neutral-200 align-top">
+                <td className="w-[12.5rem] py-1 pr-3 text-neutral-700">{t(e.at)}</td>
+                <td className="py-1">{text}</td>
+              </tr>
+            ) : null;
+          })}
+        </tbody>
+      </table>
+
+      {rows.length ? (
+        <>
+          <h2 className="mt-6 border-b border-neutral-300 pb-1 text-[17px] font-semibold">{s.report.places}</h2>
+          {step > 1 ? (
+            <p className="mt-1 text-[12px] text-neutral-600">{f(s.report.everyNth, { n: rows.length, total: points.length })}</p>
+          ) : null}
+          <table className="mt-2 w-full">
+            <tbody>
+              {rows.map((p, k) => (
+                <tr key={k} className="border-t border-neutral-200">
+                  <td className="w-[12.5rem] py-1 pr-3 text-neutral-700">{t(p.recordedAt)}</td>
+                  <td className="py-1">{place(p)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      ) : null}
+
+      {a.photos.length ? (
+        <>
+          <h2 className="mt-6 border-b border-neutral-300 pb-1 text-[17px] font-semibold">{s.photos.title}</h2>
+          <div className="mt-2 grid grid-cols-2 gap-3">
+            {a.photos.map((p) => (
+              <figure key={p.id} className="break-inside-avoid">
+                <img
+                  src={`/api/alerts/${a.id}/photos/${p.id}`}
+                  alt={f(s.photos.alt, { time: t(p.at) })}
+                  className="w-full border border-neutral-300"
+                />
+                <figcaption className="mt-1 text-[12px] text-neutral-600">{t(p.at)}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </>
+      ) : null}
+
+      {a.audio.length ? (
+        <>
+          <h2 className="mt-6 border-b border-neutral-300 pb-1 text-[17px] font-semibold">{s.history.audioTitle}</h2>
+          <ul className="mt-2">
+            {a.audio.map((c) => (
+              <li key={c.id}>{f(s.report.clip, { n: c.seq + 1, time: t(c.at), s: Math.round(c.durationMs / 1000) })}</li>
+            ))}
+          </ul>
+          <p className="mt-1 text-[12px] text-neutral-600">{s.report.clipsWhere}</p>
+        </>
+      ) : null}
+
+      <p className="mt-8 border-t border-neutral-300 pt-2 text-[12px] text-neutral-600">{s.report.footer}</p>
+    </div>
+  );
+}
+
+function Row({ k, v }: { k: string; v: string }) {
+  return (
+    <tr className="border-t border-neutral-200 align-top">
+      <td className="w-[11rem] py-1 pr-3 text-neutral-700">{k}</td>
+      <td className="py-1">{v}</td>
+    </tr>
+  );
+}
+
+const place = (p: { lat: number; lng: number; accuracy: number | null }) =>
+  `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}${p.accuracy ? ` (±${Math.round(p.accuracy)} m)` : ""}`;

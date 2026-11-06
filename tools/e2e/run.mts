@@ -271,6 +271,20 @@ await page.getByText("What happened").waitFor();
 await page.waitForTimeout(600);
 await shot(page, "14-history-detail");
 
+step("report for the police: timeline, people, photo, ready to save as PDF");
+await page.getByRole("link", { name: "Report for the police" }).click();
+await page.getByRole("heading", { name: "SafeMate incident report" }).waitFor();
+await page.getByText("Said they were coming").first().waitFor();
+const reportPhoto = page.getByRole("img", { name: /^Photo taken/ }).first();
+await reportPhoto.waitFor();
+assert((await reportPhoto.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)) === true, "photo in the report");
+await page.emulateMedia({ media: "print" });
+assert(!(await page.getByRole("button", { name: "Save as PDF / Print" }).isVisible()), "buttons hidden when printed");
+await page.pdf({ path: path.join(shots, "15-report.pdf"), format: "A4", printBackground: true });
+await page.emulateMedia({ media: "screen" });
+await page.getByRole("link", { name: "Back" }).click();
+await page.getByText("What happened").waitFor();
+
 step("turn on the alert PIN and secret PIN");
 await page.getByRole("link", { name: "Settings" }).click();
 await page.getByLabel("Alert PIN").fill("2468");

@@ -35,6 +35,8 @@ export default function MapViewImpl({
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
     return () => {
+      // Stop any zoom still running first: removing a map mid-animation throws (_leaflet_pos).
+      m.stop();
       m.remove();
       map.current = null;
       tiles.current = null;
@@ -68,8 +70,8 @@ export default function MapViewImpl({
     }
     L.circleMarker([last.lat, last.lng], { radius: 9, color: "#fff", weight: 3, fillColor: "#C62A35", fillOpacity: 1 }).addTo(g);
     if (!fitted.current) {
-      if (latlngs.length > 1) m.fitBounds(L.latLngBounds(latlngs), { padding: [30, 30], maxZoom: 17 });
-      else m.setView([last.lat, last.lng], 16);
+      if (latlngs.length > 1) m.fitBounds(L.latLngBounds(latlngs), { padding: [30, 30], maxZoom: 17, animate: false });
+      else m.setView([last.lat, last.lng], 16, { animate: false });
       fitted.current = true;
     } else {
       m.panTo([last.lat, last.lng], { animate: true });

@@ -24,6 +24,7 @@ const AlertDetailPage = lazy(() => import("./pages/History").then((m) => ({ defa
 const Settings = lazy(() => import("./pages/Settings").then((m) => ({ default: m.Settings })));
 const Setup = lazy(() => import("./pages/Setup").then((m) => ({ default: m.Setup })));
 const Admin = lazy(() => import("./pages/Admin").then((m) => ({ default: m.Admin })));
+const AlertReportPage = lazy(() => import("./pages/History").then((m) => ({ default: m.AlertReportPage })));
 
 const L = (node: ReactNode) => <Suspense fallback={<FullScreenSpinner />}>{node}</Suspense>;
 
@@ -148,6 +149,8 @@ const router = createBrowserRouter([
         children: [
           // First-run setup: full screen, no tabs.
           { path: "/setup", element: L(<Setup />) },
+      // The report for the police: full page, no tabs, made for printing.
+      { path: "/history/:id/report", element: L(<AlertReportPage />) },
           {
             element: <Shell />,
             children: [
