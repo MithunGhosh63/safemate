@@ -9,6 +9,12 @@ export interface PushMessage {
   tag: string;
   /** keep showing until the user taps it */
   requireInteraction?: boolean;
+  /** buttons on the notification (Android/desktop); the service worker posts the answer itself */
+  actions?: { action: string; title: string }[];
+  /** where a button's answer goes (a signed link, so it works without opening the app) */
+  answerUrl?: string;
+  /** her app language, for the short "thanks" the service worker shows after a button */
+  lang?: string;
 }
 
 interface SubRow {

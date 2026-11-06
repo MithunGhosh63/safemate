@@ -1,5 +1,5 @@
 /* SafeMate service worker: offline app shell + alert notifications. */
-const CACHE = "safemate-v2";
+const CACHE = "safemate-v3";
 
 /**
  * Install: keep everything the SOS screen needs on the phone, so SOS (and SMS from the phone)
@@ -46,7 +46,10 @@ self.addEventListener("fetch", (event) => {
         const network = fetch(req).then((res) => {
           if (res.ok && (res.headers.get("content-type") || "").includes("text/html")) {
             const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put("/", copy)).catch(() => {});
+            caches
+              .open(CACHE)
+              .then((c) => c.put("/", copy))
+              .catch(() => {});
           }
           return res;
         });
@@ -67,7 +70,10 @@ self.addEventListener("fetch", (event) => {
           fetch(req).then((res) => {
             if (res.ok) {
               const copy = res.clone();
-              caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+              caches
+                .open(CACHE)
+                .then((c) => c.put(req, copy))
+                .catch(() => {});
             }
             return res;
           }),
@@ -93,13 +99,61 @@ self.addEventListener("push", (event) => {
       icon: "/icons/icon-192.png",
       badge: "/icons/badge-96.png",
       vibrate: [300, 100, 300, 100, 600],
-      data: { url: data.url || "/" },
+      // Daily check-in: "I'm home" / "30 min later" right on the notification (Android, desktop).
+      actions: Array.isArray(data.actions) ? data.actions.slice(0, 2) : [],
+      data: { url: data.url || "/", answerUrl: data.answerUrl || null, lang: data.lang || "en" },
     }),
   );
 });
 
+/** Sends a check-in answer from a notification button, then says so briefly (or how to answer instead). */
+async function answerCheckin(answerUrl, answer, tag, lang) {
+  let ok = false;
+  try {
+    const res = await fetch(answerUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-SafeMate": "1" },
+      body: JSON.stringify({ answer }),
+    });
+    ok = res.ok;
+  } catch {
+    ok = false;
+  }
+  const bn = lang === "bn";
+  const title = ok
+    ? answer === "home"
+      ? bn
+        ? "ধন্যবাদ। শুভ রাত্রি।"
+        : "Thanks. Good night."
+      : bn
+        ? "ঠিক আছে, ৩০ মিনিট পরে আবার জিজ্ঞেস করব।"
+        : "OK, I'll ask again in 30 minutes."
+    : bn
+      ? "উত্তর পাঠানো যায়নি"
+      : "Your answer didn't go through";
+  await self.registration.showNotification(title, {
+    body: ok ? "" : bn ? "SafeMate খুলে উত্তর দিন।" : "Open SafeMate and answer there.",
+    tag,
+    silent: ok,
+    requireInteraction: !ok,
+    icon: "/icons/icon-192.png",
+    badge: "/icons/badge-96.png",
+    data: { url: "/?checkin=1" },
+  });
+  if (ok) {
+    // A short "thanks", not one more thing to clear.
+    await new Promise((r) => setTimeout(r, 4000));
+    for (const n of await self.registration.getNotifications({ tag })) n.close();
+  }
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const answerUrl = event.notification.data && event.notification.data.answerUrl;
+  if (answerUrl && (event.action === "home" || event.action === "later")) {
+    event.waitUntil(answerCheckin(answerUrl, event.action, event.notification.tag, event.notification.data.lang));
+    return;
+  }
   const target = (event.notification.data && event.notification.data.url) || "/";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {

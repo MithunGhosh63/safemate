@@ -19,6 +19,10 @@ export const TRIP_MAX_HOURS = 12;
 export const TRIP_GRACE_SEC = 300;
 export const TRIP_NOTE_MAX = 60;
 
+/** Daily check-in: minutes she has to answer, and how often she can say "30 min later". */
+export const CHECKIN_ANSWER_MIN = 30;
+export const CHECKIN_MAX_SNOOZES = 2;
+
 /** "Where are you?": how long her location is shared, and how often one person may ask */
 export const LOCATE_SHARE_MIN = 15;
 export const LOCATE_ASK_GAP_MIN = 60;

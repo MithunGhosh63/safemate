@@ -5,6 +5,8 @@ import { SMS_NAME_RE } from "./text.ts";
 
 export { ACK_TYPES, LANGUAGES, LOW_BATTERY_PCT, RELATIONS };
 export {
+  CHECKIN_ANSWER_MIN,
+  CHECKIN_MAX_SNOOZES,
   LOCATE_ASK_GAP_MIN,
   LOCATE_SHARE_MIN,
   TRIP_GRACE_SEC,
@@ -85,6 +87,16 @@ export const SettingsInput = z.object({
   recordAudio: z.boolean().optional(),
 });
 export type SettingsInput = z.infer<typeof SettingsInput>;
+
+export const CheckinSettingsInput = z.object({
+  on: z.boolean(),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "time_format"),
+  days: z.array(z.number().int().min(0).max(6)).min(1).max(7),
+});
+export type CheckinSettingsInput = z.infer<typeof CheckinSettingsInput>;
+
+/** home: "I'm home" · later: ask again in 30 min · skip: "not today" · undo: take back "not today" */
+export const CheckinAnswerInput = z.object({ answer: z.enum(["home", "later", "skip", "undo"]) });
 
 export const ContactInput = z.object({
   name: personName,

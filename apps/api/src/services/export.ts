@@ -27,6 +27,10 @@ export async function exportMyData(ctx: Ctx, userId: string) {
     "SELECT started_at, due_at, ended_at, end_reason, note FROM trips WHERE user_id = $1 ORDER BY started_at DESC",
     [userId],
   );
+  const checkins = await ctx.db.query(
+    "SELECT day, asked_at, answer, answered_at, snoozes, (alert_id IS NOT NULL) AS alerted FROM checkins WHERE user_id = $1 ORDER BY day DESC",
+    [userId],
+  );
   const sessions = await ctx.db.query<{ user_agent: string | null; ip: string | null; created_at: string; last_seen_at: string }>(
     "SELECT user_agent, ip, created_at, last_seen_at FROM sessions WHERE user_id = $1 ORDER BY last_seen_at DESC",
     [userId],
@@ -49,6 +53,7 @@ export async function exportMyData(ctx: Ctx, userId: string) {
     })),
     alerts,
     safeTrips: trips.rows,
+    dailyCheckins: checkins.rows,
     devices: await listDevices(ctx.db, userId),
     signedIn: sessions.rows.map((s) => ({
       ...deviceOf(s.user_agent),

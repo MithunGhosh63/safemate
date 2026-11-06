@@ -9,6 +9,7 @@ import { LocateCard } from "../components/Locate";
 import { DeviceIcon, PhoneIcon, SirenIcon } from "../components/Icons";
 import { OfflineSos } from "../components/OfflineSos";
 import { SafeTrip } from "../components/SafeTrip";
+import { CheckinCard } from "../components/Checkin";
 import { SafetyCheck } from "../components/SafetyCheck";
 import { SosButton } from "../components/SosButton";
 import { Button, buttonClasses, Initials, Notice, Spinner } from "../components/ui";
@@ -160,7 +161,8 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
 
       <div className="relative -mt-7 rounded-t-[28px] bg-paper px-5 pt-6">
         <div className="mx-auto w-full max-w-[34rem]">
-          {/* Someone asking "where are you?" waits for an answer: it goes first. */}
+          {/* Questions waiting for her answer go first. */}
+          <CheckinCard top />
           <LocateCard />
           {/* A trip that is on is the most urgent thing here: it goes first. */}
           {tripOn ? (
@@ -178,6 +180,7 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
               </div>
             </>
           )}
+          <CheckinCard />
 
           <div className="mt-3 grid grid-cols-3 gap-2.5">
             <button type="button" onClick={startSiren} className={tile}>

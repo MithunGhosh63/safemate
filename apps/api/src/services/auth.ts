@@ -6,6 +6,7 @@ import type { Queryable } from "../db/pool.ts";
 import { type Keys, randomToken, sha256 } from "../lib/crypto.ts";
 import { unauthorized } from "../lib/http.ts";
 import { adminIndexes } from "./admin.ts";
+import { checkinSettings } from "./checkins.ts";
 
 export const SESSION_COOKIE = "sm_session";
 const SESSION_DAYS = 30;
@@ -39,6 +40,9 @@ interface UserRow {
   last_test_at?: string | null;
   recovery_created_at: string | null;
   is_admin?: boolean;
+  checkin_on: boolean;
+  checkin_time: string;
+  checkin_days: number;
 }
 
 export function toMe(u: UserRow, keys: Keys): Me {
@@ -55,6 +59,7 @@ export function toMe(u: UserRow, keys: Keys): Me {
     lastTestAt: u.last_test_at ? new Date(u.last_test_at).toISOString() : null,
     recoveryCreatedAt: u.recovery_created_at,
     isAdmin: u.is_admin ?? false,
+    checkin: checkinSettings(u),
     createdAt: u.created_at,
   };
 }
@@ -74,10 +79,13 @@ export async function getMe(ctx: Ctx, userId: string): Promise<Me | null> {
 export async function createSession(ctx: Ctx, req: FastifyRequest, reply: FastifyReply, userId: string): Promise<void> {
   const token = randomToken(32);
   const expires = new Date(Date.now() + SESSION_DAYS * 86400_000);
-  await ctx.db.query(
-    "INSERT INTO sessions(user_id, token_hash, user_agent, ip, expires_at) VALUES ($1, $2, $3, $4, $5)",
-    [userId, sha256(token), (req.headers["user-agent"] ?? "").slice(0, 300), req.ip || null, expires.toISOString()],
-  );
+  await ctx.db.query("INSERT INTO sessions(user_id, token_hash, user_agent, ip, expires_at) VALUES ($1, $2, $3, $4, $5)", [
+    userId,
+    sha256(token),
+    (req.headers["user-agent"] ?? "").slice(0, 300),
+    req.ip || null,
+    expires.toISOString(),
+  ]);
   reply.setCookie(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: ctx.config.isProd,

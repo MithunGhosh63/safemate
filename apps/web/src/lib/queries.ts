@@ -1,4 +1,14 @@
-import type { AlertDetail, AlertSummary, Contact, Device, Me, MyLocate, PublicConfig, Trip } from "@safemate/shared/types";
+import type {
+  AlertDetail,
+  AlertSummary,
+  CheckinToday,
+  Contact,
+  Device,
+  Me,
+  MyLocate,
+  PublicConfig,
+  Trip,
+} from "@safemate/shared/types";
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { ApiError, get } from "./api";
 import {
@@ -34,6 +44,7 @@ export const keys = {
   alert: (id: string) => ["alerts", id] as const,
   trip: ["trip"] as const,
   locate: ["locate"] as const,
+  checkin: ["checkin"] as const,
 };
 
 // Keep this phone's offline copy in step with every change, however it happened
@@ -75,7 +86,14 @@ export function useContacts() {
       } catch (err) {
         const saved = isUnreachable(err) ? offlineContacts() : null;
         if (saved) {
-          return saved.map((c): Contact => ({ ...c, relation: "other", pushEnabled: false, acceptedAt: null, phoneCheck: null, createdAt: "" }));
+          return saved.map((c): Contact => ({
+            ...c,
+            relation: "other",
+            pushEnabled: false,
+            acceptedAt: null,
+            phoneCheck: null,
+            createdAt: "",
+          }));
         }
         throw err;
       }
@@ -143,5 +161,15 @@ export function usePublicConfig() {
     queryFn: async () => get<PublicConfig>("/config"),
     staleTime: Infinity,
     gcTime: Infinity,
+  });
+}
+
+/** Today's daily check-in (null when she hasn't turned it on). */
+export function useCheckinToday(enabled: boolean) {
+  return useQuery({
+    queryKey: keys.checkin,
+    enabled,
+    queryFn: async () => (await get<{ today: CheckinToday | null }>("/checkins/today")).today,
+    refetchInterval: (q) => (q.state.data?.state === "waiting" || q.state.data?.state === "upcoming" ? 60_000 : false),
   });
 }

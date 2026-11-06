@@ -12,6 +12,7 @@ import { clearOffline } from "../lib/offline";
 import { pushSupport, subscribeToPush } from "../lib/push";
 import { setQuickExit, useQuickExit } from "../lib/quickExit";
 import { keys, useMe, usePublicConfig } from "../lib/queries";
+import { CheckinSettings } from "../components/Checkin";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -260,6 +261,8 @@ export function Settings() {
       <PinSection me={me} />
 
       <QuickExitSection />
+
+      <CheckinSettings me={me} Section={Section} />
 
       <Section title={s.settings.changePassword}>
         <form

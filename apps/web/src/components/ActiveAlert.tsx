@@ -106,6 +106,7 @@ export function ActiveAlert({ alert }: { alert: AlertDetail }) {
           <p className="text-[15px] opacity-90">{f(s.active.started, { time: rel(alert.startedAt, now) })}</p>
           <h1 className="mt-1 text-[28px] font-bold leading-tight">{isTest ? s.active.testOn : s.active.alertOn}</h1>
           {alert.source === "trip_timer" ? <p className="mt-1 text-[16px]">{s.active.tripMissed}</p> : null}
+          {alert.source === "daily_checkin" ? <p className="mt-1 text-[16px]">{s.active.checkinMissed}</p> : null}
           <p className="mt-3 flex items-center gap-2 text-[15px]">
             <span className={`inline-block h-2.5 w-2.5 rounded-full ${geo === "ok" ? "bg-white" : "bg-white/40"}`} />
             {geo === "ok" || alert.lastLocation ? s.active.sharing : s.active.notSharing}

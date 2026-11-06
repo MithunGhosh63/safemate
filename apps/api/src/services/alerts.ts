@@ -23,6 +23,7 @@ import type { PushMessage } from "./push.ts";
 import { publish } from "./realtime.ts";
 import { sealEventData } from "../lib/names.ts";
 import { listPhotos } from "./photos.ts";
+import { missedCheckinAt } from "./checkins.ts";
 
 /** After all contacts have been alerted, keep re-alerting until this many rounds, then stop. */
 const MAX_ESCALATION_LEVEL = 6;
@@ -273,27 +274,32 @@ async function sendAlertPushes(
 ): Promise<void> {
   const noPush: AlertContactRow[] = [];
   const trip = kind === "help" ? await tripForAlert(ctx.db, alertId) : null;
+  const checkin = kind === "help" && !trip && (await getAlertRow(ctx.db, alertId))?.source === "daily_checkin";
   for (const r of rows) {
     if (!r.contact_id) continue;
     const msg: PushMessage = {
       title:
         kind === "help" && trip
           ? `⏰ ${ownerName} didn't check in`
-          : kind === "test"
-            ? `TEST · ${ownerName} is testing SafeMate`
-            : kind === "reminder"
-              ? `🚨 Still no reply — ${ownerName} needs help`
-              : kind === "duress"
-                ? `⚠️ ${ownerName} may be forced to stop her alert`
-                : `🚨 ${ownerName} needs help`,
+          : checkin
+            ? `⏰ ${ownerName} didn't answer her check-in`
+            : kind === "test"
+              ? `TEST · ${ownerName} is testing SafeMate`
+              : kind === "reminder"
+                ? `🚨 Still no reply — ${ownerName} needs help`
+                : kind === "duress"
+                  ? `⚠️ ${ownerName} may be forced to stop her alert`
+                  : `🚨 ${ownerName} needs help`,
       body:
         kind === "help" && trip
           ? `She set a safe trip${trip.note ? ` (${trip.note})` : ""}${trip.vehicle ? `, vehicle ${trip.vehicle},` : ""} and didn't say she arrived. Tap to see her last known location. ${ownerName} সময়মতো পৌঁছানোর খবর দেয়নি।`
-          : kind === "test"
-            ? "This is only a test — tap to see how an alert looks. এটি একটি পরীক্ষা।"
-            : kind === "duress"
-              ? `She entered her secret code. Her phone shows the alert as ended, but she may still be in danger. Don't call her phone — go to her or call 999. ${ownerName} গোপন কোড দিয়েছে, সে এখনো বিপদে থাকতে পারে।`
-              : `Tap to see her live location and tell her you are coming. ${ownerName}-এর সাহায্য দরকার।`,
+          : checkin
+            ? `She asked SafeMate to check she got home safe, and didn't answer. Please call her. ${ownerName} বাসায় পৌঁছানোর চেক-ইনে উত্তর দেয়নি, তাকে ফোন করুন।`
+            : kind === "test"
+              ? "This is only a test — tap to see how an alert looks. এটি একটি পরীক্ষা।"
+              : kind === "duress"
+                ? `She entered her secret code. Her phone shows the alert as ended, but she may still be in danger. Don't call her phone — go to her or call 999. ${ownerName} গোপন কোড দিয়েছে, সে এখনো বিপদে থাকতে পারে।`
+                : `Tap to see her live location and tell her you are coming. ${ownerName}-এর সাহায্য দরকার।`,
       url: watchUrl(ctx, r.id),
       tag: `alert-${alertId}`,
       requireInteraction: kind !== "test",
@@ -343,7 +349,9 @@ async function smsFromServer(
             ? `SafeMate: ${who}'s alert was ended with her password, not her PIN. Please call her to check she is OK.`
             : a.source === "trip_timer"
               ? `SafeMate: ${who} did not check in after her trip${trip?.vehicle ? ` (vehicle ${trip.vehicle})` : ""} and may need help. Her last location: ${url}`
-              : `SafeMate SOS: ${who} needs help. See where she is and tell her you are coming: ${url}`;
+              : a.source === "daily_checkin"
+                ? `SafeMate: ${who} did not answer her daily "home safe" check-in. Please call her to check she is OK: ${url}`
+                : `SafeMate SOS: ${who} needs help. See where she is and tell her you are coming: ${url}`;
     if (await ctx.sms.send(ctx.keys.openPhone(r.contact_phone_enc), text, "alert")) {
       if (kind !== "safe" && kind !== "check") {
         await ctx.db.query(
@@ -919,6 +927,7 @@ export async function getWatchView(ctx: Ctx, alertContactId: string): Promise<Wa
     duress: open && a.duress_at !== null,
     endedByPassword: !open && a.ended_by_password,
     trip: a.source === "trip_timer" ? await tripForAlert(db, a.id) : null,
+    checkinMissedAt: a.source === "daily_checkin" ? await missedCheckinAt(db, a.id) : null,
     audio: open ? await listClips(db, a.id) : [],
     photos: open ? await listPhotos(db, a.id) : [],
   };

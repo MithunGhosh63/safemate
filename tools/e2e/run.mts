@@ -676,6 +676,83 @@ await page.getByRole("link", { name: "Settings" }).click();
 await exitSection.getByRole("button", { name: "Turn off" }).click();
 assert((await page.getByRole("button", { name: "Exit", exact: true }).count()) === 0, "exit button off");
 
+step("daily check-in: off until she turns it on; one tap answers; no answer alerts her people");
+{
+  // Headless Chrome has no push service: a stand-in subscription says "notifications are on".
+  await db.query(
+    `INSERT INTO push_subscriptions(user_id, endpoint, p256dh, auth)
+     SELECT id, 'https://push.example.com/e2e-owner', 'x', 'y' FROM users WHERE phone_idx = $1`,
+    [ownerIdx],
+  );
+  const uid: string = (await db.query("SELECT id FROM users WHERE phone_idx = $1", [ownerIdx])).rows[0].id;
+  await page.reload();
+  const sec = page.locator("section").filter({ has: page.getByRole("heading", { name: "Daily check-in" }) });
+  await sec.getByText(/It's off/).waitFor();
+  await sec.getByRole("button", { name: "Turn on" }).click();
+  await sec.getByText("On", { exact: true }).waitFor();
+  // A time later today (so it is not asked during the test).
+  const dhaka = new Date(Date.now() + 6 * 3600_000 + 40 * 60_000);
+  const hhmm = dhaka.getUTCDate() === new Date(Date.now() + 6 * 3600_000).getUTCDate() ? dhaka.toISOString().slice(11, 16) : "23:59";
+  await sec.getByLabel("Time").fill(hhmm);
+  await sec.getByRole("button", { name: "Save changes" }).click();
+  await sec.getByText("Saved.").waitFor();
+  await sec.scrollIntoViewIfNeeded();
+  await shot(page, "29g-checkin-settings");
+
+  await page.getByRole("link", { name: "Home" }).click();
+  await page.getByText(/Today's check-in:/).waitFor();
+  await page.getByRole("button", { name: "Not today" }).click();
+  await page.getByText("No check-in today.").waitFor();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByText(/Today's check-in:/).waitFor();
+
+  // The question arrives (as the server would at her time): one tap answers.
+  await db.query(
+    `INSERT INTO checkins(user_id, day, asked_at, due_at)
+     VALUES ($1, (now() AT TIME ZONE 'Asia/Dhaka')::date, now(), now() + interval '30 minutes')`,
+    [uid],
+  );
+  await page.reload();
+  await page.getByRole("heading", { name: "Are you home safe?" }).waitFor();
+  await shot(page, "29h-checkin-question");
+  await page.getByRole("button", { name: "30 min later" }).click();
+  for (let n = 0; ; n++) {
+    const r = await db.query("SELECT snoozes FROM checkins WHERE user_id = $1", [uid]);
+    if (r.rows[0].snoozes === 1) break;
+    assert(n < 50, "'30 min later' reached the server");
+    await new Promise((res) => setTimeout(res, 100));
+  }
+  await page.getByRole("button", { name: "I'm home" }).click();
+  await page.getByRole("heading", { name: "Are you home safe?" }).waitFor({ state: "detached" });
+  const answered = await db.query("SELECT answer, snoozes FROM checkins WHERE user_id = $1", [uid]);
+  assert(answered.rows[0].answer === "home" && answered.rows[0].snoozes === 1, "answered after one '30 min later'");
+
+  // Yesterday's question with no answer: the time is up, her people are told.
+  const missed = await db.query<{ id: string; due_at: Date }>(
+    `INSERT INTO checkins(user_id, day, asked_at, due_at)
+     VALUES ($1, (now() AT TIME ZONE 'Asia/Dhaka')::date - 1, now() - interval '30 minutes', date_trunc('second', now()))
+     RETURNING id, due_at`,
+    [uid],
+  );
+  await db.query("INSERT INTO jobs(kind, payload, run_at) VALUES ('checkin', $1, now())", [
+    { checkinId: missed.rows[0]!.id, dueAt: missed.rows[0]!.due_at.toISOString(), step: "alert" },
+  ]);
+  await page.getByText("You didn't answer your daily check-in").waitFor({ timeout: 20_000 });
+  await shot(page, "29i-checkin-alert");
+  await cpage.goto(`${BASE}/a/${await watchToken("Rima Akter")}`);
+  await cpage.getByText("Farha didn't answer her check-in").waitFor();
+  await shot(cpage, "29j-contact-checkin");
+  await hold(page, "Hold: I'm safe", 1800);
+  await page.getByRole("dialog", { name: "Enter your alert PIN" }).getByLabel("PIN").fill("2468");
+  await page.getByRole("button", { name: "End alert" }).click();
+  await page.getByText("3 trusted people").waitFor();
+
+  await page.getByRole("link", { name: "Settings" }).click();
+  await sec.getByRole("button", { name: "Turn off" }).click();
+  await sec.getByText(/It's off/).waitFor();
+  await db.query("DELETE FROM push_subscriptions WHERE endpoint = 'https://push.example.com/e2e-owner'");
+}
+
 step("recovery code: made once in Settings, with the password");
 const recSection = page.locator("section").filter({ has: page.getByRole("heading", { name: "Recovery code" }) });
 await recSection.getByText("You don't have a recovery code yet.").waitFor();

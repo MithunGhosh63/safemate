@@ -7,6 +7,7 @@ import { listBackups, makeBackup, saveBackupStatus } from "./services/backup.ts"
 import { enqueueJob } from "./services/jobs.ts";
 import { tripDue, tripOverdue } from "./services/trips.ts";
 import { purgeOldPhotos } from "./services/photos.ts";
+import { askCheckins, checkinStep } from "./services/checkins.ts";
 
 /** Registers background job handlers and the periodic cleanup. */
 export function setupJobs(ctx: Ctx): void {
@@ -21,6 +22,18 @@ export function setupJobs(ctx: Ctx): void {
     await tripOverdue(ctx, String(p.tripId), String(p.dueAt));
   });
 
+  ctx.jobs.on("checkin", async (p) => {
+    await checkinStep(ctx, String(p.checkinId), String(p.dueAt), String(p.step));
+  });
+  // Every minute: ask everyone whose daily check-in time has come.
+  ctx.jobs.on("checkin_tick", async () => {
+    try {
+      await askCheckins(ctx);
+    } finally {
+      await enqueueJob(ctx.db, "checkin_tick", {}, new Date(Date.now() + 60_000));
+    }
+  });
+
   ctx.jobs.on("cleanup", async () => {
     await ctx.db.query("DELETE FROM device_nonces WHERE seen_at < now() - interval '15 minutes'");
     await ctx.db.query("DELETE FROM sessions WHERE expires_at < now()");
@@ -31,6 +44,7 @@ export function setupJobs(ctx: Ctx): void {
     // Sign-in and security records: 180 days, as the privacy page says.
     await ctx.db.query("DELETE FROM security_events WHERE at < now() - interval '180 days'");
     await ctx.db.query("DELETE FROM trips WHERE ended_at < now() - interval '30 days'");
+    await ctx.db.query("DELETE FROM checkins WHERE day < current_date - 30");
     await purgeOldAudio(ctx.db, 30);
     await purgeOldPhotos(ctx.db, 30);
     await purgeLocate(ctx);
@@ -68,8 +82,10 @@ export async function ensureBackupScheduled(ctx: Ctx): Promise<void> {
   await enqueueJob(ctx.db, "backup", {}, new Date(due));
 }
 
-/** Make sure exactly one future cleanup job exists. */
+/** Make sure exactly one future cleanup job (and one check-in tick) exists. */
 export async function ensureCleanupScheduled(ctx: Ctx): Promise<void> {
-  const r = await ctx.db.query("SELECT 1 FROM jobs WHERE kind = 'cleanup' AND done_at IS NULL LIMIT 1");
-  if (r.rowCount === 0) await enqueueJob(ctx.db, "cleanup", {});
+  for (const kind of ["cleanup", "checkin_tick"]) {
+    const r = await ctx.db.query("SELECT 1 FROM jobs WHERE kind = $1 AND done_at IS NULL LIMIT 1", [kind]);
+    if (r.rowCount === 0) await enqueueJob(ctx.db, kind, {});
+  }
 }

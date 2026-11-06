@@ -148,6 +148,17 @@ export function Watch() {
           </section>
         ) : null}
 
+        {v.checkinMissedAt && !v.duress ? (
+          <section className="mb-4 rounded-[var(--radius-soft)] border border-turmeric/40 bg-turmeric-wash px-4 py-4">
+            <h2 className="text-[19px] font-bold text-[#7a5208]">{f(s.watch.checkinTitle, { name: first })}</h2>
+            <p className="mt-1 text-[15px] text-ink">
+              {f(s.watch.checkinBody, {
+                time: new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(new Date(v.checkinMissedAt)),
+              })}
+            </p>
+          </section>
+        ) : null}
+
         {v.isTest ? (
           <div className="mb-4">
             <Notice tone="info">{f(s.watch.test, { name: first })}</Notice>

@@ -1,7 +1,31 @@
 import type { AckType, Language } from "./constants.ts";
 
 export type AlertStatus = "active" | "acknowledged" | "resolved";
-export type AlertSource = "device_button" | "device_motion" | "device_test" | "app_button" | "app_test" | "trip_timer";
+export type AlertSource =
+  "device_button" | "device_motion" | "device_test" | "app_button" | "app_test" | "trip_timer" | "daily_checkin";
+
+/** Daily check-in settings (off until she turns it on). */
+export interface CheckinSettings {
+  on: boolean;
+  /** "22:00", Bangladesh time */
+  time: string;
+  /** days of the week, 0 = Sunday */
+  days: number[];
+}
+
+/**
+ * Today's check-in, for the home screen.
+ * none: not a check-in day · upcoming: later today · skipped: "not today" · waiting: asked, no answer yet ·
+ * done: she answered · alerted: no answer, her people were told · unreached: her phone could not be reached.
+ */
+export interface CheckinToday {
+  state: "none" | "upcoming" | "skipped" | "waiting" | "done" | "alerted" | "unreached";
+  /** today's check-in time */
+  at: string;
+  /** while waiting: her people are alerted at this time */
+  dueAt: string | null;
+  canSnooze: boolean;
+}
 export type ResolveReason = "safe" | "false_alarm";
 
 export interface UserSettings {
@@ -39,6 +63,7 @@ export interface Me {
   recoveryCreatedAt: string | null;
   /** runs this server (ADMIN_PHONES): sees the admin page */
   isAdmin: boolean;
+  checkin: CheckinSettings;
   createdAt: string;
 }
 
@@ -159,6 +184,8 @@ export interface WatchView {
   endedByPassword: boolean;
   /** the alert came from a safe trip she did not check in from */
   trip: TripInfo | null;
+  /** the alert came from her daily check-in: the time she didn't answer at */
+  checkinMissedAt: string | null;
   /** sound from her phone; hidden once the alert is resolved, like her location */
   audio: AudioClip[];
   /** photos she took, while the alert is open */

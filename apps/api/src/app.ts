@@ -16,6 +16,7 @@ import { deviceRoutes } from "./routes/devices.ts";
 import { meRoutes } from "./routes/me.ts";
 import { streamRoutes } from "./routes/stream.ts";
 import { tripRoutes } from "./routes/trips.ts";
+import { checkinRoutes } from "./routes/checkins.ts";
 import { watchRoutes } from "./routes/watch.ts";
 import { locateRoutes } from "./routes/locate.ts";
 import { adminRoutes } from "./routes/admin.ts";
@@ -153,6 +154,7 @@ export async function buildApp(ctx: Ctx): Promise<FastifyInstance> {
         await deviceRoutes(web, ctx);
         await alertRoutes(web, ctx);
         await tripRoutes(web, ctx);
+        await checkinRoutes(web, ctx);
         await locateRoutes(web, ctx);
         await adminRoutes(web, ctx);
         await watchRoutes(web, ctx);
