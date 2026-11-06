@@ -5,6 +5,7 @@ import { createCtx } from "../src/ctx.ts";
 import { ensureKeys } from "../src/db/keys.ts";
 import { Keys } from "../src/lib/crypto.ts";
 import { Client, DeviceClient, TEST_DB, json, registerUser, setup, type TestEnv } from "./helpers.ts";
+import { useNameKeys } from "../src/lib/names.ts";
 
 const A = "test-secret-test-secret-test-secret-123"; // the key the test server runs with
 const B = "a-brand-new-secret-for-rotation-00000000001";
@@ -65,11 +66,17 @@ describe("changing APP_SECRET", () => {
   });
 
   it("moves everything to the new key: log in, numbers, devices, sound, old links", async () => {
-    const before = (await env.ctx.db.query("SELECT phone_idx FROM users WHERE name = 'Rehana Parvin'")).rows[0].phone_idx;
+    // Names are sealed; the database client opens them (lib/names.ts).
+    const rehana = async () =>
+      (await env.ctx.db.query("SELECT name, phone_idx FROM users")).rows.find((r) => r.name === "Rehana Parvin");
+    const before = (await rehana()).phone_idx;
     await ensureKeys(env.ctx.db, new Keys(B, A), () => {});
     expect(await keyId()).toBe(new Keys(B).keyId);
-    const after = (await env.ctx.db.query("SELECT phone_idx FROM users WHERE name = 'Rehana Parvin'")).rows[0].phone_idx;
+    // Names now open with the new key alone.
+    useNameKeys(new Keys(B));
+    const after = (await rehana()).phone_idx;
     expect(after.equals(before)).toBe(false);
+    useNameKeys(new Keys(B, A));
 
     const app = await serverWith(B, A);
     const c = new Client(app);

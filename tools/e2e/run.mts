@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import pg from "pg";
 import { Keys } from "../../apps/api/src/lib/crypto.ts";
+import { NAME_COLUMNS, openName, useNameKeys } from "../../apps/api/src/lib/names.ts";
 
 const { chromium, devices } = createRequire(import.meta.url)("playwright");
 
@@ -90,13 +91,15 @@ async function hold(p: Page, name: string | RegExp, ms: number) {
   await p.waitForTimeout(ms);
   await p.mouse.up();
 }
+// Names are sealed in the database (lib/names.ts): pick rows by name after opening them here.
+useNameKeys(keys);
 async function watchToken(contactName: string): Promise<string> {
-  const r = await db.query<{ id: string }>(
-    `SELECT ac.id FROM alert_contacts ac JOIN alerts a ON a.id = ac.alert_id JOIN users u ON u.id = a.user_id
-     WHERE u.phone_idx = $1 AND ac.contact_name = $2 ORDER BY a.started_at DESC LIMIT 1`,
-    [ownerIdx, contactName],
+  const r = await db.query<{ id: string; contact_name: string }>(
+    `SELECT ac.id, ac.contact_name FROM alert_contacts ac JOIN alerts a ON a.id = ac.alert_id JOIN users u ON u.id = a.user_id
+     WHERE u.phone_idx = $1 ORDER BY a.started_at DESC`,
+    [ownerIdx],
   );
-  return keys.signLink("watch", r.rows[0]!.id);
+  return keys.signLink("watch", r.rows.find((x) => openName(x.contact_name) === contactName)!.id);
 }
 
 step("welcome (English by default)");
@@ -517,11 +520,13 @@ await page.getByRole("dialog", { name: "Fake call" }).waitFor();
 await page.getByRole("button", { name: "Close" }).click();
 
 step("where are you? a person asks, she shares for 15 minutes");
-const rimaRow = await db.query<{ id: string; invite_version: number }>(
-  "SELECT c.id, c.invite_version FROM contacts c JOIN users u ON u.id = c.user_id WHERE u.phone_idx = $1 AND c.name = 'Rima Akter'",
-  [ownerIdx],
-);
-await cpage.goto(`${BASE}/c/${keys.signLink("invite", rimaRow.rows[0]!.id, rimaRow.rows[0]!.invite_version)}`);
+const rimaRow = (
+  await db.query<{ id: string; invite_version: number; name: string }>(
+    "SELECT c.id, c.invite_version, c.name FROM contacts c JOIN users u ON u.id = c.user_id WHERE u.phone_idx = $1",
+    [ownerIdx],
+  )
+).rows.find((c) => openName(c.name) === "Rima Akter")!;
+await cpage.goto(`${BASE}/c/${keys.signLink("invite", rimaRow.id, rimaRow.invite_version)}`);
 // Is this your number? (P26)
 await cpage.getByText("Is this your number?").waitFor();
 await cpage.getByText(/^01711-•••\d{3}$/).waitFor();
@@ -631,11 +636,13 @@ await page.getByText("৩ জন বিশ্বস্ত মানুষ").wait
 await shot(page, "21-home-bn");
 
 step("contact invite page");
-const c = await db.query<{ id: string; invite_version: number }>(
-  "SELECT c.id, c.invite_version FROM contacts c JOIN users u ON u.id = c.user_id WHERE u.phone_idx = $1 AND c.name = 'Md. Hasan'",
-  [ownerIdx],
-);
-const inv = keys.signLink("invite", c.rows[0]!.id, c.rows[0]!.invite_version);
+const hasan = (
+  await db.query<{ id: string; invite_version: number; name: string }>(
+    "SELECT c.id, c.invite_version, c.name FROM contacts c JOIN users u ON u.id = c.user_id WHERE u.phone_idx = $1",
+    [ownerIdx],
+  )
+).rows.find((x) => openName(x.name) === "Md. Hasan")!;
+const inv = keys.signLink("invite", hasan.id, hasan.invite_version);
 await cpage.goto(`${BASE}/c/${inv}`);
 await cpage.getByText("Farha Islam trusts you").waitFor();
 await shot(cpage, "22-invite");
@@ -694,6 +701,12 @@ step("forgot password without SMS: the recovery code");
   await rcp.getByRole("button", { name: "Save and log in" }).click();
   await rcp.getByText(/3 trusted people|৩ জন বিশ্বস্ত মানুষ/).waitFor();
   await rc.close();
+}
+
+step("no name or note stored in plain text (P15)");
+for (const [table, , col] of NAME_COLUMNS) {
+  const n = (await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${table} WHERE ${col} IS NOT NULL AND ${col} NOT LIKE 'enc1:%'`)).rows[0]!.n;
+  assert(n === 0, `${table}.${col}: ${n} plain`);
 }
 
 await browser.close();

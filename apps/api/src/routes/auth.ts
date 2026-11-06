@@ -16,6 +16,7 @@ import {
 } from "../services/auth.ts";
 import { checkCode, issueCode } from "../services/codes.ts";
 import { notifyNewLogin } from "../services/sessions.ts";
+import { sealName } from "../lib/names.ts";
 
 const strict = { rateLimit: { max: 10, timeWindow: "1 minute" } };
 
@@ -28,7 +29,7 @@ export async function authRoutes(app: FastifyInstance, ctx: Ctx) {
     try {
       const r = await ctx.db.query<{ id: string }>(
         "INSERT INTO users(name, phone_enc, phone_idx, password_hash, language) VALUES ($1, $2, $3, $4, $5) RETURNING id",
-        [input.name, phone.enc, phone.idx, hash, input.language],
+        [sealName(input.name), phone.enc, phone.idx, hash, input.language],
       );
       userId = r.rows[0]!.id;
     } catch (err) {

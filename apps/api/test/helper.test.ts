@@ -41,7 +41,7 @@ describe("how far away help is", () => {
     await c.post(`/api/watch/${rima}/ack`, { type: "coming" });
     await c.post(`/api/watch/${rima}/location`, here);
     await owner.post(`/api/alerts/${a.id}/resolve`, { reason: "safe" });
-    const row = (await env.ctx.db.query("SELECT helper_lat FROM alert_contacts WHERE alert_id = $1 AND contact_name = 'Rima'", [a.id]))
+    const row = (await env.ctx.db.query("SELECT helper_lat FROM alert_contacts WHERE alert_id = $1 ORDER BY priority LIMIT 1", [a.id]))
       .rows[0];
     expect(row.helper_lat).toBeNull();
     const late = await c.post(`/api/watch/${rima}/location`, here);

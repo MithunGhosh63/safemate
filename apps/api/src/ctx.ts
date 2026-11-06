@@ -6,6 +6,7 @@ import { Nearby } from "./services/nearby.ts";
 import { Push } from "./services/push.ts";
 import { Realtime } from "./services/realtime.ts";
 import { Sms } from "./services/sms.ts";
+import { useNameKeys } from "./lib/names.ts";
 
 /** Everything a service needs, created once at startup. */
 export interface Ctx {
@@ -22,6 +23,7 @@ export interface Ctx {
 
 export function createCtx(config: Config, db: Db, log: (msg: string) => void = console.log): Ctx {
   const keys = new Keys(config.appSecret, config.appSecretOld);
+  useNameKeys(keys);
   return {
     config,
     db,

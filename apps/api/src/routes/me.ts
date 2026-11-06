@@ -8,6 +8,7 @@ import { getMe, newRecoveryCode, normalizeRecoveryCode, requireUser, SESSION_COO
 import { checkCode, issueCode } from "../services/codes.ts";
 import { listSessions } from "../services/sessions.ts";
 import { exportMyData } from "../services/export.ts";
+import { sealName } from "../lib/names.ts";
 
 export async function meRoutes(app: FastifyInstance, ctx: Ctx) {
   app.get("/me", async (req) => {
@@ -30,11 +31,11 @@ export async function meRoutes(app: FastifyInstance, ctx: Ctx) {
        WHERE id = $1`,
       [
         user.id,
-        s.name ?? null,
+        sealName(s.name),
         s.language ?? null,
         s.escalateAfterSec ?? null,
         s.initialNotifyCount ?? null,
-        s.smsName ?? null,
+        s.smsName ? sealName(s.smsName) : (s.smsName ?? null), // "" clears it
         s.recordAudio ?? null,
       ],
     );

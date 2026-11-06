@@ -5,6 +5,7 @@ import type { Keys } from "../lib/crypto.ts";
 import { tx } from "../db/pool.ts";
 import { HttpError, badRequest, conflict, notFound, parse } from "../lib/http.ts";
 import { requireUser } from "../services/auth.ts";
+import { sealName } from "../lib/names.ts";
 
 export const MAX_CONTACTS = 10;
 
@@ -67,7 +68,7 @@ export async function contactRoutes(app: FastifyInstance, ctx: Ctx) {
       try {
         const r = await c.query<{ id: string }>(
           "INSERT INTO contacts(user_id, name, phone_enc, phone_idx, relation, priority) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
-          [user.id, input.name, phone.enc, phone.idx, input.relation, n + 1],
+          [user.id, sealName(input.name), phone.enc, phone.idx, input.relation, n + 1],
         );
         return r.rows[0]!.id;
       } catch (err) {
@@ -92,7 +93,7 @@ export async function contactRoutes(app: FastifyInstance, ctx: Ctx) {
            phone_check = CASE WHEN $5::bytea IS NULL OR $5::bytea = phone_idx THEN phone_check END,
            phone_checked_at = CASE WHEN $5::bytea IS NULL OR $5::bytea = phone_idx THEN phone_checked_at END
          WHERE id = $1 AND user_id = $2`,
-        [req.params.id, user.id, input.name ?? null, phone?.enc ?? null, phone?.idx ?? null, input.relation ?? null],
+        [req.params.id, user.id, sealName(input.name), phone?.enc ?? null, phone?.idx ?? null, input.relation ?? null],
       );
       if (r.rowCount === 0) throw notFound();
     } catch (err) {

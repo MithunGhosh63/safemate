@@ -1,6 +1,7 @@
 import type { Keys } from "../lib/crypto.ts";
 import type { Db } from "./pool.ts";
 import { tx } from "./pool.ts";
+import { sealAllNames } from "../lib/names.ts";
 
 /**
  * Runs at start-up, after the migrations. Makes sure APP_SECRET is the key the data was written
@@ -80,6 +81,9 @@ async function moveData(c: Q, keys: Keys, log: (msg: string) => void): Promise<v
     await c.query("UPDATE alert_audio SET data = $2 WHERE id = $1", [a.id, keys.sealBytes(old.openBytes(a.data, aad), aad)]);
   }
   counts.sound_clips = clips.length;
+
+  // Names arrive opened (the database client does it, with the previous key as fallback).
+  counts.names = await sealAllNames(c, keys);
 
   counts.sms_codes_dropped = (await c.query("DELETE FROM phone_codes")).rowCount ?? 0;
   await c.query("DELETE FROM login_failures");

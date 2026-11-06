@@ -7,10 +7,13 @@ import { migrate } from "./db/migrator.ts";
 import { Keys } from "./lib/crypto.ts";
 import { createPool } from "./db/pool.ts";
 import { ensureBackupScheduled, ensureCleanupScheduled, registerBackupJob, setupJobs } from "./worker.ts";
+import { useNameKeys } from "./lib/names.ts";
 
 const config = loadConfig();
 const db = createPool(config.databaseUrl);
 
+// Names are opened by the database client from the first query on (lib/names.ts).
+useNameKeys(new Keys(config.appSecret, config.appSecretOld));
 const applied = await migrate(db, { hooks: migrationHooks(new Keys(config.appSecret)) });
 if (applied.length) console.log(`[db] applied migrations: ${applied.join(", ")}`);
 // Stops here if APP_SECRET is wrong; moves the data if it changed and APP_SECRET_OLD is given.

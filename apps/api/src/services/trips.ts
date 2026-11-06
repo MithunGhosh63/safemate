@@ -7,6 +7,7 @@ import { badRequest, conflict, notFound } from "../lib/http.ts";
 import { duressAlert, startAlert, watchUrl } from "./alerts.ts";
 import { enqueueJob } from "./jobs.ts";
 import { checkAlertPin } from "./pin.ts";
+import { sealName } from "../lib/names.ts";
 
 /**
  * Safe trip ("check-in timer"). She says how long she needs. At that time her phone gets a
@@ -84,7 +85,9 @@ interface FollowerRow {
 export const followUrl = (ctx: Ctx, followerId: string) => `${ctx.config.publicUrl}/f/${ctx.keys.signLink("follow", followerId)}`;
 
 async function followersOf(ctx: Ctx, db: Queryable, tripId: string): Promise<TripFollower[]> {
-  const r = await db.query<FollowerRow>("SELECT * FROM trip_followers WHERE trip_id = $1 ORDER BY contact_name", [tripId]);
+  // Names are sealed in the database, so they are sorted here, after opening.
+  const r = await db.query<FollowerRow>("SELECT * FROM trip_followers WHERE trip_id = $1", [tripId]);
+  r.rows.sort((a, b) => a.contact_name.localeCompare(b.contact_name));
   return r.rows.map((f) => ({
     contactId: f.contact_id ?? f.id,
     name: f.contact_name,
@@ -202,7 +205,15 @@ export async function startTrip(
         `INSERT INTO trips(user_id, note, due_at, grace_sec, last_lat, last_lng, last_accuracy, last_located_at)
          VALUES ($1, $2, now() + make_interval(mins => $3::int), $4::int, $5, $6, $7, CASE WHEN $5::float8 IS NULL THEN NULL ELSE now() END)
          RETURNING *`,
-        [userId, input.note || null, input.minutes, TRIP_GRACE_SEC, loc?.lat ?? null, loc?.lng ?? null, loc?.accuracy ?? null],
+        [
+          userId,
+          sealName(input.note || null),
+          input.minutes,
+          TRIP_GRACE_SEC,
+          loc?.lat ?? null,
+          loc?.lng ?? null,
+          loc?.accuracy ?? null,
+        ],
       )
     ).rows[0]!;
     await scheduleJobs(c, t);

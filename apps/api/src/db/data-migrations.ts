@@ -1,4 +1,5 @@
 import type { Keys } from "../lib/crypto.ts";
+import { sealAllNames } from "../lib/names.ts";
 import type { MigrationHook } from "./migrator.ts";
 
 /**
@@ -18,6 +19,9 @@ export function migrationHooks(keys: Keys): Record<string, MigrationHook> {
       await seal("users", "id", "phone", "phone_enc", "phone_idx");
       await seal("contacts", "id", "phone", "phone_enc", "phone_idx");
       await seal("alert_contacts", "id", "contact_phone", "contact_phone_enc", "contact_phone_idx");
+    },
+    "019_encrypt_names.sql": async (c) => {
+      await sealAllNames(c, keys);
     },
   };
 }

@@ -5,6 +5,7 @@ import { tx } from "../db/pool.ts";
 import { conflict, notFound, tooMany } from "../lib/http.ts";
 import { inviteUrl } from "../routes/contacts.ts";
 import { publish } from "./realtime.ts";
+import { sealName } from "../lib/names.ts";
 
 /**
  * "Where are you?" One of her people asks from their invite page; she gets a notification and a
@@ -43,7 +44,7 @@ export async function askLocation(ctx: Ctx, contact: { id: string; userId: strin
     await c.query("INSERT INTO locate_requests(user_id, contact_id, contact_name) VALUES ($1, $2, $3)", [
       contact.userId,
       contact.id,
-      contact.name,
+      sealName(contact.name),
     ]);
   });
   await tell(ctx, contact.userId);

@@ -21,6 +21,7 @@ import { listClips } from "./audio.ts";
 import { enqueueJob } from "./jobs.ts";
 import type { PushMessage } from "./push.ts";
 import { publish } from "./realtime.ts";
+import { sealEventData } from "../lib/names.ts";
 
 /** After all contacts have been alerted, keep re-alerting until this many rounds, then stop. */
 const MAX_ESCALATION_LEVEL = 6;
@@ -92,7 +93,7 @@ async function tripForAlert(db: Queryable, alertId: string): Promise<TripInfo | 
 }
 
 async function addEvent(db: Queryable, alertId: string, type: string, data: Record<string, unknown> = {}) {
-  await db.query("INSERT INTO alert_events(alert_id, type, data) VALUES ($1, $2, $3)", [alertId, type, data]);
+  await db.query("INSERT INTO alert_events(alert_id, type, data) VALUES ($1, $2, $3)", [alertId, type, sealEventData(data)]);
 }
 
 async function lockAlert(c: pg.PoolClient, alertId: string): Promise<AlertRow | null> {
