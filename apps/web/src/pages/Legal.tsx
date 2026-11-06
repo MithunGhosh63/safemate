@@ -30,6 +30,7 @@ const privacy: Record<"en" | "bn", Doc> = {
           "Safe trips: the time, your note and your last location. “Where are you?”: who asked, and your location while you share it.",
           "Security: for each sign-in, the browser name and IP address, and a record of sign-ins and failed attempts.",
           "A SafeMate Guard, if you pair one: its pairing data and the alerts it sends.",
+          "When the app hits a problem on a phone: the error text, the page and the browser name, with numbers and link codes removed. Kept 30 days.",
         ],
       },
       {
@@ -98,6 +99,7 @@ const privacy: Record<"en" | "bn", Doc> = {
           "নিরাপদ যাত্রা: সময়, আপনার নোট আর শেষ লোকেশন। “আপনি কোথায়?”: কে জানতে চেয়েছে, আর আপনি শেয়ার করলে সেই সময়ের লোকেশন।",
           "নিরাপত্তা: প্রতিটা লগইনের ব্রাউজারের নাম ও IP ঠিকানা, আর লগইন ও ভুল চেষ্টার রেকর্ড।",
           "SafeMate Guard যুক্ত করলে: তার পেয়ারিং তথ্য আর সেটা থেকে পাঠানো অ্যালার্ট।",
+          "ফোনে অ্যাপে কোনো সমস্যা হলে: সমস্যার লেখা, পেজের নাম আর ব্রাউজারের নাম, নম্বর আর লিংকের কোড বাদ দিয়ে। ৩০ দিন রাখা হয়।",
         ],
       },
       {

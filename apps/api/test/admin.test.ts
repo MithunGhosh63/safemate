@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { json, registerUser, setup, type TestEnv } from "./helpers.ts";
+import { Client, json, registerUser, setup, type TestEnv } from "./helpers.ts";
 
 let env: TestEnv;
 beforeAll(async () => {
@@ -36,5 +36,32 @@ describe("admin page", () => {
     const text = res.body;
     for (const secret of ["Farha", "Rima", "01711980002", "8801711980011"]) expect(text).not.toContain(secret);
     env.ctx.config.adminPhones = [];
+  });
+
+  it("collects problems from phones without personal data, grouped", async () => {
+    const anyone = new Client(env.app);
+    const body = {
+      kind: "crash",
+      message: "Cannot read properties of undefined (reading 'name') for 01711-555666 at https://x.test/a/AbCdEf123.sig99?x=1",
+      stack: "TypeError: boom\n    at Watch (https://x.test/assets/Watch-abc.js:1:200)\n    at render",
+      path: "/a/AbCdEf123.sig99",
+      build: "index-abc.js",
+    };
+    expect((await anyone.post("/api/client-errors", body)).statusCode).toBe(204);
+    expect((await anyone.post("/api/client-errors", body)).statusCode).toBe(204);
+    expect((await anyone.post("/api/client-errors", { ...body, kind: "nope" })).statusCode).toBe(400);
+
+    const admin = await registerUser(env.app, "01711980003", "Admin Two");
+    env.ctx.config.adminPhones = ["01711980003"];
+    const s = json(await admin.get("/api/admin/stats")).stats;
+    env.ctx.config.adminPhones = [];
+    expect(s.errors.last24h).toBe(2);
+    expect(s.errors.rows).toHaveLength(1);
+    const row = s.errors.rows[0];
+    expect(row.count).toBe(2);
+    expect(row.path).toBe("/a/:token");
+    expect(row.message).not.toContain("555666");
+    expect(row.message).not.toContain("AbCdEf123");
+    expect(row.message).toContain("/a/:token");
   });
 });

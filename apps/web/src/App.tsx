@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
-import { createBrowserRouter, Link, Navigate, Outlet, RouterProvider } from "react-router";
+import { createBrowserRouter, Link, Navigate, Outlet, RouterProvider, useRouteError } from "react-router";
 import { Shell } from "./components/Shell";
 import { buttonClasses, Notice, Spinner } from "./components/ui";
 import { patch } from "./lib/api";
 import { useI18n } from "./lib/i18n";
 import { afterAuth, keys, queryClient, useMe } from "./lib/queries";
+import { reportError } from "./lib/report";
 import { Home } from "./pages/Home";
 
 // Everything except Home loads on demand, so the first screen opens fast on slow networks.
@@ -97,42 +98,73 @@ function NotFound() {
   );
 }
 
+/**
+ * Any screen that crashes lands here instead of a blank page. In a safety app the way out
+ * must still work: 999 and the helplines are one tap away, and Reload usually fixes it
+ * (for example a page from an older version after an update).
+ */
+function Crash() {
+  const error = useRouteError();
+  const { s } = useI18n();
+  useEffect(() => reportError(error, "crash"), [error]);
+  return (
+    <div className="safe-top mx-auto flex min-h-dvh max-w-[30rem] flex-col gap-4 px-6 py-12">
+      <h1 className="text-[26px] font-bold leading-tight">{s.crash.title}</h1>
+      <p className="text-[16px] text-ink-2">{s.crash.body}</p>
+      <button type="button" onClick={() => location.reload()} className={buttonClasses("ink")}>
+        {s.crash.reload}
+      </button>
+      <a href="tel:999" className={buttonClasses("thread")}>
+        {s.crash.call999}
+      </a>
+      <a href="tel:109" className={buttonClasses("outline")}>
+        {s.crash.call109}
+      </a>
+    </div>
+  );
+}
+
 const router = createBrowserRouter([
-  // Trusted contacts: no account needed.
-  { path: "/a/:token", element: L(<Watch />) },
-  { path: "/c/:token", element: L(<Invite />) },
-  { path: "/f/:token", element: L(<TripFollow />) },
-  { path: "/privacy", element: L(<Legal doc="privacy" />) },
-  { path: "/terms", element: L(<Legal doc="terms" />) },
   {
-    element: <GuestOnly />,
+    errorElement: <Crash />,
     children: [
-      { path: "/welcome", element: L(<Welcome />) },
-      { path: "/register", element: L(<Register />) },
-      { path: "/login", element: L(<Login />) },
-      { path: "/reset", element: L(<Reset />) },
-    ],
-  },
-  {
-    element: <RequireUser />,
-    children: [
-      // First-run setup: full screen, no tabs.
-      { path: "/setup", element: L(<Setup />) },
+      // Trusted contacts: no account needed.
+      { path: "/a/:token", element: L(<Watch />) },
+      { path: "/c/:token", element: L(<Invite />) },
+      { path: "/f/:token", element: L(<TripFollow />) },
+      { path: "/privacy", element: L(<Legal doc="privacy" />) },
+      { path: "/terms", element: L(<Legal doc="terms" />) },
       {
-        element: <Shell />,
+        element: <GuestOnly />,
         children: [
-          { path: "/", element: <Home /> },
-          { path: "/people", element: L(<People />) },
-          { path: "/device", element: L(<DevicePage />) },
-          { path: "/history", element: L(<History />) },
-          { path: "/history/:id", element: L(<AlertDetailPage />) },
-          { path: "/settings", element: L(<Settings />) },
-          { path: "/admin", element: L(<Admin />) },
+          { path: "/welcome", element: L(<Welcome />) },
+          { path: "/register", element: L(<Register />) },
+          { path: "/login", element: L(<Login />) },
+          { path: "/reset", element: L(<Reset />) },
         ],
       },
+      {
+        element: <RequireUser />,
+        children: [
+          // First-run setup: full screen, no tabs.
+          { path: "/setup", element: L(<Setup />) },
+          {
+            element: <Shell />,
+            children: [
+              { path: "/", element: <Home /> },
+              { path: "/people", element: L(<People />) },
+              { path: "/device", element: L(<DevicePage />) },
+              { path: "/history", element: L(<History />) },
+              { path: "/history/:id", element: L(<AlertDetailPage />) },
+              { path: "/settings", element: L(<Settings />) },
+              { path: "/admin", element: L(<Admin />) },
+            ],
+          },
+        ],
+      },
+      { path: "*", element: <NotFound /> },
     ],
   },
-  { path: "*", element: <NotFound /> },
 ]);
 
 export function App() {

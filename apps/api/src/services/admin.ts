@@ -2,6 +2,7 @@ import type { AdminStats } from "@safemate/shared";
 import { normalizeBdPhone } from "@safemate/shared";
 import type { Ctx } from "../ctx.ts";
 import { readBackupStatus } from "./backup.ts";
+import { recentClientErrors } from "./clientErrors.ts";
 
 /**
  * The operator's page: how SafeMate is used and whether the server is healthy.
@@ -99,5 +100,6 @@ export async function adminStats(ctx: Ctx): Promise<AdminStats> {
       backupsOn: !!ctx.config.backup.dir,
       lastBackup: await readBackupStatus(ctx.db),
     },
+    errors: await recentClientErrors(ctx),
   };
 }

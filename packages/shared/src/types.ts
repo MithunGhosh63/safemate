@@ -294,4 +294,17 @@ export interface AdminStats {
     backupsOn: boolean;
     lastBackup: { ok: boolean; at: string; file?: string; bytes?: number; error?: string } | null;
   };
+  /** problems the app hit on phones */
+  errors: { last24h: number; rows: ClientErrorRow[] };
+}
+
+export interface ClientErrorRow {
+  kind: "crash" | "error" | "promise";
+  message: string;
+  stack: string | null;
+  path: string | null;
+  browser: string | null;
+  os: string | null;
+  count: number;
+  lastAt: string;
 }

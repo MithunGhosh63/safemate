@@ -113,6 +113,40 @@ export function Admin() {
       </Group>
 
       <section className="mb-6">
+        <h2 className="mb-1 text-[17px] font-semibold">{s.admin.errors}</h2>
+        {d.errors.rows.length ? (
+          <>
+            <p className="mb-2 text-[14px] text-muted">{f(s.admin.errors24h, { n: n.format(d.errors.last24h) })}</p>
+            <ul className="flex flex-col gap-2">
+              {d.errors.rows.map((e) => (
+                <li key={e.kind + e.message + e.lastAt} className="surface px-4 py-3">
+                  <p className="break-words text-[15px] font-semibold">{e.message}</p>
+                  <p className="mt-0.5 text-[13px] text-muted">
+                    {[
+                      e.kind,
+                      e.path,
+                      [e.browser, e.os].filter(Boolean).join(" / "),
+                      f(s.admin.errorSeen, { count: n.format(e.count), time: dateTime(e.lastAt) }),
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </p>
+                  {e.stack ? (
+                    <details className="mt-1">
+                      <summary className="cursor-pointer text-[13px] text-ink-2">Stack</summary>
+                      <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all text-[12px] text-ink-2">{e.stack}</pre>
+                    </details>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="text-[15px] text-muted">{s.admin.errorsNone}</p>
+        )}
+      </section>
+
+      <section className="mb-6">
         <h2 className="mb-2 text-[17px] font-semibold">{s.admin.backups}</h2>
         {!d.server.backupsOn ? (
           <Notice tone="info">{s.admin.backupsOff}</Notice>

@@ -164,6 +164,16 @@ export const TripLocationInput = z.object({
   location: LocationInput,
 });
 
+/** A problem the app hit on someone's phone (scrubbed of personal data before sending). */
+export const ClientErrorInput = z.object({
+  kind: z.enum(["crash", "error", "promise"]),
+  message: z.string().max(500),
+  stack: z.string().max(3000).optional(),
+  path: z.string().max(300),
+  build: z.string().max(120).optional(),
+});
+export type ClientErrorInput = z.infer<typeof ClientErrorInput>;
+
 /** She shares her location with the person who asked "where are you?". */
 export const LocateShareInput = z.object({
   location: LocationInput.optional(),

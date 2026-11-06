@@ -33,6 +33,7 @@ export function setupJobs(ctx: Ctx): void {
     await purgeOldAudio(ctx.db, 30);
     await purgeLocate(ctx);
     await remindTests(ctx);
+    await ctx.db.query("DELETE FROM client_errors WHERE last_at < now() - interval '30 days'");
     const purged = await purgeOldLocations(ctx.db, 30);
     if (purged) ctx.log(`cleanup: removed location trails of ${purged} old alerts`);
     await enqueueJob(ctx.db, "cleanup", {}, new Date(Date.now() + 10 * 60_000));

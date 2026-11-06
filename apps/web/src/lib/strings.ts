@@ -359,6 +359,18 @@ export const en = {
     backupNone: "No backup yet. The first one is made a minute after the server starts.",
     backupOk: "Last backup {time}, {size}",
     backupFailed: "Last backup failed {time}: {error}",
+    errors: "App problems on phones",
+    errorsNone: "No problems reported in the last 7 days.",
+    errors24h: "{n} in the last 24 hours",
+    errorSeen: "{count}×, last {time}",
+  },
+
+  crash: {
+    title: "Something went wrong",
+    body: "This screen hit a problem, and it has been reported. Reload usually fixes it. If you are in danger, call now.",
+    reload: "Reload SafeMate",
+    call999: "Call 999",
+    call109: "Call 109 (women and children)",
   },
 
   fakeCall: {
@@ -1009,6 +1021,18 @@ export const bn: Strings = {
     backupNone: "এখনো কোনো ব্যাকআপ নেই। সার্ভার চালুর এক মিনিট পর প্রথমটা হয়।",
     backupOk: "শেষ ব্যাকআপ {time}, {size}",
     backupFailed: "শেষ ব্যাকআপ হয়নি {time}: {error}",
+    errors: "ফোনে অ্যাপের সমস্যা",
+    errorsNone: "গত ৭ দিনে কোনো সমস্যা জানানো হয়নি।",
+    errors24h: "গত ২৪ ঘণ্টায় {n}টি",
+    errorSeen: "{count} বার, শেষ {time}",
+  },
+
+  crash: {
+    title: "কিছু একটা সমস্যা হয়েছে",
+    body: "এই পেজে একটা সমস্যা হয়েছে, আর সেটা জানানো হয়েছে। রিলোড করলে সাধারণত ঠিক হয়ে যায়। বিপদে থাকলে এখনই ফোন করুন।",
+    reload: "SafeMate রিলোড করুন",
+    call999: "৯৯৯-এ ফোন করুন",
+    call109: "১০৯-এ ফোন করুন (নারী ও শিশু)",
   },
 
   fakeCall: {
