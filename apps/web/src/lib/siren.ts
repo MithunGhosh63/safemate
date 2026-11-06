@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { vibrate } from "./vibrate";
 
 /**
  * Siren: a loud, rising-and-falling alarm made in the browser (no sound files, works offline),
@@ -54,8 +55,8 @@ export function startSiren() {
     lfo.start();
     nodes = [lfo, depth, master, comp, ...voices.flat()];
   }
-  navigator.vibrate?.([400, 200]);
-  buzz = setInterval(() => navigator.vibrate?.([400, 200]), 600);
+  vibrate([400, 200]);
+  buzz = setInterval(() => vibrate([400, 200]), 600);
   const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } };
   nav.wakeLock
     ?.request("screen")
@@ -81,7 +82,7 @@ export function stopSiren() {
   nodes = [];
   if (buzz) clearInterval(buzz);
   buzz = null;
-  navigator.vibrate?.(0);
+  vibrate(0);
   void wakeLock?.release().catch(() => {});
   wakeLock = null;
 }

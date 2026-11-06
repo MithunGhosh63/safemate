@@ -21,6 +21,7 @@ import { startSiren } from "../lib/siren";
 import { isUnreachable, type PendingSos } from "../lib/offline";
 import { usePendingSos } from "../lib/pendingSos";
 import { keys, useActiveAlert, useActiveTrip, useContacts, useDevices, useMe } from "../lib/queries";
+import { vibrate } from "../lib/vibrate";
 
 export function Home() {
   const active = useActiveAlert();
@@ -279,13 +280,13 @@ function SosCountdown({ from, onCancel, onGo }: { from: number; onCancel: () => 
   const go = useRef(onGo);
   go.current = onGo;
   useEffect(() => {
-    navigator.vibrate?.(200);
+    vibrate(200);
     const t = setInterval(() => setLeft((n) => n - 1), 1000);
     return () => clearInterval(t);
   }, []);
   useEffect(() => {
     if (left <= 0) go.current();
-    else navigator.vibrate?.(80);
+    else vibrate(80);
   }, [left]);
   return (
     <div

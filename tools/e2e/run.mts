@@ -225,6 +225,10 @@ const nearby = (await (await fetch(`${BASE}/api/watch/${await watchToken("Rima A
 if (nearby.places.length) {
   await cpage.getByRole("heading", { name: "Police and hospitals near her" }).waitFor();
   await cpage.getByRole("link", { name: "Directions to Gulshan Thana" }).waitFor();
+  assert(
+    (await cpage.getByRole("link", { name: "Find police nearby" }).getAttribute("href"))!.startsWith("https://www.google.com/maps/search/police%20station/@"),
+    "google maps police search",
+  );
   assert((await cpage.getByRole("link", { name: "Call Gulshan Thana" }).getAttribute("href")) === "tel:+88029881813", "thana phone");
   await cpage.getByRole("heading", { name: "Police and hospitals near her" }).scrollIntoViewIfNeeded();
   await cpage.screenshot({ path: path.join(shots, "10b-contact-nearby.png") });
@@ -651,6 +655,8 @@ if (SERVER_LOG) {
   rp.on("pageerror", (e: Error) => errors.push(`reset: ${e.message}`));
   await rp.goto(`${BASE}/login`);
   await rp.getByRole("link", { name: "Forgot your password?" }).click();
+  await rp.waitForURL("**/reset"); // the login page has a "Mobile number" field too
+  await rp.getByRole("button", { name: "Send code" }).waitFor();
   await rp.getByLabel("Mobile number").fill(phone);
   await rp.getByRole("button", { name: "Send code" }).click();
   await rp.getByText("If this number has a SafeMate account").waitFor();

@@ -4,6 +4,7 @@ import { get } from "../lib/api";
 import { distanceM } from "../lib/geo";
 import { useI18n } from "../lib/i18n";
 import { PhoneIcon, PinIcon } from "./Icons";
+import { buttonClasses } from "./ui";
 
 const directions = (p: NearbyPlace) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
 
@@ -19,7 +20,9 @@ export function NearbyHelp({ token, last }: { token: string; last: LocationPoint
     retry: 1,
   });
   const places = q.data ?? [];
-  if (!places.length) return null;
+  // Google Maps search around her: always offered, and the only help where OpenStreetMap has no data.
+  const search = (what: string) =>
+    `https://www.google.com/maps/search/${encodeURIComponent(what)}/@${last.lat.toFixed(5)},${last.lng.toFixed(5)},15z`;
   const num = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const dist = (p: NearbyPlace) => {
     const m = distanceM(last.lat, last.lng, p.lat, p.lng);
@@ -31,6 +34,7 @@ export function NearbyHelp({ token, last }: { token: string; last: LocationPoint
       <h2 id="nearby-h" className="mb-2 text-[17px] font-semibold">
         {s.watch.nearbyTitle}
       </h2>
+      {q.isPending ? null : places.length ? null : <p className="mb-2 text-[15px] text-ink-2">{s.watch.nearbyNone}</p>}
       <ul className="flex flex-col gap-2.5">
         {places.map((p) => (
           <li key={`${p.kind}-${p.lat}-${p.lng}`} className="surface flex items-center gap-3 px-3.5 py-3">
@@ -69,7 +73,15 @@ export function NearbyHelp({ token, last }: { token: string; last: LocationPoint
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-[13px] text-muted">{s.watch.nearbyNote}</p>
+      <div className="mt-2.5 grid grid-cols-2 gap-2">
+        <a href={search("police station")} target="_blank" rel="noreferrer noopener" className={buttonClasses("outline", "sm")}>
+          {s.watch.searchPolice}
+        </a>
+        <a href={search("hospital")} target="_blank" rel="noreferrer noopener" className={buttonClasses("outline", "sm")}>
+          {s.watch.searchHospital}
+        </a>
+      </div>
+      {places.length ? <p className="mt-2 text-[13px] text-muted">{s.watch.nearbyNote}</p> : null}
     </section>
   );
 }
