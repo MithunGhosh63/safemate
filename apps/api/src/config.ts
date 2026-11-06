@@ -31,6 +31,8 @@ const Env = z.object({
   BACKUP_KEEP_DAYS: z.coerce.number().int().min(1).max(365).default(14),
   /** folder with pg_dump / pg_restore, if they are not on the PATH */
   PG_BIN: z.string().optional(),
+  /** Accounts that see the admin page (counts only), comma-separated mobile numbers. */
+  ADMIN_PHONES: z.string().optional().default(""),
   /** Shown on the privacy and terms pages as the address for questions and data requests. */
   SUPPORT_EMAIL: z.string().optional().default(""),
   /** SMS gateway: none | log (prints to the server log) | smsnetbd (sms.net.bd / Alpha SMS) | bulksmsbd */
@@ -62,6 +64,7 @@ export interface Config {
   /** Overpass API endpoint for nearby police / hospitals; "" turns the feature off */
   overpassUrl: string;
   supportEmail: string;
+  adminPhones: string[];
   /** daily backups by the server; dir "" = off */
   backup: { dir: string; keepDays: number; pgBin?: string };
   sms: { provider: "none" | "log" | "smsnetbd" | "bulksmsbd"; apiKey: string; senderId: string; dailyLimit: number; alerts: boolean };
@@ -97,6 +100,7 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     map: { tileUrl: e.MAP_TILE_URL, attribution: e.MAP_TILE_ATTRIBUTION, imgSrc: tileImgSrc(e.MAP_TILE_URL) },
     overpassUrl: e.OVERPASS_URL,
     supportEmail: e.SUPPORT_EMAIL.trim(),
+    adminPhones: e.ADMIN_PHONES.split(",").map((p) => p.trim()).filter(Boolean),
     backup: {
       dir: e.NODE_ENV === "test" || !e.BACKUP_DIR.trim() ? "" : path.resolve(e.BACKUP_DIR.trim()),
       keepDays: e.BACKUP_KEEP_DAYS,

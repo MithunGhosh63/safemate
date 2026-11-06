@@ -5,6 +5,7 @@ import type { Ctx } from "../ctx.ts";
 import type { Queryable } from "../db/pool.ts";
 import { type Keys, randomToken, sha256 } from "../lib/crypto.ts";
 import { unauthorized } from "../lib/http.ts";
+import { adminIndexes } from "./admin.ts";
 
 export const SESSION_COOKIE = "sm_session";
 const SESSION_DAYS = 30;
@@ -37,6 +38,7 @@ interface UserRow {
   has_push?: boolean;
   last_test_at?: string | null;
   recovery_created_at: string | null;
+  is_admin?: boolean;
 }
 
 export function toMe(u: UserRow, keys: Keys): Me {
@@ -52,6 +54,7 @@ export function toMe(u: UserRow, keys: Keys): Me {
     pushEnabled: u.has_push ?? false,
     lastTestAt: u.last_test_at ? new Date(u.last_test_at).toISOString() : null,
     recoveryCreatedAt: u.recovery_created_at,
+    isAdmin: u.is_admin ?? false,
     createdAt: u.created_at,
   };
 }
@@ -60,9 +63,10 @@ export async function getMe(ctx: Ctx, userId: string): Promise<Me | null> {
   const r = await ctx.db.query<UserRow>(
     `SELECT u.*,
        EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.user_id = u.id) AS has_push,
-       (SELECT max(started_at) FROM alerts a WHERE a.user_id = u.id AND a.source IN ('app_test', 'device_test')) AS last_test_at
+       (SELECT max(started_at) FROM alerts a WHERE a.user_id = u.id AND a.source IN ('app_test', 'device_test')) AS last_test_at,
+       u.phone_idx = ANY($2::bytea[]) AS is_admin
      FROM users u WHERE u.id = $1`,
-    [userId],
+    [userId, adminIndexes(ctx)],
   );
   return r.rows[0] ? toMe(r.rows[0], ctx.keys) : null;
 }

@@ -18,6 +18,7 @@ import { streamRoutes } from "./routes/stream.ts";
 import { tripRoutes } from "./routes/trips.ts";
 import { watchRoutes } from "./routes/watch.ts";
 import { locateRoutes } from "./routes/locate.ts";
+import { adminRoutes } from "./routes/admin.ts";
 import { loadSession } from "./services/auth.ts";
 
 declare module "fastify" {
@@ -153,6 +154,7 @@ export async function buildApp(ctx: Ctx): Promise<FastifyInstance> {
         await alertRoutes(web, ctx);
         await tripRoutes(web, ctx);
         await locateRoutes(web, ctx);
+        await adminRoutes(web, ctx);
         await watchRoutes(web, ctx);
         await streamRoutes(web, ctx);
       });

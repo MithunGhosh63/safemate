@@ -22,6 +22,7 @@ const History = lazy(() => import("./pages/History").then((m) => ({ default: m.H
 const AlertDetailPage = lazy(() => import("./pages/History").then((m) => ({ default: m.AlertDetailPage })));
 const Settings = lazy(() => import("./pages/Settings").then((m) => ({ default: m.Settings })));
 const Setup = lazy(() => import("./pages/Setup").then((m) => ({ default: m.Setup })));
+const Admin = lazy(() => import("./pages/Admin").then((m) => ({ default: m.Admin })));
 
 const L = (node: ReactNode) => <Suspense fallback={<FullScreenSpinner />}>{node}</Suspense>;
 
@@ -126,6 +127,7 @@ const router = createBrowserRouter([
           { path: "/history", element: L(<History />) },
           { path: "/history/:id", element: L(<AlertDetailPage />) },
           { path: "/settings", element: L(<Settings />) },
+          { path: "/admin", element: L(<Admin />) },
         ],
       },
     ],

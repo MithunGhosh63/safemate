@@ -37,6 +37,8 @@ export interface Me {
   lastTestAt: string | null;
   /** when she made her current recovery code (null: none) */
   recoveryCreatedAt: string | null;
+  /** runs this server (ADMIN_PHONES): sees the admin page */
+  isAdmin: boolean;
   createdAt: string;
 }
 
@@ -272,4 +274,24 @@ export interface SignedInSession {
   lastActiveAt: string;
   /** the browser asking */
   current: boolean;
+}
+
+/** The operator's page: counts only, nobody's name, number or location. */
+export interface AdminStats {
+  at: string;
+  users: { total: number; new7: number; active7: number; withPeople: number; withPush: number };
+  contacts: { total: number; reachable: number };
+  alerts: { real7: number; test7: number; trip7: number; device7: number; open: number; answered7: number; medianAnswerSec: number | null };
+  use: { trips7: number; asks7: number; devices: number; audioAlerts7: number };
+  server: {
+    upSec: number;
+    lateJobs: number;
+    dbBytes: number;
+    pushOn: boolean;
+    smsOn: boolean;
+    smsToday: number;
+    smsDailyLimit: number;
+    backupsOn: boolean;
+    lastBackup: { ok: boolean; at: string; file?: string; bytes?: number; error?: string } | null;
+  };
 }

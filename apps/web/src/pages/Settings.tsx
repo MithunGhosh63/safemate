@@ -331,6 +331,11 @@ export function Settings() {
       </Section>
 
       <p className="mt-2 flex justify-center gap-5 text-[15px]">
+        {me.isAdmin ? (
+          <Link to="/admin" className="font-medium text-ink-2 underline underline-offset-4">
+            {s.admin.title}
+          </Link>
+        ) : null}
         <Link to="/privacy" className="font-medium text-ink-2 underline underline-offset-4">
           {s.legal.privacy}
         </Link>
