@@ -7,6 +7,7 @@ import { hashPassword, verifyPassword } from "../lib/password.ts";
 import { getMe, newRecoveryCode, normalizeRecoveryCode, requireUser, SESSION_COOKIE, securityEvent } from "../services/auth.ts";
 import { checkCode, issueCode } from "../services/codes.ts";
 import { listSessions } from "../services/sessions.ts";
+import { exportMyData } from "../services/export.ts";
 
 export async function meRoutes(app: FastifyInstance, ctx: Ctx) {
   app.get("/me", async (req) => {
@@ -140,6 +141,19 @@ export async function meRoutes(app: FastifyInstance, ctx: Ctx) {
     ]);
     await securityEvent(ctx.db, user.id, "recovery_code_created", clientIp(req));
     return { code, me: await getMe(ctx, user.id) };
+  });
+
+  /** Everything SafeMate keeps about her, as a JSON file. Needs the password (it has her people's numbers). */
+  app.post("/me/export", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const user = requireUser(req);
+    const { password } = parse(PasswordConfirmInput, req.body);
+    const r = await ctx.db.query<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = $1", [user.id]);
+    if (!(await verifyPassword(r.rows[0]!.password_hash, password)))
+      throw badRequest("wrong_password", { password: "wrong_password" });
+    await securityEvent(ctx.db, user.id, "data_exported", clientIp(req));
+    reply.header("Cache-Control", "no-store");
+    reply.header("Content-Disposition", `attachment; filename="safemate-my-data-${new Date().toISOString().slice(0, 10)}.json"`);
+    return exportMyData(ctx, user.id);
   });
 
   /** Where she is signed in. She can sign out any other browser, or all of them at once. */

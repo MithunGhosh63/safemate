@@ -569,6 +569,28 @@ await recSection.scrollIntoViewIfNeeded();
 await shot(page, "29g-recovery-code");
 await recSection.getByRole("button", { name: "I've written it down" }).click();
 await recSection.getByText(/You made your recovery code on/).waitFor();
+
+step("her data: download everything, and delete an alert from history");
+const dataSection = page.locator("section").filter({ has: page.getByRole("heading", { name: "Your data" }) });
+await dataSection.getByLabel("Enter your password to confirm").fill("a strong pass 42");
+const [download] = await Promise.all([page.waitForEvent("download"), dataSection.getByRole("button", { name: "Download my data" }).click()]);
+assert(/^safemate-my-data-\d{4}-\d{2}-\d{2}\.json$/.test(download.suggestedFilename()), `download name ${download.suggestedFilename()}`);
+const mine = JSON.parse(readFileSync((await download.path())!, "utf8")) as { account: { name: string }; trustedPeople: unknown[]; alerts: unknown[] };
+assert(mine.account.name === "Farha Islam" && mine.trustedPeople.length === 3 && mine.alerts.length > 0, "my data file");
+await page.getByRole("navigation").getByRole("link", { name: "History" }).click();
+const historyLinks = page.locator('main a[href^="/history/"]');
+await historyLinks.first().waitFor();
+const historyBefore = await historyLinks.count();
+await historyLinks.first().click();
+await page.getByRole("button", { name: "Delete from history" }).click();
+const delSheet = page.getByRole("dialog", { name: "Delete this alert?" });
+await delSheet.getByLabel("PIN").fill("2468");
+await shot(page, "29h-delete-alert");
+await delSheet.getByRole("button", { name: "Delete", exact: true }).click();
+await page.waitForURL("**/history");
+await page.waitForTimeout(500);
+assert((await historyLinks.count()) === historyBefore - 1, `one alert fewer (${historyBefore} → ${await historyLinks.count()})`);
+await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
 await page.getByRole("link", { name: "Home" }).click();
 
 step("Bangla");

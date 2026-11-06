@@ -373,6 +373,13 @@ export const en = {
     call109: "Call 109 (women and children)",
   },
 
+  myData: {
+    title: "Your data",
+    body: "Download everything SafeMate keeps about you: your account, your people and their numbers, your alerts with their timelines and locations, trips, devices and sign-ins. Keep the file somewhere private: it has your people's numbers.",
+    download: "Download my data",
+    done: "Downloaded. Look in your Downloads folder.",
+  },
+
   fakeCall: {
     title: "Fake call",
     pitch: "Your phone rings like a real call, so you have a reason to step away or leave.",
@@ -511,6 +518,11 @@ export const en = {
   history: {
     title: "Past alerts",
     empty: "No alerts yet.",
+    delete: "Delete from history",
+    deleteTitle: "Delete this alert?",
+    deleteBody: "It is removed from your history, with its locations, sound and timeline. Your people's messages and SMS are not taken back.",
+    deleteConfirm: "Delete",
+    usePin: "Use my alert PIN",
     source: {
       device_button: "Device button",
       device_motion: "Device sensed a fall or struggle",
@@ -1035,6 +1047,13 @@ export const bn: Strings = {
     call109: "১০৯-এ ফোন করুন (নারী ও শিশু)",
   },
 
+  myData: {
+    title: "আপনার তথ্য",
+    body: "SafeMate আপনার যা যা রাখে সব ডাউনলোড করুন: অ্যাকাউন্ট, আপনার মানুষ ও তাদের নম্বর, অ্যালার্ট (সময়রেখা আর লোকেশনসহ), যাত্রা, ডিভাইস আর লগইন। ফাইলটা গোপন জায়গায় রাখুন: এতে আপনার মানুষদের নম্বর আছে।",
+    download: "আমার তথ্য ডাউনলোড করুন",
+    done: "ডাউনলোড হয়েছে। Downloads ফোল্ডারে দেখুন।",
+  },
+
   fakeCall: {
     title: "নকল কল",
     pitch: "আসল কলের মতো ফোন বাজবে, যাতে সরে যাওয়ার বা চলে যাওয়ার একটা কারণ পান।",
@@ -1173,6 +1192,11 @@ export const bn: Strings = {
   history: {
     title: "আগের অ্যালার্ট",
     empty: "এখনো কোনো অ্যালার্ট নেই।",
+    delete: "ইতিহাস থেকে মুছুন",
+    deleteTitle: "এই অ্যালার্ট মুছবেন?",
+    deleteBody: "এটা আপনার ইতিহাস থেকে মুছে যাবে, লোকেশন, সাউন্ড আর সময়রেখাসহ। আপনার মানুষদের কাছে যাওয়া নোটিফিকেশন আর SMS ফেরত আসবে না।",
+    deleteConfirm: "মুছুন",
+    usePin: "অ্যালার্ট পিন ব্যবহার করুন",
     source: {
       device_button: "ডিভাইসের বাটন",
       device_motion: "ডিভাইস পড়ে যাওয়া বা ধস্তাধস্তি টের পেয়েছে",

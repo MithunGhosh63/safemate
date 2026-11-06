@@ -4,6 +4,7 @@ import type { Ctx } from "../ctx.ts";
 import { badRequest, notFound, parse } from "../lib/http.ts";
 import {
   addLocations,
+  deleteAlertForOwner,
   duressAlert,
   getAlertDetail,
   getAlertRow,
@@ -47,6 +48,22 @@ export async function alertRoutes(app: FastifyInstance, ctx: Ctx) {
     const user = requireUser(req);
     return { id: await getSilentAlertId(ctx.db, user.id) };
   });
+
+  /**
+   * Delete an alert from her history. Needs her alert PIN (or password), so whoever picks up her
+   * unlocked phone can't wipe what happened; the duress PIN only hides it (see deleteAlertForOwner).
+   */
+  app.post<{ Params: { id: string } }>(
+    "/alerts/:id/delete",
+    { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } },
+    async (req) => {
+      const user = requireUser(req);
+      const input = parse(EndSilentInput, req.body ?? {});
+      const result = await checkAlertPin(ctx, req, user.id, input, { requireSecret: true });
+      await deleteAlertForOwner(ctx, user.id, req.params.id, result === "duress" ? "hide" : "real");
+      return { ok: true };
+    },
+  );
 
   app.get<{ Params: { id: string } }>("/alerts/:id", async (req) => {
     const user = requireUser(req);

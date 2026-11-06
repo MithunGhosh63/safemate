@@ -301,6 +301,8 @@ export function Settings() {
 
       <SessionsSection />
 
+      <MyDataSection />
+
       <Section title={s.settings.logOut}>
         <Button tone="outline" onClick={() => logout.mutate()} busy={logout.isPending}>
           {s.settings.logOut}
@@ -653,6 +655,50 @@ function RecoverySection({ me }: { me: Me }) {
           {me.recoveryCreatedAt ? <p className="text-[13.5px] text-muted">{s.recovery.remakeNote}</p> : null}
         </form>
       )}
+    </Section>
+  );
+}
+
+/** Download everything SafeMate keeps about her, as one file (needs the password). */
+function MyDataSection() {
+  const i = useI18n();
+  const { s } = i;
+  const [password, setPassword] = useState("");
+  const dl = useMutation({
+    mutationFn: () => post<unknown>("/me/export", { password }),
+    onSuccess: (data) => {
+      setPassword("");
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `safemate-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    },
+  });
+  return (
+    <Section title={s.myData.title}>
+      <p className="text-[15px] text-ink-2">{s.myData.body}</p>
+      <form
+        className="mt-4 flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          dl.mutate();
+        }}
+      >
+        <Field
+          label={s.settings.confirmPassword}
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={fieldError(i, dl.error, "password")}
+        />
+        <Button type="submit" tone="outline" busy={dl.isPending} disabled={!password}>
+          {s.myData.download}
+        </Button>
+        {dl.isSuccess ? <Notice tone="ok">{s.myData.done}</Notice> : null}
+      </form>
     </Section>
   );
 }

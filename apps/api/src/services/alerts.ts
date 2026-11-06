@@ -38,6 +38,7 @@ interface AlertRow {
   resolved_at: string | null;
   resolve_reason: ResolveReason | null;
   ended_by_password: boolean;
+  owner_deleted_at: string | null;
   battery_pct: number | null;
   escalation_level: number;
   last_lat: number | null;
@@ -757,7 +758,7 @@ async function getLocations(db: Queryable, alertId: string, limit = 500, beforeD
 export async function getAlertDetail(ctx: Ctx, alertId: string, userId: string): Promise<AlertDetail | null> {
   const db = ctx.db;
   const a = await getAlertRow(db, alertId);
-  if (!a || a.user_id !== userId) return null;
+  if (!a || a.user_id !== userId || a.owner_deleted_at) return null;
   const masked = isMasked(a);
   // "cut": the moment of the duress PIN when masking, otherwise no limit.
   const contacts = await db.query<AlertContactRow & { push_enabled: boolean }>(
@@ -810,8 +811,28 @@ export async function getAlertDetail(ctx: Ctx, alertId: string, userId: string):
 }
 
 export async function listAlerts(db: Queryable, userId: string, limit = 30): Promise<AlertSummary[]> {
-  const r = await db.query<AlertRow>("SELECT * FROM alerts WHERE user_id = $1 ORDER BY started_at DESC LIMIT $2", [userId, limit]);
+  const r = await db.query<AlertRow>(
+    "SELECT * FROM alerts WHERE user_id = $1 AND owner_deleted_at IS NULL ORDER BY started_at DESC LIMIT $2",
+    [userId, limit],
+  );
   return Promise.all(r.rows.map((a) => toSummary(db, a, true)));
+}
+
+/**
+ * She deletes an alert from her history. A finished alert is deleted for real (its trail, sound
+ * and timeline go with it). A silent alert that is still running, or a delete confirmed with the
+ * duress PIN, is only hidden from her: to her phone it looks the same, and the help goes on.
+ */
+export async function deleteAlertForOwner(ctx: Ctx, userId: string, alertId: string, how: "real" | "hide"): Promise<void> {
+  const a = await getAlertRow(ctx.db, alertId);
+  if (!a || a.user_id !== userId || a.owner_deleted_at) throw notFound();
+  const open = a.status !== "resolved";
+  if (open && !a.hidden_from_owner) throw conflict("alert_open"); // end it first
+  if (how === "hide" || open) {
+    await ctx.db.query("UPDATE alerts SET owner_deleted_at = now() WHERE id = $1", [alertId]);
+    return;
+  }
+  await ctx.db.query("DELETE FROM alerts WHERE id = $1", [alertId]);
 }
 
 /** The open alert, including one running silently after the duress PIN (devices, server logic). */

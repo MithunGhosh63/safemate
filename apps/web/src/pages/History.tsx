@@ -1,9 +1,12 @@
 import type { AlertEvent, AlertSummary } from "@safemate/shared/types";
-import { Link, useParams } from "react-router";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
 import { MapView } from "../components/MapView";
-import { Page, Spinner } from "../components/ui";
-import { useDateTime, useI18n, useNameList } from "../lib/i18n";
-import { useAlert, useAlerts } from "../lib/queries";
+import { Button, Field, Notice, Page, Sheet, Spinner } from "../components/ui";
+import { post } from "../lib/api";
+import { fieldError, useDateTime, useI18n, useNameList } from "../lib/i18n";
+import { keys, useAlert, useAlerts, useMe } from "../lib/queries";
 
 function useStatusText() {
   const { s } = useI18n();
@@ -137,8 +140,76 @@ export function AlertDetailPage() {
               );
             })}
           </ol>
+          <DeleteAlert alertId={a.id} />
         </>
       )}
     </Page>
+  );
+}
+
+/**
+ * Delete an alert from her history (for example before someone looks at her phone).
+ * Needs her alert PIN, or her password if she has no PIN or forgot it.
+ */
+function DeleteAlert({ alertId }: { alertId: string }) {
+  const i = useI18n();
+  const { s } = i;
+  const me = useMe().data;
+  const qc = useQueryClient();
+  const nav = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [usePassword, setUsePassword] = useState(!me?.pinSet);
+  const [secret, setSecret] = useState("");
+  const del = useMutation({
+    mutationFn: () => post(`/alerts/${alertId}/delete`, usePassword ? { password: secret } : { pin: secret }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.alerts });
+      nav("/history", { replace: true });
+    },
+  });
+  return (
+    <div className="mt-8 border-t border-line pt-5">
+      <Button tone="quiet" onClick={() => setOpen(true)}>
+        {s.history.delete}
+      </Button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={s.history.deleteTitle}>
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            del.mutate();
+          }}
+        >
+          <p className="text-[15px] text-ink-2">{s.history.deleteBody}</p>
+          <Field
+            key={usePassword ? "pw" : "pin"}
+            label={usePassword ? s.auth.password : s.active.pinLabel}
+            type="password"
+            inputMode={usePassword ? "text" : "numeric"}
+            autoComplete={usePassword ? "current-password" : "off"}
+            maxLength={usePassword ? 128 : 6}
+            value={secret}
+            onChange={(e) => setSecret(usePassword ? e.target.value : e.target.value.replace(/\D/g, ""))}
+            error={fieldError(i, del.error, usePassword ? "password" : "pin")}
+            autoFocus
+          />
+          {me?.pinSet ? (
+            <button
+              type="button"
+              className="self-start text-[15px] font-medium text-ink-2 underline underline-offset-4"
+              onClick={() => (setUsePassword(!usePassword), setSecret(""))}
+            >
+              {usePassword ? s.history.usePin : s.active.usePassword}
+            </button>
+          ) : null}
+          {del.error && !fieldError(i, del.error, usePassword ? "password" : "pin") ? (
+            <Notice tone="error">{i.errorText(del.error)}</Notice>
+          ) : null}
+          <Button type="submit" tone="thread" block busy={del.isPending} disabled={!secret}>
+            {s.history.deleteConfirm}
+          </Button>
+        </form>
+      </Sheet>
+    </div>
   );
 }
