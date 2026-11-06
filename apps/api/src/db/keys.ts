@@ -2,7 +2,7 @@ import type { Keys } from "../lib/crypto.ts";
 import type { Db } from "./pool.ts";
 import { tx } from "./pool.ts";
 import { sealAllNames } from "../lib/names.ts";
-import { photoAad } from "../services/photos.ts";
+import { photoAad, plateAad } from "../services/photos.ts";
 
 /**
  * Runs at start-up, after the migrations. Makes sure APP_SECRET is the key the data was written
@@ -89,6 +89,18 @@ async function moveData(c: Q, keys: Keys, log: (msg: string) => void): Promise<v
     await c.query("UPDATE alert_photos SET data = $2 WHERE id = $1", [p.id, keys.sealBytes(old.openBytes(p.data, aad), aad)]);
   }
   counts.photos = photos.length;
+
+  const plates = (
+    await c.query<{ id: string; vehicle_photo: Buffer }>("SELECT id, vehicle_photo FROM trips WHERE vehicle_photo IS NOT NULL")
+  ).rows;
+  for (const t of plates) {
+    const aad = plateAad(t.id);
+    await c.query("UPDATE trips SET vehicle_photo = $2 WHERE id = $1", [
+      t.id,
+      keys.sealBytes(old.openBytes(t.vehicle_photo, aad), aad),
+    ]);
+  }
+  counts.plate_photos = plates.length;
 
   // Names arrive opened (the database client does it, with the previous key as fallback).
   counts.names = await sealAllNames(c, keys);

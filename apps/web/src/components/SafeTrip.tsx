@@ -1,17 +1,18 @@
 import { TRIP_NOTE_MAX } from "@safemate/shared/constants";
 import type { Trip } from "@safemate/shared/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { get, post } from "../lib/api";
 import { getQuickLocation, toInput } from "../lib/geo";
 import { useNow } from "../lib/hooks";
+import { shrinkPhoto, uploadPlatePhoto } from "../lib/photo";
 import { useI18n, useNameList } from "../lib/i18n";
 import { isUnreachable } from "../lib/offline";
 import { pushSupport, subscribeToPush } from "../lib/push";
 import { keys, useActiveTrip, useContacts, useMe } from "../lib/queries";
 import { setSilentAlert } from "../lib/silent";
 import { smsHref } from "../lib/sms";
-import { TripIcon } from "./Icons";
+import { CameraIcon, TripIcon } from "./Icons";
 import { Button, Field, Notice, Sheet } from "./ui";
 
 const CHOICES = [15, 30, 45, 60, 90, 120];
@@ -46,6 +47,8 @@ function StartTrip({ canStart }: { canStart: boolean }) {
   const [open, setOpen] = useState(false);
   const [minutes, setMinutes] = useState(30);
   const [note, setNote] = useState("");
+  const [vehicle, setVehicle] = useState("");
+  const [plate, setPlate] = useState<Blob | null>(null);
   const [followers, setFollowers] = useState<string[]>([]);
   const contacts = useContacts().data ?? [];
   const now = useNow(30_000);
@@ -54,12 +57,29 @@ function StartTrip({ canStart }: { canStart: boolean }) {
     mutationFn: async () => {
       void ensureReminders();
       const { location } = await getQuickLocation(3000);
-      return (await post<{ trip: Trip }>("/trips", { minutes, note: note.trim() || undefined, location, followers })).trip;
+      const trip = (
+        await post<{ trip: Trip }>("/trips", {
+          minutes,
+          note: note.trim() || undefined,
+          vehicle: vehicle.trim() || undefined,
+          location,
+          followers,
+        })
+      ).trip;
+      // The trip has started either way; if the photo fails, the trip card offers it again.
+      if (plate)
+        await uploadPlatePhoto(trip.id, plate).then(
+          () => (trip.vehiclePhoto = true),
+          () => {},
+        );
+      return trip;
     },
     onSuccess: (t) => {
       qc.setQueryData(keys.trip, t);
       setOpen(false);
       setNote("");
+      setVehicle("");
+      setPlate(null);
       setFollowers([]);
     },
   });
@@ -127,6 +147,18 @@ function StartTrip({ canStart }: { canStart: boolean }) {
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
+          <div>
+            <Field
+              label={s.trip.vehicleLabel}
+              placeholder={s.trip.vehiclePlaceholder}
+              hint={s.trip.vehicleHint}
+              maxLength={40}
+              autoComplete="off"
+              value={vehicle}
+              onChange={(e) => setVehicle(e.target.value)}
+            />
+            <PlatePicker photo={plate} onChange={setPlate} />
+          </div>
           {contacts.length ? (
             <fieldset>
               <legend className="mb-1 text-[15px] font-medium text-ink-2">{s.trip.followLabel}</legend>
@@ -165,6 +197,91 @@ function StartTrip({ canStart }: { canStart: boolean }) {
         </form>
       </Sheet>
     </>
+  );
+}
+
+/** A small "photo of the number plate" button; shows the photo once taken, with a way to remove it. */
+function PlatePicker({ photo, onChange }: { photo: Blob | null; onChange: (b: Blob | null) => void }) {
+  const { s } = useI18n();
+  const input = useRef<HTMLInputElement>(null);
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!photo) return setUrl(null);
+    const u = URL.createObjectURL(photo);
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [photo]);
+  return (
+    <div className="mt-2 flex items-center gap-3">
+      {url ? (
+        <img src={url} alt={s.trip.platePhoto} className="h-14 w-20 shrink-0 rounded-xl border border-line object-cover" />
+      ) : null}
+      <button
+        type="button"
+        onClick={() => input.current?.click()}
+        className="flex h-11 items-center gap-2 rounded-full border border-line bg-card px-4 text-[15px] font-medium text-ink"
+      >
+        <CameraIcon size={18} />
+        {photo ? s.trip.platePhotoChange : s.trip.platePhoto}
+      </button>
+      {photo ? (
+        <button type="button" onClick={() => onChange(null)} className="h-11 text-[14.5px] text-muted underline underline-offset-4">
+          {s.trip.platePhotoRemove}
+        </button>
+      ) : null}
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        aria-label={s.trip.platePhoto}
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) onChange(await shrinkPhoto(file));
+        }}
+      />
+    </div>
+  );
+}
+
+/** On the trip card: add (or change) the plate photo after the trip has started. */
+function TripPlate({ trip, dark }: { trip: Trip; dark: boolean }) {
+  const { s } = useI18n();
+  const qc = useQueryClient();
+  const input = useRef<HTMLInputElement>(null);
+  const send = useMutation({
+    mutationFn: async (file: File) => uploadPlatePhoto(trip.id, await shrinkPhoto(file)),
+    onSuccess: () => qc.setQueryData<Trip | null>(keys.trip, (t) => (t ? { ...t, vehiclePhoto: true } : t)),
+  });
+  return (
+    <div className={`mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14.5px] ${dark ? "text-white/85" : "text-ink-2"}`}>
+      {trip.vehiclePhoto ? <span>✓ {s.trip.platePhotoAdded}</span> : null}
+      <button
+        type="button"
+        disabled={send.isPending}
+        onClick={() => input.current?.click()}
+        className="flex h-9 items-center gap-1.5 font-semibold underline underline-offset-4"
+      >
+        <CameraIcon size={16} />
+        {trip.vehiclePhoto ? s.trip.platePhotoChange : s.trip.platePhoto}
+      </button>
+      {send.isError ? <span role="alert">{s.trip.platePhotoFailed}</span> : null}
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        aria-label={s.trip.platePhoto}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) send.mutate(file);
+        }}
+      />
+    </div>
   );
 }
 
@@ -268,6 +385,11 @@ function TripCard({ trip }: { trip: Trip }) {
           <TripIcon size={18} />
           {trip.note ? f(s.trip.onWithNote, { note: trip.note }) : s.trip.on}
         </p>
+        {trip.vehicle ? (
+          <p className={`mt-0.5 text-[15px] font-semibold ${overdue ? "text-ink" : ""}`}>
+            {f(s.trip.vehicle, { vehicle: trip.vehicle })}
+          </p>
+        ) : null}
         {overdue ? (
           <>
             <p className="mt-1 text-[24px] font-bold leading-tight text-thread-deep">{s.trip.timeUp}</p>
@@ -295,7 +417,7 @@ function TripCard({ trip }: { trip: Trip }) {
                       key={x.contactId}
                       href={smsHref(
                         [phone],
-                        `I'm on my way${trip.note ? ` (${trip.note})` : ""}. Follow my trip on SafeMate: ${x.url}`,
+                        `I'm on my way${trip.note ? ` (${trip.note})` : ""}${trip.vehicle ? `, vehicle ${trip.vehicle}` : ""}. Follow my trip on SafeMate: ${x.url}`,
                       )}
                       className={`rounded-full px-3 py-1 text-[14px] font-semibold ${overdue ? "bg-ink text-white" : "bg-white text-ink"}`}
                     >
@@ -306,6 +428,8 @@ function TripCard({ trip }: { trip: Trip }) {
             </div>
           </div>
         ) : null}
+
+        {overdue ? null : <TripPlate trip={trip} dark />}
 
         <div className="mt-4 flex flex-col gap-2">
           <Button

@@ -71,6 +71,7 @@ export function TripFollow() {
           </div>
           <h1 className="mt-4 text-[28px] font-bold leading-tight">{f(title, { name: first })}</h1>
           {v.note ? <p className="mt-1 text-[16px] opacity-90">{v.note}</p> : null}
+          {v.vehicle ? <p className="mt-1 text-[16px] font-semibold">{f(s.follow.vehicle, { vehicle: v.vehicle })}</p> : null}
           {v.status === "on_the_way" || v.status === "overdue" ? (
             <p className="mt-1 text-[15px] opacity-90">{f(s.follow.due, { time })}</p>
           ) : null}
@@ -96,6 +97,17 @@ export function TripFollow() {
           </div>
         ) : v.status === "arrived" || v.status === "cancelled" ? (
           <p className="mb-4 text-[16px] text-ink-2">{s.follow.endedBody}</p>
+        ) : null}
+
+        {v.vehiclePhoto ? (
+          <a href={`/api/follow/${token}/photo`} target="_blank" rel="noreferrer noopener" className="mb-4 block">
+            <img
+              src={`/api/follow/${token}/photo`}
+              alt={s.follow.platePhoto}
+              className="max-h-56 w-full rounded-[var(--radius-soft)] border border-line object-cover"
+            />
+            <span className="mt-1 block text-[14px] text-muted">{s.follow.platePhoto}</span>
+          </a>
         ) : null}
 
         {last ? (

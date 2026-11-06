@@ -14,6 +14,8 @@ export const PHOTO_MAX_PER_ALERT = 20;
 const MIMES = ["image/jpeg", "image/webp", "image/png"];
 
 export const photoAad = (alertId: string, photoId: string) => `photo:${alertId}:${photoId}`;
+/** A safe trip's number plate photo (trips.vehicle_photo). */
+export const plateAad = (tripId: string) => `trip-plate:${tripId}`;
 
 export function photoMime(contentType: string | undefined): string | null {
   const base = (contentType ?? "").split(";")[0]!.trim().toLowerCase();

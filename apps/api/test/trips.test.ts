@@ -204,6 +204,81 @@ describe("safe trip", () => {
   });
 });
 
+describe("vehicle details", () => {
+  const JPEG = Buffer.concat([Buffer.from("ffd8ffe0", "hex"), Buffer.from("number plate ".repeat(200))]);
+  const plate = (c: Client, tripId: string, body = JPEG, type = "image/jpeg") =>
+    env.app.inject({
+      method: "POST",
+      url: `/api/trips/${tripId}/photo`,
+      headers: { cookie: c.cookie, "x-safemate": "1", "content-type": type },
+      payload: body,
+    });
+
+  it("are optional, shown to followers, sealed, and forgotten when she arrives", async () => {
+    const { c, ids } = await owner("01711400201", "Rupa");
+    const plain = json(await c.post("/api/trips", { minutes: 20 })).trip;
+    expect(plain.vehicle).toBeNull();
+    expect(plain.vehiclePhoto).toBe(false);
+    await c.post(`/api/trips/${plain.id}/end`, { reason: "cancelled" });
+
+    env.ctx.push.sent.length = 0;
+    const trip = json(await c.post("/api/trips", { minutes: 20, vehicle: "Dhaka Metro Ga 11-2233", followers: [ids[0]] })).trip;
+    expect(trip.vehicle).toBe("Dhaka Metro Ga 11-2233");
+    expect(env.ctx.push.sent.find((p) => p.target === `contact:${ids[0]}`)!.msg.body).toContain("Dhaka Metro Ga 11-2233");
+    expect((await plate(c, trip.id)).statusCode).toBe(200);
+    expect((await plate(c, trip.id, JPEG, "text/plain")).statusCode).toBeGreaterThanOrEqual(400);
+    expect(json(await c.get("/api/trips/active")).trip.vehiclePhoto).toBe(true);
+
+    const row = (await env.ctx.db.query("SELECT vehicle, vehicle_photo FROM trips WHERE id = $1", [trip.id])).rows[0];
+    // the database client opens names for us; the raw bytes must not show the plate
+    expect(row.vehicle).toBe("Dhaka Metro Ga 11-2233");
+    const raw = (await env.ctx.db.query("SELECT vehicle::bytea AS v FROM trips WHERE id = $1", [trip.id])).rows[0];
+    expect(String(raw.v)).not.toContain("Dhaka Metro");
+    expect(row.vehicle_photo.includes(Buffer.from("number plate"))).toBe(false);
+
+    const token = trip.followers[0].url.split("/f/")[1];
+    const v = json(await new Client(env.app).get(`/api/follow/${token}`)).view;
+    expect(v.vehicle).toBe("Dhaka Metro Ga 11-2233");
+    expect(v.vehiclePhoto).toBe(true);
+    const seen = await env.app.inject({ method: "GET", url: `/api/follow/${token}/photo` });
+    expect(seen.statusCode).toBe(200);
+    expect(seen.rawPayload.equals(JPEG)).toBe(true);
+
+    // Someone else can't add or see it.
+    const other = await registerUser(env.app, "01711400202", "Other");
+    expect((await plate(other, trip.id)).statusCode).toBe(404);
+    expect((await other.get(`/api/trips/${trip.id}/photo`)).statusCode).toBe(404);
+
+    await c.post(`/api/trips/${trip.id}/end`, { reason: "arrived" });
+    const after = (await env.ctx.db.query("SELECT vehicle, vehicle_photo FROM trips WHERE id = $1", [trip.id])).rows[0];
+    expect(after).toEqual({ vehicle: null, vehicle_photo: null });
+    expect((await env.app.inject({ method: "GET", url: `/api/follow/${token}/photo` })).statusCode).toBe(404);
+    expect(json(await new Client(env.app).get(`/api/follow/${token}`)).view.vehicle).toBeNull();
+  });
+
+  it("go into the alert when she doesn't check in: the number in the message, the plate photo with the alert", async () => {
+    const { c, ids } = await owner("01711400203", "Joya");
+    const trip = json(await c.post("/api/trips", { minutes: 15, vehicle: "CNG 12-3456" })).trip;
+    await plate(c, trip.id);
+    env.ctx.push.sent.length = 0;
+    await runDueJobs(env);
+    const alert = json(await c.get("/api/alerts/active")).alert;
+    expect(alert.source).toBe("trip_timer");
+    expect(env.ctx.push.sent.find((p) => p.target === `contact:${ids[0]}`)!.msg.body).toContain("CNG 12-3456");
+
+    const rima = alert.contacts.find((x: { name: string }) => x.name === "Rima");
+    const w = json(await new Client(env.app).get(`/api/watch/${watchToken(rima.watchUrl)}`)).view;
+    expect(w.trip.vehicle).toBe("CNG 12-3456");
+    expect(w.photos).toHaveLength(1);
+    const seen = await env.app.inject({ method: "GET", url: `/api/watch/${watchToken(rima.watchUrl)}/photos/${w.photos[0].id}` });
+    expect(seen.rawPayload.equals(JPEG)).toBe(true);
+
+    const t = (await env.ctx.db.query("SELECT vehicle, vehicle_photo FROM trips WHERE id = $1", [trip.id])).rows[0];
+    expect(t).toEqual({ vehicle: null, vehicle_photo: null });
+    await c.post(`/api/alerts/${alert.id}/resolve`, { reason: "safe" });
+  });
+});
+
 describe("following a trip", () => {
   const followToken = (url: string) => url.split("/f/")[1]!;
   const follow = (url: string) => new Client(env.app).get(`/api/follow/${followToken(url)}`);

@@ -19,8 +19,17 @@ export async function shrinkPhoto(file: Blob, max = 1600): Promise<Blob> {
   }
 }
 
-export async function uploadPhoto(alertId: string, photo: Blob): Promise<void> {
-  const res = await fetch(`/api/alerts/${alertId}/photos`, {
+export function uploadPhoto(alertId: string, photo: Blob): Promise<void> {
+  return sendImage(`/api/alerts/${alertId}/photos`, photo);
+}
+
+/** The vehicle's number plate on her safe trip (replaces an earlier one). */
+export function uploadPlatePhoto(tripId: string, photo: Blob): Promise<void> {
+  return sendImage(`/api/trips/${tripId}/photo`, photo);
+}
+
+async function sendImage(url: string, photo: Blob): Promise<void> {
+  const res = await fetch(url, {
     method: "POST",
     headers: { "X-SafeMate": "1", "Content-Type": photo.type || "image/jpeg" },
     body: photo,

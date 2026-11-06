@@ -4,7 +4,15 @@ import { normalizeBdPhone } from "./phone.ts";
 import { SMS_NAME_RE } from "./text.ts";
 
 export { ACK_TYPES, LANGUAGES, LOW_BATTERY_PCT, RELATIONS };
-export { LOCATE_ASK_GAP_MIN, LOCATE_SHARE_MIN, TRIP_GRACE_SEC, TRIP_MAX_HOURS, TRIP_MINUTES_MAX, TRIP_MINUTES_MIN, TRIP_NOTE_MAX } from "./constants.ts";
+export {
+  LOCATE_ASK_GAP_MIN,
+  LOCATE_SHARE_MIN,
+  TRIP_GRACE_SEC,
+  TRIP_MAX_HOURS,
+  TRIP_MINUTES_MAX,
+  TRIP_MINUTES_MIN,
+  TRIP_NOTE_MAX,
+} from "./constants.ts";
 export type { AckType, Language } from "./constants.ts";
 
 export const bdPhone = z
@@ -48,7 +56,10 @@ export const ChangePasswordInput = z.object({
 });
 
 /** 6-digit code from an SMS. */
-export const smsCode = z.string().trim().regex(/^\d{6}$/, "code_format");
+export const smsCode = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, "code_format");
 
 export const ResetRequestInput = z.object({ phone: bdPhone });
 export const ResetConfirmInput = z.object({ phone: bdPhone, code: smsCode, newPassword: password });
@@ -143,6 +154,8 @@ export const ResolveInput = z.object({
 export const TripStartInput = z.object({
   minutes: z.number().int().min(TRIP_MINUTES_MIN).max(TRIP_MINUTES_MAX),
   note: z.string().trim().max(TRIP_NOTE_MAX).optional(),
+  /** the vehicle's number ("Dhaka Metro Ka 11-2233"), if she wants */
+  vehicle: z.string().trim().max(40).optional(),
   location: LocationInput.optional(),
   /** contacts who may follow the trip live (her own contact ids) */
   followers: z.array(z.uuid()).max(3).optional(),

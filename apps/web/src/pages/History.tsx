@@ -11,10 +11,18 @@ import { keys, useAlert, useAlerts, useMe } from "../lib/queries";
 
 /** One line per timeline event, in her language (History and the report). */
 function useEventText() {
-  const { s, f } = useI18n();
+  const { s, f, locale } = useI18n();
   const names = useNameList();
   return (e: AlertEvent): string | null => {
-    const d = e.data as { names?: string[]; name?: string; type?: string; pct?: number };
+    const d = e.data as {
+      names?: string[];
+      name?: string;
+      type?: string;
+      pct?: number;
+      note?: string;
+      vehicle?: string;
+      dueAt?: string;
+    };
     switch (e.type) {
       case "contacts_notified":
         return f(s.history.events.contacts_notified, { names: names(d.names ?? []) });
@@ -24,6 +32,18 @@ function useEventText() {
         return f(s.history.events.sms_from_phone, { names: names(d.names ?? []) });
       case "sms_from_server":
         return f(s.history.events.sms_from_server, { names: names(d.names ?? []) });
+      case "trip": {
+        const time = d.dueAt
+          ? new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: "Asia/Dhaka" }).format(new Date(d.dueAt))
+          : "";
+        return [
+          f(s.history.events.trip, { time }),
+          d.note ? f(s.history.events.tripNote, { note: d.note }) : "",
+          d.vehicle ? f(s.history.events.tripVehicle, { vehicle: d.vehicle }) : "",
+        ]
+          .filter(Boolean)
+          .join(". ");
+      }
       case "battery_low":
         return f(s.history.events.battery_low, { pct: d.pct ?? 0 });
       case "push_sent":

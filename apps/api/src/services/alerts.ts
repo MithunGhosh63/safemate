@@ -90,7 +90,8 @@ async function tripForAlert(db: Queryable, alertId: string): Promise<TripInfo | 
     "SELECT data FROM alert_events WHERE alert_id = $1 AND type = 'trip' ORDER BY id LIMIT 1",
     [alertId],
   );
-  return r.rows[0]?.data ?? null;
+  const d = r.rows[0]?.data;
+  return d ? { ...d, vehicle: d.vehicle ?? null } : null;
 }
 
 async function addEvent(db: Queryable, alertId: string, type: string, data: Record<string, unknown> = {}) {
@@ -287,7 +288,7 @@ async function sendAlertPushes(
                 : `🚨 ${ownerName} needs help`,
       body:
         kind === "help" && trip
-          ? `She set a safe trip${trip.note ? ` (${trip.note})` : ""} and didn't say she arrived. Tap to see her last known location. ${ownerName} সময়মতো পৌঁছানোর খবর দেয়নি।`
+          ? `She set a safe trip${trip.note ? ` (${trip.note})` : ""}${trip.vehicle ? `, vehicle ${trip.vehicle},` : ""} and didn't say she arrived. Tap to see her last known location. ${ownerName} সময়মতো পৌঁছানোর খবর দেয়নি।`
           : kind === "test"
             ? "This is only a test — tap to see how an alert looks. এটি একটি পরীক্ষা।"
             : kind === "duress"
@@ -327,6 +328,7 @@ async function smsFromServer(
     await ctx.db.query<{ name: string; sms_name: string | null }>("SELECT name, sms_name FROM users WHERE id = $1", [a.user_id])
   ).rows[0]!;
   const who = smsNameFor(u.name, u.sms_name) || u.name;
+  const trip = a.source === "trip_timer" ? await tripForAlert(ctx.db, alertId) : null;
   const sent: string[] = [];
   for (const r of rows) {
     if (kind === "help" && r.server_sms_at) continue; // already has the SOS SMS
@@ -340,7 +342,7 @@ async function smsFromServer(
           : kind === "check"
             ? `SafeMate: ${who}'s alert was ended with her password, not her PIN. Please call her to check she is OK.`
             : a.source === "trip_timer"
-              ? `SafeMate: ${who} did not check in after her trip and may need help. Her last location: ${url}`
+              ? `SafeMate: ${who} did not check in after her trip${trip?.vehicle ? ` (vehicle ${trip.vehicle})` : ""} and may need help. Her last location: ${url}`
               : `SafeMate SOS: ${who} needs help. See where she is and tell her you are coming: ${url}`;
     if (await ctx.sms.send(ctx.keys.openPhone(r.contact_phone_enc), text, "alert")) {
       if (kind !== "safe" && kind !== "check") {

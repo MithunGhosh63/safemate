@@ -1,9 +1,20 @@
 import { TripEndInput, TripExtendInput, TripLocationInput, TripStartInput } from "@safemate/shared";
 import type { FastifyInstance } from "fastify";
 import type { Ctx } from "../ctx.ts";
-import { noStore, notFound, parse } from "../lib/http.ts";
+import { badRequest, noStore, notFound, parse } from "../lib/http.ts";
 import { requireUser } from "../services/auth.ts";
-import { addTripLocation, endTrip, extendTrip, getFollowView, getOpenTrip, startTrip } from "../services/trips.ts";
+import { photoMime } from "../services/photos.ts";
+import {
+  addTripLocation,
+  endTrip,
+  extendTrip,
+  followTripId,
+  getFollowView,
+  getOpenTrip,
+  readTripPhoto,
+  setTripPhoto,
+  startTrip,
+} from "../services/trips.ts";
 
 /** Safe trip: a check-in timer that alerts her people if she does not arrive. */
 export async function tripRoutes(app: FastifyInstance, ctx: Ctx) {
@@ -19,6 +30,35 @@ export async function tripRoutes(app: FastifyInstance, ctx: Ctx) {
     if (!view) throw notFound("link_invalid_or_expired");
     return { view };
   });
+
+  /** The number plate photo, while her trip is on (the image parser comes from the alert routes). */
+  app.get<{ Params: { token: string } }>("/follow/:token/photo", async (req, reply) => {
+    noStore(reply);
+    const tripId = await followTripId(ctx, req.params.token);
+    if (!tripId) throw notFound("photo_not_found");
+    const p = await readTripPhoto(ctx, tripId);
+    return reply.type(p.mime).send(p.data);
+  });
+
+  app.get<{ Params: { id: string } }>("/trips/:id/photo", async (req, reply) => {
+    const user = requireUser(req);
+    const p = await readTripPhoto(ctx, req.params.id, user.id);
+    reply.header("cache-control", "private, no-store");
+    return reply.type(p.mime).send(p.data);
+  });
+
+  /** A photo of the vehicle's number plate (already shrunk by her phone). Body: the image. */
+  app.post<{ Params: { id: string } }>(
+    "/trips/:id/photo",
+    { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } },
+    async (req) => {
+      const user = requireUser(req);
+      const mime = photoMime(req.headers["content-type"]);
+      if (!mime || !Buffer.isBuffer(req.body)) throw badRequest("photo_type");
+      await setTripPhoto(ctx, user.id, req.params.id, { mime, data: req.body });
+      return { ok: true };
+    },
+  );
 
   app.post("/trips", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req, reply) => {
     const user = requireUser(req);

@@ -11,6 +11,7 @@ const A = "test-secret-test-secret-test-secret-123"; // the key the test server 
 const B = "a-brand-new-secret-for-rotation-00000000001";
 const WRONG = "some-wrong-secret-that-was-never-used-000002";
 const SOUND = Buffer.from("1a45dfa3 pretend audio ".repeat(30));
+const PHOTO = Buffer.concat([Buffer.from("ffd8ffe0", "hex"), Buffer.from("pretend photo ".repeat(30))]);
 
 let env: TestEnv;
 beforeAll(async () => {
@@ -37,6 +38,8 @@ describe("changing APP_SECRET", () => {
   let watchUrl: string;
   let inviteUrl: string;
   let contactId: string;
+  let photoId: string;
+  let tripId: string;
 
   beforeAll(async () => {
     await ensureKeys(env.ctx.db, new Keys(A));
@@ -57,6 +60,11 @@ describe("changing APP_SECRET", () => {
       payload: SOUND,
     });
     clipId = json(up).clip.id;
+    const image = (url: string, cookie: string) =>
+      env.app.inject({ method: "POST", url, headers: { cookie, "x-safemate": "1", "content-type": "image/jpeg" }, payload: PHOTO });
+    photoId = json(await image(`/api/alerts/${alertId}/photos`, c.cookie)).photo.id;
+    tripId = json(await c.post("/api/trips", { minutes: 60, vehicle: "Dhaka Metro Ga 11-2233" })).trip.id;
+    expect((await image(`/api/trips/${tripId}/photo`, c.cookie)).statusCode).toBe(200);
   });
 
   it("refuses to start with a wrong key, and changes nothing", async () => {
@@ -89,6 +97,9 @@ describe("changing APP_SECRET", () => {
 
     const clip = await c.get(`/api/alerts/${alertId}/audio/${clipId}`);
     expect(clip.rawPayload.equals(SOUND)).toBe(true);
+    expect((await c.get(`/api/alerts/${alertId}/photos/${photoId}`)).rawPayload.equals(PHOTO)).toBe(true);
+    expect((await c.get(`/api/trips/${tripId}/photo`)).rawPayload.equals(PHOTO)).toBe(true);
+    expect(json(await c.get("/api/trips/active")).trip.vehicle).toBe("Dhaka Metro Ga 11-2233");
 
     // links sent before the change still open while APP_SECRET_OLD is set...
     expect((await new Client(app).get(`/api/watch/${token(watchUrl, "/a/")}`)).statusCode).toBe(200);

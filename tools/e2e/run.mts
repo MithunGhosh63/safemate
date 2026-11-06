@@ -39,8 +39,17 @@ const fakeOverpass = createServer((req, res) => {
     res.end(
       JSON.stringify({
         elements: [
-          { type: "node", lat: lat + 0.004, lon: lng + 0.002, tags: { amenity: "police", name: "Gulshan Thana", phone: "+880 2-9881813" } },
-          { type: "way", center: { lat: lat - 0.009, lon: lng + 0.006 }, tags: { amenity: "hospital", name: "City General Hospital" } },
+          {
+            type: "node",
+            lat: lat + 0.004,
+            lon: lng + 0.002,
+            tags: { amenity: "police", name: "Gulshan Thana", phone: "+880 2-9881813" },
+          },
+          {
+            type: "way",
+            center: { lat: lat - 0.009, lon: lng + 0.006 },
+            tags: { amenity: "hospital", name: "City General Hospital" },
+          },
         ],
       }),
     );
@@ -134,7 +143,10 @@ await page.getByRole("dialog", { name: "Send invite link" }).waitFor();
 await page.getByText("/c/").waitFor();
 await shot(page, "04-invite-sheet");
 await page.getByRole("button", { name: "Close" }).click();
-for (const [name, ph] of [["Md. Hasan", "01711000012"], ["Nadia Rahman", "01811000013"]]) {
+for (const [name, ph] of [
+  ["Md. Hasan", "01711000012"],
+  ["Nadia Rahman", "01811000013"],
+]) {
   await page.getByRole("button", { name: "Add a person" }).first().click();
   await page.getByRole("dialog").getByLabel("Name").fill(name!);
   await page.getByRole("dialog").getByLabel("Mobile number").fill(ph!);
@@ -229,7 +241,9 @@ if (nearby.places.length) {
   await cpage.getByRole("heading", { name: "Police and hospitals near her" }).waitFor();
   await cpage.getByRole("link", { name: "Directions to Gulshan Thana" }).waitFor();
   assert(
-    (await cpage.getByRole("link", { name: "Find police nearby" }).getAttribute("href"))!.startsWith("https://www.google.com/maps/search/police%20station/@"),
+    (await cpage.getByRole("link", { name: "Find police nearby" }).getAttribute("href"))!.startsWith(
+      "https://www.google.com/maps/search/police%20station/@",
+    ),
     "google maps police search",
   );
   assert((await cpage.getByRole("link", { name: "Call Gulshan Thana" }).getAttribute("href")) === "tel:+88029881813", "thana phone");
@@ -251,7 +265,9 @@ await shot(page, "12-owner-help-coming");
 
 step("a photo taken during the alert reaches her people at once");
 const photoFile = await page.screenshot({ type: "png" });
-await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: photoFile });
+await page
+  .locator('input[type="file"][accept="image/*"]')
+  .setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: photoFile });
 await page.getByText("1 photo sent").waitFor({ timeout: 10_000 });
 await cpage.getByRole("heading", { name: "Photos" }).waitFor({ timeout: 10_000 });
 const shown = cpage.getByRole("img", { name: /^Photo taken/ }).first();
@@ -333,10 +349,24 @@ await cpage.getByText("She may be forced to stop her alert").waitFor();
 assert((await cpage.getByRole("link", { name: /Call Farha/ }).count()) === 0, "no call button after duress");
 await cpage.waitForTimeout(600);
 await shot(cpage, "18-contact-duress");
-const before = Number((await db.query("SELECT count(*) FROM alert_locations l JOIN alerts a ON a.id = l.alert_id JOIN users u ON u.id = a.user_id WHERE u.phone_idx = $1 AND a.status <> 'resolved'", [ownerIdx])).rows[0].count);
+const before = Number(
+  (
+    await db.query(
+      "SELECT count(*) FROM alert_locations l JOIN alerts a ON a.id = l.alert_id JOIN users u ON u.id = a.user_id WHERE u.phone_idx = $1 AND a.status <> 'resolved'",
+      [ownerIdx],
+    )
+  ).rows[0].count,
+);
 await owner.setGeolocation({ latitude: 23.8172, longitude: 90.4281, accuracy: 10 });
 await page.waitForTimeout(16_500);
-const after = Number((await db.query("SELECT count(*) FROM alert_locations l JOIN alerts a ON a.id = l.alert_id JOIN users u ON u.id = a.user_id WHERE u.phone_idx = $1 AND a.status <> 'resolved'", [ownerIdx])).rows[0].count);
+const after = Number(
+  (
+    await db.query(
+      "SELECT count(*) FROM alert_locations l JOIN alerts a ON a.id = l.alert_id JOIN users u ON u.id = a.user_id WHERE u.phone_idx = $1 AND a.status <> 'resolved'",
+      [ownerIdx],
+    )
+  ).rows[0].count,
+);
 assert(after > before, `silent location sharing (before ${before}, after ${after})`);
 assert((await page.getByText("Your alert is on").count()) === 0, "her screen stays normal");
 
@@ -344,9 +374,16 @@ step("silent sharing goes on after a reload (P30)");
 await page.reload();
 await page.getByText("3 trusted people").waitFor();
 const beforeReload = after;
-await owner.setGeolocation({ latitude: 23.8181, longitude: 90.4290, accuracy: 10 });
+await owner.setGeolocation({ latitude: 23.8181, longitude: 90.429, accuracy: 10 });
 await page.waitForTimeout(16_500);
-const afterReload = Number((await db.query("SELECT count(*) FROM alert_locations l JOIN alerts a ON a.id = l.alert_id JOIN users u ON u.id = a.user_id WHERE u.phone_idx = $1 AND a.status <> 'resolved'", [ownerIdx])).rows[0].count);
+const afterReload = Number(
+  (
+    await db.query(
+      "SELECT count(*) FROM alert_locations l JOIN alerts a ON a.id = l.alert_id JOIN users u ON u.id = a.user_id WHERE u.phone_idx = $1 AND a.status <> 'resolved'",
+      [ownerIdx],
+    )
+  ).rows[0].count,
+);
 assert(afterReload > beforeReload, `silent sharing after reload (before ${beforeReload}, after ${afterReload})`);
 assert((await page.getByText("Your alert is on").count()) === 0, "her screen stays normal after reload");
 
@@ -387,10 +424,18 @@ step("safe trip: start");
 await page.getByRole("button", { name: /Safe trip/ }).click();
 await page.getByText("15 min", { exact: true }).click();
 await page.getByLabel("Where are you going? (optional)").fill("Home from campus");
+await page.getByLabel("Vehicle number (optional)").fill("Dhaka Metro Ga 11-2233");
+await page
+  .getByRole("dialog")
+  .locator('input[type="file"]')
+  .setInputFiles({ name: "plate.png", mimeType: "image/png", buffer: await page.screenshot({ type: "png" }) });
+await page.getByRole("dialog").getByRole("img", { name: "Photo of the number plate" }).waitFor();
 await page.getByRole("dialog").getByText("Rima Akter", { exact: true }).click();
 await shot(page, "21-trip-start");
 await page.getByRole("button", { name: "Start trip" }).click();
 await page.getByText("Safe trip: Home from campus").waitFor();
+await page.getByText("Vehicle: Dhaka Metro Ga 11-2233").waitFor();
+await page.getByText("Number plate photo added").waitFor();
 await page.getByText(/1[45] min left/).waitFor();
 await shot(page, "22-trip-on");
 await page.getByText("Rima Akter can follow your trip").waitFor();
@@ -402,6 +447,13 @@ const followToken: string = await page.evaluate(
 await cpage.goto(`${BASE}/f/${followToken}`);
 await cpage.getByText("Farha is on her way").waitFor();
 await cpage.getByText("Home from campus").waitFor();
+await cpage.getByText("Vehicle: Dhaka Metro Ga 11-2233").waitFor();
+const plateImg = cpage.getByRole("img", { name: "Photo of the number plate" });
+await plateImg.waitFor();
+await cpage.waitForFunction(() => {
+  const img = document.querySelector<HTMLImageElement>('img[alt="Photo of the number plate"]');
+  return !!img && img.complete && img.naturalWidth > 0;
+});
 await cpage.waitForTimeout(600);
 await shot(cpage, "22b-follow");
 
@@ -437,6 +489,15 @@ step("contact sees why");
 await cpage.goto(`${BASE}/a/${await watchToken("Rima Akter")}`);
 await cpage.getByText("Farha didn't check in").waitFor();
 await cpage.getByText("Her trip: Home from campus").waitFor();
+await cpage.getByText("Vehicle: Dhaka Metro Ga 11-2233").waitFor();
+assert(
+  (
+    await db.query(
+      "SELECT 1 FROM alert_photos p JOIN trips t ON t.alert_id = p.alert_id WHERE t.vehicle IS NULL AND t.vehicle_photo IS NULL",
+    )
+  ).rowCount! >= 1,
+  "the plate photo moved to the alert and the trip forgot it",
+);
 await shot(cpage, "25-contact-trip");
 
 step("ended with the password instead of the PIN: her people are asked to check on her");
@@ -603,7 +664,9 @@ await exitSection.getByRole("button", { name: "Turn on" }).click();
 await page.getByRole("link", { name: "Home" }).click();
 await page.getByRole("button", { name: "Exit", exact: true }).waitFor();
 await shot(page, "29f-quick-exit");
-await page.route("https://www.google.com/**", (r) => r.fulfill({ contentType: "text/html", body: "<title>Google</title><p>Google</p>" }));
+await page.route("https://www.google.com/**", (r) =>
+  r.fulfill({ contentType: "text/html", body: "<title>Google</title><p>Google</p>" }),
+);
 await page.getByRole("button", { name: "Exit", exact: true }).click();
 await page.waitForURL("https://www.google.com/");
 await page.unroute("https://www.google.com/**");
@@ -629,9 +692,19 @@ await recSection.getByText(/You made your recovery code on/).waitFor();
 step("her data: download everything, and delete an alert from history");
 const dataSection = page.locator("section").filter({ has: page.getByRole("heading", { name: "Your data" }) });
 await dataSection.getByLabel("Enter your password to confirm").fill("a strong pass 42");
-const [download] = await Promise.all([page.waitForEvent("download"), dataSection.getByRole("button", { name: "Download my data" }).click()]);
-assert(/^safemate-my-data-\d{4}-\d{2}-\d{2}\.json$/.test(download.suggestedFilename()), `download name ${download.suggestedFilename()}`);
-const mine = JSON.parse(readFileSync((await download.path())!, "utf8")) as { account: { name: string }; trustedPeople: unknown[]; alerts: unknown[] };
+const [download] = await Promise.all([
+  page.waitForEvent("download"),
+  dataSection.getByRole("button", { name: "Download my data" }).click(),
+]);
+assert(
+  /^safemate-my-data-\d{4}-\d{2}-\d{2}\.json$/.test(download.suggestedFilename()),
+  `download name ${download.suggestedFilename()}`,
+);
+const mine = JSON.parse(readFileSync((await download.path())!, "utf8")) as {
+  account: { name: string };
+  trustedPeople: unknown[];
+  alerts: unknown[];
+};
 assert(mine.account.name === "Farha Islam" && mine.trustedPeople.length === 3 && mine.alerts.length > 0, "my data file");
 await page.getByRole("navigation").getByRole("link", { name: "History" }).click();
 const historyLinks = page.locator('main a[href^="/history/"]');
@@ -728,7 +801,9 @@ step("forgot password without SMS: the recovery code");
 
 step("no name or note stored in plain text (P15)");
 for (const [table, , col] of NAME_COLUMNS) {
-  const n = (await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${table} WHERE ${col} IS NOT NULL AND ${col} NOT LIKE 'enc1:%'`)).rows[0]!.n;
+  const n = (
+    await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${table} WHERE ${col} IS NOT NULL AND ${col} NOT LIKE 'enc1:%'`)
+  ).rows[0]!.n;
   assert(n === 0, `${table}.${col}: ${n} plain`);
 }
 

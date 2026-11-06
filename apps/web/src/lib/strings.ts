@@ -113,8 +113,7 @@ export const en = {
     noDevice: "No SafeMate device added",
     deviceLine: "{name}, battery {pct}%",
     deviceNoBattery: "{name}",
-    locationDenied:
-      "Location is off, so your alert goes without a map. Turn on location for this site in your browser settings.",
+    locationDenied: "Location is off, so your alert goes without a map. Turn on location for this site in your browser settings.",
     installHint: "Add SafeMate to your Home Screen so it opens in one tap.",
     install: "Install",
     offlineBanner: "You're offline. SOS still lets you text your people.",
@@ -139,6 +138,15 @@ export const en = {
     hoursMin: "{h} hr {m} min",
     noteLabel: "Where are you going? (optional)",
     notePlaceholder: "Home from campus",
+    vehicleLabel: "Vehicle number (optional)",
+    vehiclePlaceholder: "Dhaka Metro Ga 11-2233",
+    vehicleHint: "Your people see it only during the trip.",
+    platePhoto: "Photo of the number plate",
+    platePhotoChange: "Change photo",
+    platePhotoRemove: "Remove photo",
+    platePhotoAdded: "Number plate photo added",
+    platePhotoFailed: "The photo didn't send. Try again.",
+    vehicle: "Vehicle: {vehicle}",
     explain:
       "Tap “I'm here” by {time}. If you don't, you get a reminder, and 5 minutes later your people are alerted with your last location, even if your phone is off.",
     needPeople: "Add the people you trust first, so someone can be alerted.",
@@ -209,12 +217,15 @@ export const en = {
     cancelled: "{name} ended her trip",
     alerted: "{name} may need help",
     due: "She should arrive by {time}",
-    overdueBody: "She should have arrived by {time} and hasn't tapped “I'm here”. Try calling her. If she doesn't check in, her people are alerted in a few minutes.",
+    overdueBody:
+      "She should have arrived by {time} and hasn't tapped “I'm here”. Try calling her. If she doesn't check in, her people are alerted in a few minutes.",
     alertedBody: "{name} didn't check in, so her people were alerted. Call her, or go to her last location.",
     openAlert: "Open her live alert",
     endedBody: "Her location is no longer shared.",
     whenOpen: "Her location updates while SafeMate is open on her phone.",
     noLocation: "No location yet. It appears when her phone sends it.",
+    vehicle: "Vehicle: {vehicle}",
+    platePhoto: "Photo of the number plate",
   },
 
   siren: {
@@ -277,10 +288,12 @@ export const en = {
     skip: "Skip for now",
     finish: "Go to SafeMate",
     peopleTitle: "Who should know when you need help?",
-    peopleBody: "Add 2 or 3 people you trust, who can come or call for help: family, a close friend, a roommate. Nobody else ever sees your location.",
+    peopleBody:
+      "Add 2 or 3 people you trust, who can come or call for help: family, a close friend, a roommate. Nobody else ever sees your location.",
     peopleOne: "One more person is safer: if the first can't answer, the alert goes to the next.",
     inviteTitle: "Make sure your alerts reach them",
-    inviteBody: "Each person gets a link. When they open it and tap “Turn on alerts on this phone”, your alert reaches them as a notification, with your location.",
+    inviteBody:
+      "Each person gets a link. When they open it and tap “Turn on alerts on this phone”, your alert reaches them as a notification, with your location.",
     getsAlerts: "Gets your alerts",
     notYet: "Hasn't turned on alerts yet",
     inviteLater: "They can do it later. The Safety check on Home shows who still needs to.",
@@ -288,9 +301,11 @@ export const en = {
     pushBody: "So you hear when someone is coming to help, when your safe trip is due, and when someone asks where you are.",
     pushUnsupported: "This browser can't show notifications. SafeMate still works; you see updates when the app is open.",
     locationTitle: "Allow your location",
-    locationBody: "Your location goes to your people only during an alert, or when you choose to share it. Allowing it now saves seconds in an emergency.",
+    locationBody:
+      "Your location goes to your people only during an alert, or when you choose to share it. Allowing it now saves seconds in an emergency.",
     testTitle: "Try it once",
-    testBody: "Send a test alert. Your first people get it, clearly marked TEST, and it goes no further. You'll see who got it, then end it.",
+    testBody:
+      "Send a test alert. Your first people get it, clearly marked TEST, and it goes no further. You'll see who got it, then end it.",
     testNoPeople: "Add at least one person first, then send a test alert from Home.",
     sendTest: "Send a test alert",
     pinLater: "Later, in Settings: an alert PIN, so nobody else can stop your alert.",
@@ -427,7 +442,8 @@ export const en = {
     everyNth: "{n} of {total} points shown, evenly spread.",
     clip: "Clip {n}: {time}, {s} seconds",
     clipsWhere: "The sound files can be downloaded from this alert in SafeMate (History).",
-    footer: "Made by SafeMate from what the app recorded at the time. Times are Bangladesh time (UTC+6). Locations are latitude, longitude, with the phone's accuracy. Locations, photos and sound are kept by SafeMate for 30 days after the alert ends.",
+    footer:
+      "Made by SafeMate from what the app recorded at the time. Times are Bangladesh time (UTC+6). Locations are latitude, longitude, with the phone's accuracy. Locations, photos and sound are kept by SafeMate for 30 days after the alert ends.",
   },
 
   fakeCall: {
@@ -457,7 +473,10 @@ export const en = {
     title: "Helplines",
     intro: "Free to call from any phone, day and night.",
     items: {
-      "999": { name: "National Emergency Service", what: "Police, fire service, ambulance. Harassment and stalking count as emergencies." },
+      "999": {
+        name: "National Emergency Service",
+        what: "Police, fire service, ambulance. Harassment and stalking count as emergencies.",
+      },
       "109": { name: "Violence against women and children", what: "Rescue, legal and counselling help, and advice on online abuse." },
       "1098": { name: "Child Helpline", what: "For children, or about a child." },
       "16430": { name: "Government Legal Aid", what: "Free legal advice." },
@@ -529,8 +548,7 @@ export const en = {
     numberWrong: "Says this number is wrong: check it",
     numberOk: "Confirmed this number",
     invite: "Send invite link",
-    inviteHelp:
-      "Send this link so {name} can turn on alerts in the browser. Without it, {name} still gets SMS from your device.",
+    inviteHelp: "Send this link so {name} can turn on alerts in the browser. Without it, {name} still gets SMS from your device.",
     inviteMessage:
       "{owner} added you as a trusted person on SafeMate. If she is ever in danger, you will be alerted with her location. Open this link to turn on alerts: {url}",
     sendSms: "Send by SMS",
@@ -551,7 +569,8 @@ export const en = {
     nameLabel: "Device name",
     namePlaceholder: "My keychain",
     credsTitle: "Put these into the device",
-    smsNameNeeded: "Your name is in Bangla letters, which the device's SMS can't show. Add your name in English letters in Settings, or your people will see \"Your SafeMate contact\".",
+    smsNameNeeded:
+      "Your name is in Bangla letters, which the device's SMS can't show. Add your name in English letters in Settings, or your people will see \"Your SafeMate contact\".",
     toSettings: "Open Settings",
     credsWarning:
       "The secret is shown only once. Copy it now and give it to the person setting up the device. Anyone who has it can send alerts in your name.",
@@ -572,7 +591,8 @@ export const en = {
     empty: "No alerts yet.",
     delete: "Delete from history",
     deleteTitle: "Delete this alert?",
-    deleteBody: "It is removed from your history, with its locations, sound and timeline. Your people's messages and SMS are not taken back.",
+    deleteBody:
+      "It is removed from your history, with its locations, sound and timeline. Your people's messages and SMS are not taken back.",
     deleteConfirm: "Delete",
     usePin: "Use my alert PIN",
     source: {
@@ -609,6 +629,9 @@ export const en = {
       duress: "You entered your secret PIN. Everyone was warned",
       sms_from_phone: "You opened SMS for {names}",
       sms_from_server: "SMS sent to {names}",
+      trip: "Safe trip: no check-in by {time}",
+      tripNote: "Going to: {note}",
+      tripVehicle: "Vehicle: {vehicle}",
     },
   },
 
@@ -637,7 +660,8 @@ export const en = {
     audioLabel: "Record sound during an alert",
     audioDenied: "The microphone is blocked. Allow it for this site in your browser settings, then turn this on again.",
     audioUnsupported: "This browser can't record sound.",
-    audioNote: "Recordings can help the police or a lawyer, but how they can be used depends on the case. SafeMate does not give legal advice.",
+    audioNote:
+      "Recordings can help the police or a lawyer, but how they can be used depends on the case. SafeMate does not give legal advice.",
     changePassword: "Change password",
     currentPassword: "Current password",
     newPassword: "New password",
@@ -665,8 +689,10 @@ export const en = {
   watch: {
     needsHelp: "{name} needs help",
     tripTitle: "{name} didn't check in",
-    tripBody: "She set a safe trip and should have arrived by {time}, but she didn't say she got there. Try calling her, or go to her last location.",
+    tripBody:
+      "She set a safe trip and should have arrived by {time}, but she didn't say she got there. Try calling her, or go to her last location.",
     tripNote: "Her trip: {note}",
+    tripVehicle: "Vehicle: {vehicle}",
     test: "This is a test. {name} is checking that SafeMate works. No action needed.",
     iAmComing: "I'm coming",
     youAreComing: "You said you are coming. {name} has been told.",
@@ -728,8 +754,7 @@ export const en = {
     onTitle: "Alerts are on",
     onBody: "Keep this browser on your phone. You will also get SMS from her device.",
     blocked: "Notifications are blocked in this browser. Allow them in the site settings, then try again.",
-    unsupported:
-      "This browser cannot show alerts. On Android use Chrome. On iPhone, first add this page to your Home Screen.",
+    unsupported: "This browser cannot show alerts. On Android use Chrome. On iPhone, first add this page to your Home Screen.",
     notConfigured: "Browser alerts are not set up on this server yet. You will still get SMS.",
     turnOff: "Turn off alerts on this phone",
   },
@@ -851,8 +876,7 @@ export const bn: Strings = {
     noDevice: "কোনো SafeMate ডিভাইস যোগ করা হয়নি",
     deviceLine: "{name}, ব্যাটারি {pct}%",
     deviceNoBattery: "{name}",
-    locationDenied:
-      "লোকেশন বন্ধ, তাই অ্যালার্ট ম্যাপ ছাড়া যাবে। ব্রাউজার সেটিংসে এই সাইটের জন্য লোকেশন চালু করুন।",
+    locationDenied: "লোকেশন বন্ধ, তাই অ্যালার্ট ম্যাপ ছাড়া যাবে। ব্রাউজার সেটিংসে এই সাইটের জন্য লোকেশন চালু করুন।",
     installHint: "এক চাপে খুলতে SafeMate হোম স্ক্রিনে যোগ করুন।",
     install: "ইনস্টল করুন",
     offlineBanner: "আপনি অফলাইনে। SOS চাপলেও প্রিয়জনদের এসএমএস করতে পারবেন।",
@@ -877,6 +901,15 @@ export const bn: Strings = {
     hoursMin: "{h} ঘণ্টা {m} মিনিট",
     noteLabel: "কোথায় যাচ্ছেন? (ঐচ্ছিক)",
     notePlaceholder: "ক্যাম্পাস থেকে বাসায়",
+    vehicleLabel: "গাড়ির নম্বর (ইচ্ছা হলে)",
+    vehiclePlaceholder: "ঢাকা মেট্রো গ ১১-২২৩৩",
+    vehicleHint: "শুধু যাত্রা চলার সময় আপনার প্রিয়জনরা এটি দেখবে।",
+    platePhoto: "নম্বর প্লেটের ছবি",
+    platePhotoChange: "ছবি বদলান",
+    platePhotoRemove: "ছবি বাদ দিন",
+    platePhotoAdded: "নম্বর প্লেটের ছবি যোগ হয়েছে",
+    platePhotoFailed: "ছবি পাঠানো যায়নি। আবার চেষ্টা করুন।",
+    vehicle: "গাড়ি: {vehicle}",
     explain:
       "{time}-এর মধ্যে “পৌঁছেছি” চাপুন। না চাপলে আপনাকে মনে করিয়ে দেওয়া হবে, আর ৫ মিনিট পর আপনার শেষ লোকেশনসহ প্রিয়জনদের জানানো হবে, ফোন বন্ধ থাকলেও।",
     needPeople: "আগে বিশ্বস্ত মানুষদের যোগ করুন, যাতে কাউকে জানানো যায়।",
@@ -947,12 +980,15 @@ export const bn: Strings = {
     cancelled: "{name} যাত্রা শেষ করেছে",
     alerted: "{name}-এর সাহায্য লাগতে পারে",
     due: "{time}-এর মধ্যে পৌঁছানোর কথা",
-    overdueBody: "{time}-এর মধ্যে পৌঁছানোর কথা ছিল, কিন্তু সে “পৌঁছেছি” চাপেনি। তাকে ফোন করুন। কিছুক্ষণের মধ্যে না জানালে তার প্রিয়জনদের জানানো হবে।",
+    overdueBody:
+      "{time}-এর মধ্যে পৌঁছানোর কথা ছিল, কিন্তু সে “পৌঁছেছি” চাপেনি। তাকে ফোন করুন। কিছুক্ষণের মধ্যে না জানালে তার প্রিয়জনদের জানানো হবে।",
     alertedBody: "{name} সময়মতো জানায়নি, তাই তার প্রিয়জনদের জানানো হয়েছে। তাকে ফোন করুন, বা তার শেষ লোকেশনে যান।",
     openAlert: "তার লাইভ অ্যালার্ট খুলুন",
     endedBody: "তার লোকেশন আর শেয়ার হচ্ছে না।",
     whenOpen: "তার ফোনে SafeMate খোলা থাকলে লোকেশন আপডেট হয়।",
     noLocation: "এখনো লোকেশন আসেনি। তার ফোন পাঠালে দেখা যাবে।",
+    vehicle: "গাড়ি: {vehicle}",
+    platePhoto: "নম্বর প্লেটের ছবি",
   },
 
   siren: {
@@ -1014,10 +1050,12 @@ export const bn: Strings = {
     skip: "এখন না",
     finish: "SafeMate-এ যান",
     peopleTitle: "সাহায্য দরকার হলে কারা জানবে?",
-    peopleBody: "২-৩ জন বিশ্বস্ত মানুষ যোগ করুন, যারা আসতে বা সাহায্য ডাকতে পারবে: পরিবার, কাছের বন্ধু, রুমমেট। আর কেউ কখনো আপনার লোকেশন দেখে না।",
+    peopleBody:
+      "২-৩ জন বিশ্বস্ত মানুষ যোগ করুন, যারা আসতে বা সাহায্য ডাকতে পারবে: পরিবার, কাছের বন্ধু, রুমমেট। আর কেউ কখনো আপনার লোকেশন দেখে না।",
     peopleOne: "আরেকজন থাকলে বেশি নিরাপদ: প্রথমজন উত্তর না দিলে অ্যালার্ট পরের জনের কাছে যায়।",
     inviteTitle: "অ্যালার্ট যেন তাদের কাছে পৌঁছায়",
-    inviteBody: "প্রত্যেকে একটা লিংক পাবে। লিংক খুলে “এই ফোনে অ্যালার্ট চালু করুন” চাপলে আপনার অ্যালার্ট লোকেশনসহ নোটিফিকেশন হয়ে তাদের কাছে যাবে।",
+    inviteBody:
+      "প্রত্যেকে একটা লিংক পাবে। লিংক খুলে “এই ফোনে অ্যালার্ট চালু করুন” চাপলে আপনার অ্যালার্ট লোকেশনসহ নোটিফিকেশন হয়ে তাদের কাছে যাবে।",
     getsAlerts: "আপনার অ্যালার্ট পাবে",
     notYet: "এখনো অ্যালার্ট চালু করেনি",
     inviteLater: "তারা পরেও করতে পারে। কার বাকি আছে, Home-এর নিরাপত্তা চেক দেখায়।",
@@ -1025,9 +1063,11 @@ export const bn: Strings = {
     pushBody: "যাতে জানতে পারেন কেউ সাহায্যে আসছে, নিরাপদ যাত্রার সময় হয়েছে, বা কেউ জানতে চাইছে আপনি কোথায়।",
     pushUnsupported: "এই ব্রাউজার নোটিফিকেশন দেখাতে পারে না। SafeMate তবুও চলবে; অ্যাপ খোলা থাকলে আপডেট দেখবেন।",
     locationTitle: "লোকেশনের অনুমতি দিন",
-    locationBody: "আপনার লোকেশন শুধু অ্যালার্টের সময়, বা আপনি নিজে শেয়ার করলে, আপনার মানুষদের কাছে যায়। এখন অনুমতি দিলে বিপদের সময় কয়েক সেকেন্ড বাঁচে।",
+    locationBody:
+      "আপনার লোকেশন শুধু অ্যালার্টের সময়, বা আপনি নিজে শেয়ার করলে, আপনার মানুষদের কাছে যায়। এখন অনুমতি দিলে বিপদের সময় কয়েক সেকেন্ড বাঁচে।",
     testTitle: "একবার চেষ্টা করে দেখুন",
-    testBody: "একটা টেস্ট অ্যালার্ট পাঠান। প্রথম মানুষেরা “TEST” লেখা অবস্থায় পাবে, এর বেশি ছড়াবে না। কে পেল দেখবেন, তারপর বন্ধ করবেন।",
+    testBody:
+      "একটা টেস্ট অ্যালার্ট পাঠান। প্রথম মানুষেরা “TEST” লেখা অবস্থায় পাবে, এর বেশি ছড়াবে না। কে পেল দেখবেন, তারপর বন্ধ করবেন।",
     testNoPeople: "আগে অন্তত একজন মানুষ যোগ করুন, তারপর Home থেকে টেস্ট অ্যালার্ট পাঠান।",
     sendTest: "টেস্ট অ্যালার্ট পাঠান",
     pinLater: "পরে Settings-এ: একটা অ্যালার্ট পিন, যাতে অন্য কেউ আপনার অ্যালার্ট বন্ধ করতে না পারে।",
@@ -1164,7 +1204,8 @@ export const bn: Strings = {
     everyNth: "{total}টির মধ্যে সমান দূরত্বে {n}টি দেখানো হলো।",
     clip: "ক্লিপ {n}: {time}, {s} সেকেন্ড",
     clipsWhere: "সাউন্ড ফাইলগুলো SafeMate-এ এই অ্যালার্ট থেকে (History) ডাউনলোড করা যায়।",
-    footer: "সেই সময় অ্যাপে যা রেকর্ড হয়েছিল তা থেকে SafeMate এই রিপোর্ট বানিয়েছে। সময় বাংলাদেশ সময়ে (UTC+6)। লোকেশন অক্ষাংশ, দ্রাঘিমাংশ, ফোনের নির্ভুলতাসহ। অ্যালার্ট শেষ হওয়ার পর ৩০ দিন SafeMate লোকেশন, ছবি আর সাউন্ড রাখে।",
+    footer:
+      "সেই সময় অ্যাপে যা রেকর্ড হয়েছিল তা থেকে SafeMate এই রিপোর্ট বানিয়েছে। সময় বাংলাদেশ সময়ে (UTC+6)। লোকেশন অক্ষাংশ, দ্রাঘিমাংশ, ফোনের নির্ভুলতাসহ। অ্যালার্ট শেষ হওয়ার পর ৩০ দিন SafeMate লোকেশন, ছবি আর সাউন্ড রাখে।",
   },
 
   fakeCall: {
@@ -1266,8 +1307,7 @@ export const bn: Strings = {
     numberWrong: "বলছে নম্বরটা ভুল: ঠিক করুন",
     numberOk: "নম্বরটা নিশ্চিত করেছে",
     invite: "ইনভাইট লিংক পাঠান",
-    inviteHelp:
-      "{name} যেন ব্রাউজারে অ্যালার্ট চালু করতে পারে, তাই এই লিংক পাঠান। লিংক ছাড়াও {name} আপনার ডিভাইস থেকে এসএমএস পাবে।",
+    inviteHelp: "{name} যেন ব্রাউজারে অ্যালার্ট চালু করতে পারে, তাই এই লিংক পাঠান। লিংক ছাড়াও {name} আপনার ডিভাইস থেকে এসএমএস পাবে।",
     inviteMessage:
       "{owner} আপনাকে SafeMate-এ বিশ্বস্ত মানুষ হিসেবে যোগ করেছে। কখনো বিপদে পড়লে তার লোকেশনসহ আপনাকে জানানো হবে। অ্যালার্ট চালু করতে এই লিংকটি খুলুন: {url}",
     sendSms: "এসএমএসে পাঠান",
@@ -1288,7 +1328,8 @@ export const bn: Strings = {
     nameLabel: "ডিভাইসের নাম",
     namePlaceholder: "আমার চাবির রিং",
     credsTitle: "এগুলো ডিভাইসে দিন",
-    smsNameNeeded: "আপনার নাম বাংলা অক্ষরে, যা ডিভাইসের এসএমএস দেখাতে পারে না। সেটিংসে ইংরেজি অক্ষরে নাম দিন, নইলে প্রিয়জনরা দেখবে \"Your SafeMate contact\"।",
+    smsNameNeeded:
+      'আপনার নাম বাংলা অক্ষরে, যা ডিভাইসের এসএমএস দেখাতে পারে না। সেটিংসে ইংরেজি অক্ষরে নাম দিন, নইলে প্রিয়জনরা দেখবে "Your SafeMate contact"।',
     toSettings: "সেটিংসে যান",
     credsWarning:
       "সিক্রেটটি শুধু একবার দেখানো হবে। এখনই কপি করে যিনি ডিভাইস সেট করছেন তাকে দিন। এটি যার কাছে থাকবে, সে আপনার নামে অ্যালার্ট পাঠাতে পারবে।",
@@ -1309,7 +1350,8 @@ export const bn: Strings = {
     empty: "এখনো কোনো অ্যালার্ট নেই।",
     delete: "ইতিহাস থেকে মুছুন",
     deleteTitle: "এই অ্যালার্ট মুছবেন?",
-    deleteBody: "এটা আপনার ইতিহাস থেকে মুছে যাবে, লোকেশন, সাউন্ড আর সময়রেখাসহ। আপনার মানুষদের কাছে যাওয়া নোটিফিকেশন আর SMS ফেরত আসবে না।",
+    deleteBody:
+      "এটা আপনার ইতিহাস থেকে মুছে যাবে, লোকেশন, সাউন্ড আর সময়রেখাসহ। আপনার মানুষদের কাছে যাওয়া নোটিফিকেশন আর SMS ফেরত আসবে না।",
     deleteConfirm: "মুছুন",
     usePin: "অ্যালার্ট পিন ব্যবহার করুন",
     source: {
@@ -1346,6 +1388,9 @@ export const bn: Strings = {
       duress: "আপনি গোপন পিন দিয়েছেন। সবাইকে সতর্ক করা হয়েছে",
       sms_from_phone: "এসএমএস খোলা হয়েছে: {names}",
       sms_from_server: "এসএমএস পাঠানো হয়েছে: {names}",
+      trip: "নিরাপদ যাত্রা: {time}-এর মধ্যে পৌঁছানোর খবর দেওয়া হয়নি",
+      tripNote: "গন্তব্য: {note}",
+      tripVehicle: "গাড়ি: {vehicle}",
     },
   },
 
@@ -1374,7 +1419,8 @@ export const bn: Strings = {
     audioLabel: "অ্যালার্টের সময় শব্দ রেকর্ড করুন",
     audioDenied: "মাইক্রোফোন বন্ধ করা আছে। ব্রাউজারের সেটিংসে এই সাইটের জন্য চালু করে আবার চেষ্টা করুন।",
     audioUnsupported: "এই ব্রাউজারে শব্দ রেকর্ড করা যায় না।",
-    audioNote: "রেকর্ডিং পুলিশ বা আইনজীবীর কাজে আসতে পারে, তবে কীভাবে ব্যবহার হবে তা মামলার ওপর নির্ভর করে। SafeMate আইনি পরামর্শ দেয় না।",
+    audioNote:
+      "রেকর্ডিং পুলিশ বা আইনজীবীর কাজে আসতে পারে, তবে কীভাবে ব্যবহার হবে তা মামলার ওপর নির্ভর করে। SafeMate আইনি পরামর্শ দেয় না।",
     changePassword: "পাসওয়ার্ড বদলান",
     currentPassword: "বর্তমান পাসওয়ার্ড",
     newPassword: "নতুন পাসওয়ার্ড",
@@ -1402,8 +1448,10 @@ export const bn: Strings = {
   watch: {
     needsHelp: "{name}-এর সাহায্য দরকার",
     tripTitle: "{name} সময়মতো জানায়নি",
-    tripBody: "সে একটি নিরাপদ যাত্রা চালু করেছিল, {time}-এর মধ্যে পৌঁছানোর কথা ছিল, কিন্তু পৌঁছানোর খবর দেয়নি। তাকে ফোন করুন, বা তার শেষ লোকেশনে যান।",
+    tripBody:
+      "সে একটি নিরাপদ যাত্রা চালু করেছিল, {time}-এর মধ্যে পৌঁছানোর কথা ছিল, কিন্তু পৌঁছানোর খবর দেয়নি। তাকে ফোন করুন, বা তার শেষ লোকেশনে যান।",
     tripNote: "তার যাত্রা: {note}",
+    tripVehicle: "গাড়ি: {vehicle}",
     test: "এটি একটি পরীক্ষা। {name} দেখছে SafeMate ঠিকমতো কাজ করছে কি না। কিছু করার দরকার নেই।",
     iAmComing: "আমি আসছি",
     youAreComing: "আপনি জানিয়েছেন আপনি আসছেন। {name}-কে জানানো হয়েছে।",

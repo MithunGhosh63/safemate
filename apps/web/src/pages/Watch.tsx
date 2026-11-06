@@ -142,6 +142,9 @@ export function Watch() {
             {v.trip.note ? (
               <p className="mt-1 text-[15px] font-semibold text-ink">{f(s.watch.tripNote, { note: v.trip.note })}</p>
             ) : null}
+            {v.trip.vehicle ? (
+              <p className="mt-1 text-[15px] font-semibold text-ink">{f(s.watch.tripVehicle, { vehicle: v.trip.vehicle })}</p>
+            ) : null}
           </section>
         ) : null}
 

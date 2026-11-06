@@ -170,6 +170,8 @@ export type TripEndReason = "arrived" | "cancelled" | "alerted";
 /** What contacts see about the trip behind an alert. */
 export interface TripInfo {
   note: string | null;
+  /** the vehicle she is in (number), if she gave it */
+  vehicle: string | null;
   startedAt: string;
   dueAt: string;
 }
@@ -182,6 +184,8 @@ export interface Trip extends TripInfo {
   lastLocation: LocationPoint | null;
   /** people she lets follow the trip live */
   followers: TripFollower[];
+  /** she added a photo of the number plate */
+  vehiclePhoto: boolean;
 }
 
 export interface TripFollower {
@@ -202,6 +206,9 @@ export interface TripFollowView {
   ownerPhone: string;
   contactName: string;
   note: string | null;
+  vehicle: string | null;
+  /** a photo of the number plate: GET /api/follow/:token/photo (while the trip is on) */
+  vehiclePhoto: boolean;
   startedAt: string;
   dueAt: string;
   status: TripFollowStatus;
@@ -295,7 +302,15 @@ export interface AdminStats {
   at: string;
   users: { total: number; new7: number; active7: number; withPeople: number; withPush: number };
   contacts: { total: number; reachable: number };
-  alerts: { real7: number; test7: number; trip7: number; device7: number; open: number; answered7: number; medianAnswerSec: number | null };
+  alerts: {
+    real7: number;
+    test7: number;
+    trip7: number;
+    device7: number;
+    open: number;
+    answered7: number;
+    medianAnswerSec: number | null;
+  };
   use: { trips7: number; asks7: number; devices: number; audioAlerts7: number };
   server: {
     upSec: number;

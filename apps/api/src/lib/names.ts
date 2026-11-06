@@ -55,7 +55,7 @@ export function sealEventData(data: Record<string, unknown>, k?: Keys): Record<s
   if (Array.isArray(out.names)) out.names = out.names.map((n) => (typeof n === "string" ? seal(n) : n));
   return out;
 }
-const EVENT_FIELDS = ["name", "note", "contactName"];
+const EVENT_FIELDS = ["name", "note", "contactName", "vehicle"];
 
 /** Every column that holds a name or a note: [table, id column, column]. */
 export const NAME_COLUMNS: [string, string, string][] = [
@@ -66,6 +66,7 @@ export const NAME_COLUMNS: [string, string, string][] = [
   ["trip_followers", "id", "contact_name"],
   ["locate_requests", "id", "contact_name"],
   ["trips", "id", "note"],
+  ["trips", "id", "vehicle"],
 ];
 
 type Q = { query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }> };
@@ -76,7 +77,16 @@ type Q = { query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<st
  */
 export async function sealAllNames(c: Q, k: Keys): Promise<number> {
   let n = 0;
+  // A column added by a later migration doesn't exist yet when migration 019 runs.
+  const have = new Set(
+    (
+      await c.query(
+        "SELECT table_name || '.' || column_name AS c FROM information_schema.columns WHERE table_schema = current_schema()",
+      )
+    ).rows.map((r) => r.c as string),
+  );
   for (const [table, id, col] of NAME_COLUMNS) {
+    if (!have.has(`${table}.${col}`)) continue;
     const rows = (await c.query(`SELECT ${id} AS id, ${col} AS v FROM ${table} WHERE ${col} IS NOT NULL`)).rows;
     for (const r of rows) {
       const v = r.v as string;
@@ -85,7 +95,9 @@ export async function sealAllNames(c: Q, k: Keys): Promise<number> {
       n++;
     }
   }
-  const events = (await c.query("SELECT id, data FROM alert_events WHERE data ?| array['name', 'names', 'note', 'contactName']")).rows;
+  const events = (
+    await c.query("SELECT id, data FROM alert_events WHERE data ?| array['name', 'names', 'note', 'contactName', 'vehicle']")
+  ).rows;
   for (const e of events) {
     const plain = e.data as Record<string, unknown>;
     if (JSON.stringify(plain).includes(SEALED)) throw new Error("alert_events: a name could not be opened with these keys");

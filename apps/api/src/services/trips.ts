@@ -8,6 +8,8 @@ import { duressAlert, startAlert, watchUrl } from "./alerts.ts";
 import { enqueueJob } from "./jobs.ts";
 import { checkAlertPin } from "./pin.ts";
 import { sealName } from "../lib/names.ts";
+import { randomUUID } from "node:crypto";
+import { PHOTO_MAX_BYTES, photoAad, plateAad } from "./photos.ts";
 
 /**
  * Safe trip ("check-in timer"). She says how long she needs. At that time her phone gets a
@@ -20,6 +22,9 @@ interface TripRow {
   id: string;
   user_id: string;
   note: string | null;
+  vehicle: string | null;
+  vehicle_photo: Buffer | null;
+  vehicle_photo_mime: string | null;
   started_at: string;
   due_at: string;
   grace_sec: number;
@@ -41,6 +46,8 @@ function toTrip(r: TripRow, followers: TripFollower[] = []): Trip {
     followers,
     id: r.id,
     note: r.note,
+    vehicle: r.vehicle,
+    vehiclePhoto: !!r.vehicle_photo,
     startedAt: iso(r.started_at),
     dueAt: iso(r.due_at),
     graceSec: r.grace_sec,
@@ -125,7 +132,7 @@ async function tellFollowers(ctx: Ctx, tripId: string, kind: "start" | "arrived"
             kind === "start" ? `🧭 ${who} is on her way` : kind === "arrived" ? `✅ ${who} arrived safely` : `${who} ended her trip`,
           body:
             kind === "start"
-              ? `${t.note ? `${t.note}. ` : ""}She should arrive by ${dhakaTime(t.due_at)}. Tap to follow her on the map. ${who} রওনা দিয়েছে।`
+              ? `${t.note ? `${t.note}. ` : ""}${t.vehicle ? `Vehicle: ${t.vehicle}. ` : ""}She should arrive by ${dhakaTime(t.due_at)}. Tap to follow her on the map. ${who} রওনা দিয়েছে।`
               : kind === "arrived"
                 ? `She tapped "I'm here". ${who} নিরাপদে পৌঁছেছে।`
                 : "She ended her safe trip.",
@@ -142,7 +149,7 @@ async function tellFollowers(ctx: Ctx, tripId: string, kind: "start" | "arrived"
     if (!phone) continue;
     const text =
       kind === "start"
-        ? `SafeMate: ${whoSms} is on her way${t.note ? ` (${t.note})` : ""}, due by ${dhakaTime(t.due_at)}. Follow her: ${url}`
+        ? `SafeMate: ${whoSms} is on her way${t.note ? ` (${t.note})` : ""}${t.vehicle ? `, vehicle ${t.vehicle}` : ""}, due by ${dhakaTime(t.due_at)}. Follow her: ${url}`
         : kind === "arrived"
           ? `SafeMate: ${whoSms} arrived safely.`
           : `SafeMate: ${whoSms} ended her trip.`;
@@ -181,6 +188,8 @@ export async function getFollowView(ctx: Ctx, token: string): Promise<TripFollow
     ownerPhone: ctx.keys.openPhone(v.owner_phone_enc),
     contactName: v.contact_name,
     note: open ? v.note : null,
+    vehicle: open ? v.vehicle : null,
+    vehiclePhoto: open && !!v.vehicle_photo,
     startedAt: iso(v.started_at),
     dueAt: iso(v.due_at),
     status,
@@ -193,7 +202,7 @@ export async function getFollowView(ctx: Ctx, token: string): Promise<TripFollow
 export async function startTrip(
   ctx: Ctx,
   userId: string,
-  input: { minutes: number; note?: string; location?: LocationInput; followers?: string[] },
+  input: { minutes: number; note?: string; vehicle?: string; location?: LocationInput; followers?: string[] },
 ): Promise<Trip> {
   const trip = await tx(ctx.db, async (c) => {
     await c.query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE", [userId]);
@@ -202,8 +211,8 @@ export async function startTrip(
     const loc = input.location;
     const t = (
       await c.query<TripRow>(
-        `INSERT INTO trips(user_id, note, due_at, grace_sec, last_lat, last_lng, last_accuracy, last_located_at)
-         VALUES ($1, $2, now() + make_interval(mins => $3::int), $4::int, $5, $6, $7, CASE WHEN $5::float8 IS NULL THEN NULL ELSE now() END)
+        `INSERT INTO trips(user_id, note, due_at, grace_sec, last_lat, last_lng, last_accuracy, last_located_at, vehicle)
+         VALUES ($1, $2, now() + make_interval(mins => $3::int), $4::int, $5, $6, $7, CASE WHEN $5::float8 IS NULL THEN NULL ELSE now() END, $8)
          RETURNING *`,
         [
           userId,
@@ -213,6 +222,7 @@ export async function startTrip(
           loc?.lat ?? null,
           loc?.lng ?? null,
           loc?.accuracy ?? null,
+          sealName(input.vehicle || null),
         ],
       )
     ).rows[0]!;
@@ -276,10 +286,10 @@ export async function addTripLocation(ctx: Ctx, userId: string, tripId: string, 
 }
 
 /** Ends the trip and forgets where she went: nothing about a finished trip is kept. */
-const END_SQL = `UPDATE trips SET ended_at = now(), end_reason = $2, alert_id = $3, note = NULL,
+const END_SQL = `UPDATE trips SET ended_at = now(), end_reason = $2, alert_id = $3, note = NULL, vehicle = NULL, vehicle_photo = NULL, vehicle_photo_mime = NULL,
   last_lat = NULL, last_lng = NULL, last_accuracy = NULL, last_located_at = NULL WHERE id = $1`;
 
-const info = (t: TripRow): TripInfo => ({ note: t.note, startedAt: iso(t.started_at), dueAt: iso(t.due_at) });
+const info = (t: TripRow): TripInfo => ({ note: t.note, vehicle: t.vehicle, startedAt: iso(t.started_at), dueAt: iso(t.due_at) });
 
 function lastLocation(t: TripRow): LocationInput | undefined {
   if (t.last_lat === null || t.last_lng === null || !t.last_located_at) return undefined;
@@ -307,6 +317,7 @@ export async function endTrip(
       // so the overdue job can't start a second alert at the same moment.
       // Quiet start: duressAlert warns everyone at once with the "may be forced" message.
       const r = await startAlert(ctx, { userId, source: "trip_timer", location: lastLocation(t), trip: info(t), quiet: true });
+      await platePhotoToAlert(ctx, c, t, r.alert.id);
       await duressAlert(ctx, r.alert.id);
       silentAlertId = r.alert.id;
       await c.query(END_SQL, [t.id, input.reason, r.alert.id]);
@@ -358,6 +369,58 @@ export async function tripOverdue(ctx: Ctx, tripId: string, dueAt: string): Prom
     if (!t) return;
     // If this fails, the transaction rolls back and the job runs again (an open alert is reused).
     const r = await startAlert(ctx, { userId: t.user_id, source: "trip_timer", location: lastLocation(t), trip: info(t) });
+    await platePhotoToAlert(ctx, c, t, r.alert.id);
     await c.query(END_SQL, [t.id, "alerted", r.alert.id]);
   });
+}
+
+// ---------------------------------------------------------------------------
+// Number plate photo
+// ---------------------------------------------------------------------------
+
+/** When the trip turns into an alert, the plate photo becomes one of its photos (before END_SQL forgets it). */
+async function platePhotoToAlert(ctx: Ctx, c: Queryable, t: TripRow, alertId: string): Promise<void> {
+  if (!t.vehicle_photo || !t.vehicle_photo_mime) return;
+  const data = ctx.keys.openBytes(t.vehicle_photo, plateAad(t.id));
+  const id = randomUUID();
+  await c.query("INSERT INTO alert_photos(id, alert_id, mime, bytes, data) VALUES ($1, $2, $3, $4, $5)", [
+    id,
+    alertId,
+    t.vehicle_photo_mime,
+    data.length,
+    ctx.keys.sealBytes(data, photoAad(alertId, id)),
+  ]);
+}
+
+/** A photo of the number plate for her open trip (already shrunk by her phone). Replaces an earlier one. */
+export async function setTripPhoto(ctx: Ctx, userId: string, tripId: string, p: { mime: string; data: Buffer }): Promise<void> {
+  if (p.data.length === 0 || p.data.length > PHOTO_MAX_BYTES) throw badRequest("photo_size");
+  const r = await ctx.db.query(
+    "UPDATE trips SET vehicle_photo = $3, vehicle_photo_mime = $4 WHERE id = $1 AND user_id = $2 AND ended_at IS NULL",
+    [tripId, userId, ctx.keys.sealBytes(p.data, plateAad(tripId)), p.mime],
+  );
+  if (!r.rowCount) throw notFound("trip_not_found");
+}
+
+/** The plate photo while the trip is on. `userId` = hers; otherwise a follower who has the link. */
+export async function readTripPhoto(ctx: Ctx, tripId: string, userId?: string): Promise<{ mime: string; data: Buffer }> {
+  const t = (
+    await ctx.db.query<{ vehicle_photo: Buffer | null; vehicle_photo_mime: string | null }>(
+      "SELECT vehicle_photo, vehicle_photo_mime FROM trips WHERE id = $1 AND ended_at IS NULL AND ($2::uuid IS NULL OR user_id = $2)",
+      [tripId, userId ?? null],
+    )
+  ).rows[0];
+  if (!t?.vehicle_photo || !t.vehicle_photo_mime) throw notFound("photo_not_found");
+  return { mime: t.vehicle_photo_mime, data: ctx.keys.openBytes(t.vehicle_photo, plateAad(tripId)) };
+}
+
+/** Follower link → trip id, only while the trip is on. */
+export async function followTripId(ctx: Ctx, token: string): Promise<string | null> {
+  const id = ctx.keys.verifyLink("follow", token);
+  if (!id) return null;
+  const r = await ctx.db.query<{ trip_id: string }>(
+    "SELECT f.trip_id FROM trip_followers f JOIN trips t ON t.id = f.trip_id WHERE f.id = $1 AND t.ended_at IS NULL",
+    [id],
+  );
+  return r.rows[0]?.trip_id ?? null;
 }
