@@ -1,4 +1,5 @@
 import { z } from "zod";
+import path from "node:path";
 
 const Env = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
@@ -25,6 +26,11 @@ const Env = z.object({
   MAP_TILE_ATTRIBUTION: z.string().default("© OpenStreetMap"),
   /** Nearby police stations and hospitals on the contact's alert page (OpenStreetMap data). Empty: off. */
   OVERPASS_URL: z.string().default("https://overpass-api.de/api/interpreter"),
+  /** Daily database backups made by the server (laptop setups). Relative to apps/api; "" turns them off (Docker has its own). */
+  BACKUP_DIR: z.string().default("../../backups"),
+  BACKUP_KEEP_DAYS: z.coerce.number().int().min(1).max(365).default(14),
+  /** folder with pg_dump / pg_restore, if they are not on the PATH */
+  PG_BIN: z.string().optional(),
   /** Shown on the privacy and terms pages as the address for questions and data requests. */
   SUPPORT_EMAIL: z.string().optional().default(""),
   /** SMS gateway: none | log (prints to the server log) | smsnetbd (sms.net.bd / Alpha SMS) | bulksmsbd */
@@ -56,6 +62,8 @@ export interface Config {
   /** Overpass API endpoint for nearby police / hospitals; "" turns the feature off */
   overpassUrl: string;
   supportEmail: string;
+  /** daily backups by the server; dir "" = off */
+  backup: { dir: string; keepDays: number; pgBin?: string };
   sms: { provider: "none" | "log" | "smsnetbd" | "bulksmsbd"; apiKey: string; senderId: string; dailyLimit: number; alerts: boolean };
   /** worker poll interval for jobs (ms) */
   jobPollMs: number;
@@ -89,6 +97,11 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     map: { tileUrl: e.MAP_TILE_URL, attribution: e.MAP_TILE_ATTRIBUTION, imgSrc: tileImgSrc(e.MAP_TILE_URL) },
     overpassUrl: e.OVERPASS_URL,
     supportEmail: e.SUPPORT_EMAIL.trim(),
+    backup: {
+      dir: e.NODE_ENV === "test" || !e.BACKUP_DIR.trim() ? "" : path.resolve(e.BACKUP_DIR.trim()),
+      keepDays: e.BACKUP_KEEP_DAYS,
+      pgBin: e.PG_BIN?.trim() || undefined,
+    },
     sms: {
       // Development and tests print SMS to the log; production sends nothing until a gateway is set.
       provider: e.SMS_PROVIDER ?? (isProd ? "none" : "log"),

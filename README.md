@@ -148,6 +148,16 @@ Keep both keys in a password manager until the change is done, and a copy of the
 
 ## Backups
 
+On a laptop (`npm start`, `npm run tunnel`), the server itself saves the database once a day into `./backups` and keeps 14 days (`BACKUP_DIR`, `BACKUP_KEEP_DAYS`); after the laptop was off, the next one is made a minute after start. It needs PostgreSQL's `pg_dump`, which comes with PostgreSQL (on Windows it is found in `C:\Program Files\PostgreSQL\<version>\bin`; otherwise set `PG_BIN`). By hand:
+
+```bash
+npm run backup                 # one backup now
+npm run backup -- --list       # what is there
+npm run restore -- backups/safemate-YYYYMMDD-HHMMSS.dump --yes   # stop SafeMate first
+```
+
+Copy the `backups` folder somewhere else now and then (a USB stick, Google Drive): a backup on the same laptop doesn't survive a dead laptop.
+
 With Docker Compose the `backup` service saves the database every 24 hours into `./backups` and keeps 14 days (`BACKUP_KEEP_DAYS`). Copy that folder off the server as well (for example with rclone to cloud storage).
 
 Restore (stop the app first):

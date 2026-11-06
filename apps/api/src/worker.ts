@@ -3,6 +3,7 @@ import { escalate, purgeOldLocations } from "./services/alerts.ts";
 import { purgeOldAudio } from "./services/audio.ts";
 import { purgeLocate } from "./services/locate.ts";
 import { remindTests } from "./services/reminders.ts";
+import { listBackups, makeBackup, saveBackupStatus } from "./services/backup.ts";
 import { enqueueJob } from "./services/jobs.ts";
 import { tripDue, tripOverdue } from "./services/trips.ts";
 
@@ -36,6 +37,32 @@ export function setupJobs(ctx: Ctx): void {
     if (purged) ctx.log(`cleanup: removed location trails of ${purged} old alerts`);
     await enqueueJob(ctx.db, "cleanup", {}, new Date(Date.now() + 10 * 60_000));
   });
+}
+
+/** Daily backup (laptop setups; Docker has its own backup service and turns this off). */
+export function registerBackupJob(ctx: Ctx): void {
+  const b = ctx.config.backup;
+  if (!b.dir) return;
+  ctx.jobs.on("backup", async () => {
+    const s = await makeBackup({ databaseUrl: ctx.config.databaseUrl, ...b });
+    await saveBackupStatus(ctx.db, s);
+    ctx.log(s.ok ? `[backup] ok ${s.file} (${Math.round((s.bytes ?? 0) / 1024)} KB)` : `[backup] FAILED: ${s.error}`);
+    // A failed backup is tried again in an hour, a good one in a day.
+    await enqueueJob(ctx.db, "backup", {}, new Date(Date.now() + (s.ok ? 24 * 3600_000 : 3600_000)));
+  });
+}
+
+/**
+ * Exactly one future backup job. After the laptop was off for a while, the next backup is due
+ * a day after the newest file, or in a minute if that has passed.
+ */
+export async function ensureBackupScheduled(ctx: Ctx): Promise<void> {
+  if (!ctx.config.backup.dir) return;
+  const r = await ctx.db.query("SELECT 1 FROM jobs WHERE kind = 'backup' AND done_at IS NULL LIMIT 1");
+  if (r.rowCount) return;
+  const newest = (await listBackups(ctx.config.backup.dir))[0];
+  const due = Math.max(Date.now() + 60_000, (newest?.at.getTime() ?? 0) + 24 * 3600_000);
+  await enqueueJob(ctx.db, "backup", {}, new Date(due));
 }
 
 /** Make sure exactly one future cleanup job exists. */

@@ -9,7 +9,9 @@
     "start": "node --env-file-if-exists=../../.env dist/server.js",
     "migrate": "tsx --env-file-if-exists=../../.env src/db/migrate.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "backup": "tsx --env-file-if-exists=../../.env src/cli/backup.ts",
+    "restore": "tsx --env-file-if-exists=../../.env src/cli/restore.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

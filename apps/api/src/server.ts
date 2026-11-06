@@ -6,7 +6,7 @@ import { ensureKeys } from "./db/keys.ts";
 import { migrate } from "./db/migrator.ts";
 import { Keys } from "./lib/crypto.ts";
 import { createPool } from "./db/pool.ts";
-import { ensureCleanupScheduled, setupJobs } from "./worker.ts";
+import { ensureBackupScheduled, ensureCleanupScheduled, registerBackupJob, setupJobs } from "./worker.ts";
 
 const config = loadConfig();
 const db = createPool(config.databaseUrl);
@@ -28,7 +28,10 @@ if (!ctx.push.enabled) console.log("[push] VAPID keys not set: notifications to 
 const app = await buildApp(ctx);
 await ctx.realtime.start();
 setupJobs(ctx);
+registerBackupJob(ctx);
 await ensureCleanupScheduled(ctx);
+await ensureBackupScheduled(ctx);
+if (ctx.config.backup.dir) console.log(`[backup] daily into ${ctx.config.backup.dir} (kept ${ctx.config.backup.keepDays} days)`);
 ctx.jobs.start();
 
 await app.listen({ port: config.port, host: config.host });

@@ -34,6 +34,7 @@ services:
     environment:
       NODE_ENV: ${NODE_ENV:-production}
       DATABASE_URL: postgres://safemate:${POSTGRES_PASSWORD:-safemate_dev}@db:5432/safemate
+      BACKUP_DIR: ""   # the backup service below does it
       APP_SECRET: ${APP_SECRET:?set APP_SECRET in .env (openssl rand -base64 48)}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
