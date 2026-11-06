@@ -21,8 +21,7 @@ export async function subscribeToPush(publicKey: string): Promise<PushSubscripti
   const reg = await navigator.serviceWorker.ready;
   const existing = await reg.pushManager.getSubscription();
   const sub =
-    existing ??
-    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) }));
+    existing ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) }));
   return sub.toJSON();
 }
 

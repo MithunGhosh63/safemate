@@ -446,14 +446,10 @@ function TripCard({ trip }: { trip: Trip }) {
             {s.trip.arrived}
           </Button>
           <div className="grid grid-cols-2 gap-2">
-            <Button tone="outline" busy={extend.isPending} onClick={() => extend.mutate()}>
+            <Button tone={overdue ? "outline" : "light"} busy={extend.isPending} onClick={() => extend.mutate()}>
               {s.trip.more}
             </Button>
-            <Button
-              tone="outline"
-              className={overdue ? "" : "border-white/30 bg-transparent text-white hover:border-white/60"}
-              onClick={() => finish("cancelled")}
-            >
+            <Button tone={overdue ? "outline" : "onDark"} onClick={() => finish("cancelled")}>
               {s.trip.cancel}
             </Button>
           </div>

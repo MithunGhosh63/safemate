@@ -65,7 +65,7 @@ export function Setup() {
           <ul className="mt-5 flex flex-col divide-y divide-line rounded-[var(--radius-soft)] border border-line bg-white">
             {contacts.map((c) => (
               <li key={c.id} className="flex items-center gap-3 px-4 py-3">
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-leaf-wash text-leaf" aria-hidden="true">
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-leaf-wash text-leaf-ink" aria-hidden="true">
                   <CheckIcon size={14} />
                 </span>
                 <span className="flex-1 text-[16px] font-semibold">{c.name}</span>
@@ -92,7 +92,7 @@ export function Setup() {
             <li key={c.id} className="flex items-center gap-3 px-4 py-3">
               <span className="min-w-0 flex-1">
                 <span className="block text-[16px] font-semibold">{c.name}</span>
-                <span className={`block text-[14px] ${c.pushEnabled ? "text-leaf" : "text-muted"}`}>
+                <span className={`block text-[14px] ${c.pushEnabled ? "text-leaf-ink" : "text-muted"}`}>
                   {c.pushEnabled ? s.setup.getsAlerts : s.setup.notYet}
                 </span>
               </span>

@@ -45,7 +45,7 @@ export function OfflineSos({
         <Initials name={c.name} className={big ? "bg-thread" : ""} />
         <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">{f(s.home.offlineSmsOne, { name: c.name })}</span>
         {texted.has(c.id) ? (
-          <span className="shrink-0 text-sm font-medium text-leaf">{s.active.smsDone}</span>
+          <span className="shrink-0 text-sm font-medium text-leaf-ink">{s.active.smsDone}</span>
         ) : (
           <MessageIcon size={22} className="shrink-0 text-thread" />
         )}
@@ -67,7 +67,7 @@ export function OfflineSos({
       </section>
 
       <div className="mx-auto w-full max-w-[34rem] flex-1 px-5 pt-5">
-        <p className={`text-[15px] ${pending.location ? "text-ink-2" : "font-medium text-[#7a5208]"}`}>
+        <p className={`text-[15px] ${pending.location ? "text-ink-2" : "font-medium text-turmeric"}`}>
           {pending.location ? s.home.offlineLocation : s.home.offlineNoLocation}
         </p>
 

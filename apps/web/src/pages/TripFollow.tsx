@@ -46,7 +46,7 @@ export function TripFollow() {
     v.status === "arrived"
       ? "bg-leaf"
       : v.status === "alerted"
-        ? "bg-[linear-gradient(165deg,#e4495a_0%,#dc3545_50%,#c42d3c_100%)]"
+        ? "hero-danger"
         : v.status === "overdue"
           ? "bg-[linear-gradient(165deg,#c9861c_0%,#9c6410_100%)]"
           : "hero-ink";

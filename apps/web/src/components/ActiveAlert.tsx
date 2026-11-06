@@ -30,9 +30,9 @@ function contactState(c: AlertContactState): State {
 const stateStyle: Record<State, string> = {
   coming: "bg-leaf text-white",
   cant_help: "bg-ink/10 text-muted",
-  opened: "bg-turmeric-wash text-[#7a5208]",
-  notified: "bg-turmeric-wash text-[#7a5208]",
-  sms: "bg-turmeric-wash text-[#7a5208]",
+  opened: "bg-turmeric-wash text-turmeric",
+  notified: "bg-turmeric-wash text-turmeric",
+  sms: "bg-turmeric-wash text-turmeric",
   waiting: "bg-ink/5 text-muted",
 };
 
@@ -98,10 +98,7 @@ export function ActiveAlert({ alert }: { alert: AlertDetail }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <section
-        className={`${isTest ? "hero-ink" : "bg-[linear-gradient(165deg,#e4495a_0%,#dc3545_50%,#c42d3c_100%)]"} safe-top px-5 pb-7 pt-6 text-white`}
-        aria-live="polite"
-      >
+      <section className={`${isTest ? "hero-ink" : "hero-danger"} safe-top px-5 pb-7 pt-6 text-white`} aria-live="polite">
         <div className="mx-auto max-w-[34rem]">
           <p className="text-[15px] opacity-90">{f(s.active.started, { time: rel(alert.startedAt, now) })}</p>
           <h1 className="mt-1 text-[28px] font-bold leading-tight">{isTest ? s.active.testOn : s.active.alertOn}</h1>
@@ -158,7 +155,7 @@ export function ActiveAlert({ alert }: { alert: AlertDetail }) {
           </div>
         ) : (
           <div className="rounded-[var(--radius-soft)] bg-turmeric-wash px-5 py-4">
-            <p className="text-[20px] font-bold text-[#7a5208]">{s.active.waiting}</p>
+            <p className="text-[20px] font-bold text-turmeric">{s.active.waiting}</p>
             {!isTest ? <p className="mt-1 text-[15px] text-ink-2">{f(s.active.nextRound, { min: minutes })}</p> : null}
           </div>
         )}

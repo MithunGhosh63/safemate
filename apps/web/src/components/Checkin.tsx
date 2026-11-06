@@ -125,7 +125,7 @@ export function CheckinSettings({
       <p className="text-[15px] text-ink-2">{s.checkin.body}</p>
       <div className="mt-4 flex items-center justify-between gap-3">
         <p className="text-[15px] font-medium">
-          {on ? <span className="font-semibold text-leaf">{s.settings.on}</span> : s.checkin.offNote}
+          {on ? <span className="font-semibold text-leaf-ink">{s.settings.on}</span> : s.checkin.offNote}
         </p>
         <Button
           size="sm"

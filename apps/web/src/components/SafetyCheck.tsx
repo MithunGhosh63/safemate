@@ -138,7 +138,7 @@ export function SafetyCheck({ onTest, testing }: { onTest: () => void; testing: 
     <section className="surface px-4 py-4" aria-labelledby="check-h">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-3 text-left">
         <span
-          className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${allSet ? "bg-leaf text-white" : "bg-turmeric-wash text-[#7a5208]"}`}
+          className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${allSet ? "bg-leaf text-white" : "bg-turmeric-wash text-turmeric"}`}
         >
           {allSet ? <CheckIcon size={20} /> : <span className="text-[15px] font-bold">{items.length - done}</span>}
         </span>
@@ -146,7 +146,7 @@ export function SafetyCheck({ onTest, testing }: { onTest: () => void; testing: 
           <span id="check-h" className="block text-[17px] font-semibold">
             {s.check.title}
           </span>
-          <span className={`block text-[14px] ${allSet ? "text-leaf" : "text-muted"}`}>
+          <span className={`block text-[14px] ${allSet ? "text-leaf-ink" : "text-muted"}`}>
             {allSet ? s.check.allSet : f(s.check.progress, { done, total: items.length })}
           </span>
         </span>
@@ -167,7 +167,7 @@ export function SafetyCheck({ onTest, testing }: { onTest: () => void; testing: 
             <li key={i.key} className="flex items-center gap-3 py-3">
               <span
                 aria-hidden="true"
-                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${i.ok ? "bg-leaf-wash text-leaf" : "border-2 border-ink/20"}`}
+                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${i.ok ? "bg-leaf-wash text-leaf-ink" : "border-2 border-ink/20"}`}
               >
                 {i.ok ? <CheckIcon size={14} /> : null}
               </span>

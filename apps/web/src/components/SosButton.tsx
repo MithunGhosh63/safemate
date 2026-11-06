@@ -71,8 +71,8 @@ export function SosButton({
           width: 188,
           height: 188,
           background: holding
-            ? "radial-gradient(circle at 38% 30%, #e24b5a 0%, #b62736 62%, #8f1c29 100%)"
-            : "radial-gradient(circle at 38% 30%, #f26674 0%, #dc3545 58%, #b02a37 100%)",
+            ? "radial-gradient(circle at 38% 30%, #d84452 0%, #a8202f 62%, #85161f 100%)"
+            : "radial-gradient(circle at 38% 30%, #ec5866 0%, #cc2b3b 58%, #a01f2d 100%)",
           // A white rim keeps the red apart from a light or a coloured background.
           boxShadow: `${onDark ? "" : "0 0 0 6px #fff, "}inset 0 2px 1px rgb(255 255 255 / 0.28), inset 0 -10px 18px rgb(80 8 14 / 0.28), 0 22px 44px -14px rgb(176 42 55 / 0.85)`,
         }}

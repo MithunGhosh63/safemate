@@ -3,61 +3,81 @@
 @import "@fontsource/hind-siliguri/500.css";
 @import "@fontsource/hind-siliguri/600.css";
 @import "@fontsource/hind-siliguri/700.css";
+/* English headings (Latin only: Bangla falls back to Hind Siliguri). */
+@import "@fontsource/manrope/latin-600.css";
+@import "@fontsource/manrope/latin-700.css";
 
 @theme {
   --font-sans: "Hind Siliguri", system-ui, sans-serif;
 
-  /* SafeMate palette (brand guide, November 2026) */
-  --color-ink: #211a32; /* text */
+  /* SafeMate colour system (docs/DECISIONS.md D50): deep purple, lavender and white;
+     emergency red only for SOS and danger. */
+  --font-display: "Manrope", "Hind Siliguri", system-ui, sans-serif;
+
+  --color-ink: #211a32; /* headings, important text */
   --color-ink-deep: #150f22;
-  --color-ink-2: #4a4160;
-  --color-muted: #6e6787;
-  --color-line: #e8e3f5;
-  --color-paper: #f8f6ff; /* background */
+  --color-ink-2: #393246; /* body text */
+  --color-muted: #716a80; /* descriptions */
+  --color-faint: #a49caf; /* placeholders, inactive icons */
+  --color-line: #e8e2f0; /* borders, dividers */
+  --color-paper: #f8f6ff; /* app background */
   --color-card: #ffffff;
+  --color-card-2: #f3eeff; /* secondary card */
 
-  --color-brand: #6c3ce9; /* primary: buttons, selected, links */
-  --color-brand-deep: #5a2dd1;
-  --color-brand-soft: #b99aff; /* accent */
-  --color-brand-wash: #efe9ff; /* icon circles, chips */
+  --color-brand: #6c3ce9; /* primary purple */
+  --color-brand-deep: #5829d5; /* hover, links hover */
+  --color-brand-press: #4820b8; /* pressed */
+  --color-brand-soft: #b99aff; /* secondary lavender */
+  --color-brand-wash: #ede5ff; /* light lavender: selected, soft backgrounds */
+  --color-brand-tint: #f1ebff; /* active nav, outline hover */
+  --color-night: #210e50; /* deep purple: tops of screens */
 
-  --color-thread: #dc3545; /* emergency: SOS, alerts */
-  --color-thread-deep: #b02a37;
-  --color-thread-wash: #fdecee;
+  --color-thread: #dc3545; /* emergency red */
+  --color-thread-deep: #b42332; /* danger text */
+  --color-thread-wash: #fdebed;
 
-  --color-turmeric: #b97a12; /* waiting (text-safe shade) */
-  --color-turmeric-bright: #e3a13a;
-  --color-turmeric-wash: #fcf3e3;
+  --color-turmeric: #956000; /* warning text */
+  --color-turmeric-bright: #f2a900;
+  --color-turmeric-wash: #fff5db;
 
-  --color-leaf: #2e7a57; /* help coming, safe */
-  --color-leaf-wash: #e6f2ec;
+  --color-leaf: #159b65; /* safe, help coming */
+  --color-leaf-ink: #137a4e; /* safe text */
+  --color-leaf-wash: #e7f7ef;
+
+  --color-info: #3182ce;
+  --color-info-ink: #245d9c;
+  --color-info-wash: #eaf3ff;
 
   --radius-soft: 14px;
   --radius-pill: 999px;
 
-  /* violet-tinted shadows: depth that belongs to the palette, not a grey drop shadow */
-  --shadow-card: 0 1px 2px rgb(108 60 233 / 0.05), 0 10px 26px -16px rgb(76 40 170 / 0.22);
-  --shadow-float: 0 16px 40px -16px rgb(76 40 170 / 0.38), 0 2px 8px rgb(76 40 170 / 0.07);
+  /* subtle shadows: thin lavender-grey edges do most of the work */
+  --shadow-card: 0 1px 2px rgb(33 26 50 / 0.04), 0 6px 18px -12px rgb(33 26 50 / 0.14);
+  --shadow-float: 0 12px 30px -14px rgb(33 26 50 / 0.25), 0 2px 6px rgb(33 26 50 / 0.05);
 }
 
 @layer components {
   /* A card: white, a hairline edge and a soft violet shadow. */
   .surface {
     background: var(--color-card);
-    border: 1px solid rgb(232 227 245 / 0.9);
+    border: 1px solid var(--color-line);
     border-radius: 20px;
     box-shadow: var(--shadow-card);
   }
-  /* The brand panel: primary violet with a soft light from the top corner. */
+  /* Brand gradient: welcome screen, the safe-trip card. */
   .hero-ink {
-    background:
-      radial-gradient(80% 60% at 100% 0%, rgb(185 154 255 / 0.45), transparent 65%),
-      linear-gradient(165deg, #7848ef 0%, #6c3ce9 45%, #5a2dd1 100%);
+    background: linear-gradient(135deg, #6c3ce9 0%, #8d63f4 100%);
   }
-  /* Home: a light lavender wash behind the greeting and the SOS. */
-  .hero-light {
-    background:
-      radial-gradient(60% 45% at 50% 62%, rgb(220 53 69 / 0.1), transparent 70%), linear-gradient(180deg, #efe9ff 0%, #f8f6ff 100%);
+  /* Deep purple: the top of Home and of every page. */
+  .hero-deep {
+    background: linear-gradient(160deg, #210e50 0%, #3b1d8c 58%, #6c3ce9 100%);
+  }
+  .page-head {
+    background: linear-gradient(160deg, #210e50 0%, #3b1d8c 70%, #5a35c9 100%);
+  }
+  /* Emergency gradient: an alert that is on. */
+  .hero-danger {
+    background: linear-gradient(135deg, #dc3545 0%, #a71d2a 100%);
   }
 }
 
@@ -71,6 +91,13 @@
     font-size: 16px;
     line-height: 1.6;
     min-height: 100dvh;
+  }
+  h1,
+  h2,
+  h3,
+  .font-bold {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
   }
   h1,
   h2,

@@ -10,15 +10,22 @@ import { useNavigate } from "react-router";
 import { useI18n } from "../lib/i18n";
 import { BackIcon } from "./Icons";
 
-type Tone = "ink" | "thread" | "leaf" | "quiet" | "outline";
+type Tone = "ink" | "soft" | "thread" | "leaf" | "quiet" | "outline" | "light" | "onDark";
 
 const tones: Record<Tone, string> = {
-  ink: "bg-brand text-white shadow-[0_10px_20px_-12px_rgb(108_60_233/0.8)] hover:bg-brand-deep disabled:bg-brand/40 disabled:shadow-none",
+  // primary purple
+  ink: "bg-brand text-white shadow-[0_8px_18px_-12px_rgb(108_60_233/0.7)] hover:bg-brand-deep active:bg-brand-press disabled:bg-brand/40 disabled:shadow-none",
+  // secondary: light lavender with purple text
+  soft: "bg-brand-wash text-brand hover:bg-[#dfd2ff] disabled:text-faint",
+  // emergency red: SOS and danger only
   thread:
-    "bg-thread text-white shadow-[0_10px_20px_-12px_rgb(176_42_55/0.75)] hover:bg-thread-deep disabled:bg-thread/40 disabled:shadow-none",
-  leaf: "bg-leaf text-white shadow-[0_10px_20px_-12px_rgb(46_122_87/0.75)] hover:brightness-95 disabled:bg-leaf/40 disabled:shadow-none",
+    "bg-thread text-white shadow-[0_8px_18px_-12px_rgb(220_53_69/0.7)] hover:bg-[#c82333] active:bg-[#a71d2a] disabled:bg-thread/40 disabled:shadow-none",
+  leaf: "bg-leaf text-white shadow-[0_8px_18px_-12px_rgb(21_155_101/0.7)] hover:brightness-95 disabled:bg-leaf/40 disabled:shadow-none",
   quiet: "bg-transparent text-ink hover:bg-ink/5 disabled:text-muted",
-  outline: "bg-card text-brand border-[1.5px] border-brand/45 hover:border-brand disabled:border-line disabled:text-muted",
+  outline: "bg-transparent text-brand border border-brand hover:bg-brand-tint disabled:border-line disabled:text-faint",
+  // on a purple or dark panel
+  light: "bg-white text-brand hover:bg-brand-tint disabled:text-faint",
+  onDark: "bg-transparent text-white border border-white/45 hover:border-white/80",
 };
 
 export function buttonClasses(tone: Tone = "ink", size: "md" | "lg" | "sm" = "md", block = false): string {
@@ -27,7 +34,7 @@ export function buttonClasses(tone: Tone = "ink", size: "md" | "lg" | "sm" = "md
     md: "h-12 px-5 text-base",
     lg: "h-14 px-6 text-lg",
   };
-  return `inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-[transform,background-color,border-color] duration-150 active:scale-[0.98] disabled:active:scale-100 ${sizes[size]} ${tones[tone]} ${block ? "w-full" : ""}`;
+  return `inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-[transform,background-color,border-color] duration-150 active:scale-[0.98] disabled:active:scale-100 ${sizes[size]} ${tones[tone]} ${block ? "w-full" : ""}`;
 }
 
 export const Button = forwardRef<
@@ -77,7 +84,7 @@ export const Field = forwardRef<
         id={id}
         aria-invalid={!!error}
         aria-describedby={describedBy}
-        className={`h-12 rounded-[var(--radius-soft)] border bg-card px-4 text-base text-ink shadow-[0_1px_2px_rgb(76_40_170/0.04)] outline-none transition-[border-color,box-shadow] placeholder:text-muted/70 focus:border-brand focus:ring-4 focus:ring-brand/15 ${error ? "border-thread" : "border-line"}`}
+        className={`h-12 rounded-[var(--radius-soft)] border bg-card px-4 text-base text-ink shadow-[0_1px_2px_rgb(76_40_170/0.04)] outline-none transition-[border-color,box-shadow] placeholder:text-faint focus:border-brand focus:ring-4 focus:ring-brand/15 ${error ? "border-thread" : "border-line"}`}
         {...rest}
       />
       {error ? (
@@ -120,10 +127,10 @@ export function SelectField({
 
 export function Notice({ tone = "info", children }: { tone?: "info" | "warn" | "error" | "ok"; children: ReactNode }) {
   const styles = {
-    info: "bg-ink/5 text-ink",
-    warn: "bg-turmeric-wash text-[#7a5208]",
+    info: "bg-info-wash text-info-ink",
+    warn: "bg-turmeric-wash text-turmeric",
     error: "bg-thread-wash text-thread-deep",
-    ok: "bg-leaf-wash text-leaf",
+    ok: "bg-leaf-wash text-leaf-ink",
   };
   return (
     <div role={tone === "error" ? "alert" : "status"} className={`rounded-[var(--radius-soft)] px-4 py-3 text-[15px] ${styles[tone]}`}>
@@ -137,12 +144,13 @@ export function Page({ title, back, action, children }: { title: string; back?: 
   const nav = useNavigate();
   const { s } = useI18n();
   return (
-    <div className="mx-auto w-full max-w-[34rem] px-5 pb-8 pt-4">
-      <header className="mb-5 flex min-h-11 items-center gap-2">
+    <div className="mx-auto w-full max-w-[34rem] px-5 pb-8">
+      {/* The deep purple top, as on Home (it also fills the notch). */}
+      <header className="page-head safe-top -mx-5 mb-5 flex min-h-11 items-center gap-2 rounded-b-[28px] px-5 pb-7 pt-6 text-white">
         {back ? (
           <button
             onClick={() => nav(-1)}
-            className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-ink hover:bg-ink/5"
+            className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-white hover:bg-white/10"
             aria-label={s.back}
           >
             <BackIcon />
@@ -216,7 +224,7 @@ const AVATARS = [
   "bg-brand-wash text-brand-deep",
   "bg-[#fde6e2] text-[#9e2f1f]",
   "bg-[#e0f1e8] text-[#22654a]",
-  "bg-[#fbeed6] text-[#7a5208]",
+  "bg-[#fbeed6] text-turmeric",
   "bg-[#eee4f8] text-[#5b2f8a]",
   "bg-[#ddeff5] text-[#1f5d74]",
 ];

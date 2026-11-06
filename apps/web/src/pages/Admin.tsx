@@ -154,7 +154,7 @@ export function Admin() {
           <Notice tone="warn">{s.admin.backupNone}</Notice>
         ) : b.ok ? (
           <div className="flex items-center gap-2 text-[15px]">
-            <span className="grid h-6 w-6 place-items-center rounded-full bg-leaf-wash text-leaf" aria-hidden="true">
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-leaf-wash text-leaf-ink" aria-hidden="true">
               <CheckIcon size={14} />
             </span>
             {f(s.admin.backupOk, { time: dateTime(b.at), size: size(b.bytes ?? 0) })}

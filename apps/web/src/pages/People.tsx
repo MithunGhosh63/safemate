@@ -41,7 +41,7 @@ export function People() {
       title={s.people.title}
       action={
         list.length ? (
-          <Button size="sm" tone="ink" onClick={() => setEditing("new")} aria-label={s.people.add}>
+          <Button size="sm" tone="light" onClick={() => setEditing("new")} aria-label={s.people.add}>
             <PlusIcon size={18} />
             {s.people.add}
           </Button>
@@ -77,13 +77,13 @@ export function People() {
                     <p className="text-sm text-muted">
                       {s.people.relations[c.relation as keyof typeof s.people.relations] ?? c.relation}, {formatBdPhone(c.phone)}
                     </p>
-                    <p className={`text-sm ${c.pushEnabled ? "text-leaf" : "text-muted"}`}>
+                    <p className={`text-sm ${c.pushEnabled ? "text-leaf-ink" : "text-muted"}`}>
                       {c.pushEnabled ? s.people.notificationsOn : s.people.notificationsOff}
                     </p>
                     {c.phoneCheck === "wrong" ? (
                       <p className="text-sm font-semibold text-thread-deep">{s.people.numberWrong}</p>
                     ) : c.phoneCheck === "ok" ? (
-                      <p className="text-sm text-leaf">{s.people.numberOk}</p>
+                      <p className="text-sm text-leaf-ink">{s.people.numberOk}</p>
                     ) : null}
                   </button>
                   <div className="flex flex-col">

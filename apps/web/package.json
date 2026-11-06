@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@fontsource/hind-siliguri": "^5.3.0",
+    "@fontsource/manrope": "^5.3.0",
     "@safemate/shared": "*",
     "@tanstack/react-query": "^5.105.0",
     "leaflet": "^1.9.4",

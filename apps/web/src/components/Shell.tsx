@@ -93,12 +93,12 @@ export function Shell() {
       <FakeCallScreen />
       <SirenScreen />
       {!online && !focus ? (
-        <p role="status" className="safe-top bg-turmeric-wash px-5 py-2 text-center text-[14px] font-medium text-[#7a5208]">
+        <p role="status" className="safe-top bg-turmeric-wash px-5 py-2 text-center text-[14px] font-medium text-turmeric">
           {s.home.offlineBanner}
         </p>
       ) : null}
-      {/* Home draws its own header into the notch area. */}
-      <main className={`flex-1 ${focus ? "" : `${online && loc.pathname !== "/" ? "safe-top " : ""}${exitOn ? "pb-44" : "pb-28"}`}`}>
+      {/* Home and every page draw their own deep purple top into the notch area. */}
+      <main className={`flex-1 ${focus ? "" : `${exitOn ? "pb-44" : "pb-28"}`}`}>
         <Outlet />
       </main>
       {exitOn ? (
@@ -129,13 +129,13 @@ export function Shell() {
                   end={end}
                   className={({ isActive }) =>
                     `flex h-[56px] flex-col items-center justify-center gap-0.5 rounded-[20px] text-[12px] font-medium transition-colors ${
-                      isActive ? "bg-brand-wash font-semibold text-brand" : "text-muted hover:text-ink"
+                      isActive ? "bg-brand-tint font-semibold text-brand" : "text-muted hover:text-ink"
                     }`
                   }
                 >
                   {({ isActive }) => (
                     <>
-                      <Icon size={22} strokeWidth={isActive ? 2.2 : 1.8} />
+                      <Icon size={22} strokeWidth={isActive ? 2.2 : 1.8} className={isActive ? undefined : "text-faint"} />
                       <span>{label}</span>
                     </>
                   )}

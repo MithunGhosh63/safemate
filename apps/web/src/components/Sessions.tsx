@@ -57,7 +57,7 @@ export function SessionsSection() {
               <p className="text-[16px] font-semibold">
                 {name(x)}
                 {x.current ? (
-                  <span className="ml-2 rounded-full bg-leaf-wash px-2 py-0.5 text-[13px] font-semibold text-leaf">
+                  <span className="ml-2 rounded-full bg-leaf-wash px-2 py-0.5 text-[13px] font-semibold text-leaf-ink">
                     {s.sessions.thisOne}
                   </span>
                 ) : null}

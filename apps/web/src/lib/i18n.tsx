@@ -56,10 +56,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         // "{name}-এর": keep the Bangla suffix on the same line as the name (U+2060 word joiner).
         .replace(/\}-/g, "}-\u2060")
         .replace(/\{(\w+)\}/g, (_, k: string) => {
-        const v = vars[k];
-        if (v === undefined) return `{${k}}`;
-        return typeof v === "number" ? nf.format(v) : v;
-      });
+          const v = vars[k];
+          if (v === undefined) return `{${k}}`;
+          return typeof v === "number" ? nf.format(v) : v;
+        });
     const errorText = (err: unknown) => {
       const code = err instanceof ApiError ? err.code : "unknown";
       return (s.errors as Record<string, string>)[code] ?? s.errors.unknown;
@@ -107,8 +107,7 @@ export function useRelativeTime() {
 export function useDateTime() {
   const { locale } = useI18n();
   return useCallback(
-    (iso: string) =>
-      new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)),
+    (iso: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)),
     [locale],
   );
 }
@@ -116,8 +115,5 @@ export function useDateTime() {
 /** Join names: "Rima, Hasan and Nadia" */
 export function useNameList() {
   const { locale } = useI18n();
-  return useCallback(
-    (names: string[]) => new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(names),
-    [locale],
-  );
+  return useCallback((names: string[]) => new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(names), [locale]);
 }

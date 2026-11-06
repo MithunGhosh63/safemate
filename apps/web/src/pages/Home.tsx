@@ -101,12 +101,12 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
 
   return (
     <div className="flex w-full flex-col">
-      <section className="hero-light safe-top relative overflow-hidden px-5 pb-12 pt-5">
+      <section className="hero-deep safe-top relative overflow-hidden px-5 pb-12 pt-5 text-white">
         <div className="relative mx-auto max-w-[34rem]">
           <header className="relative z-10 flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h1 className="text-[24px] font-bold leading-tight">{f(s.home.greeting, { name: me.name.split(" ")[0] ?? me.name })}</h1>
-              <p className="mt-0.5 text-[15px] text-muted">{s.home.subtitle}</p>
+              <p className="mt-0.5 text-[15px] text-white/80">{s.home.subtitle}</p>
             </div>
             <Link
               to="/device"
@@ -137,7 +137,7 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
             </div>
             {/* Above the rings behind the SOS. */}
             <div className="relative z-10 flex flex-col items-center gap-4">
-              <p className="max-w-[26ch] text-center text-[17px] font-medium text-ink-2">{s.home.holdToAlert}</p>
+              <p className="max-w-[26ch] text-center text-[17px] font-medium text-white/85">{s.home.holdToAlert}</p>
               {start.error ? <Notice tone="error">{i.errorText(start.error)}</Notice> : null}
               {geo === "denied" ? <Notice tone="warn">{s.home.locationDenied}</Notice> : null}
             </div>
@@ -259,7 +259,7 @@ const ORBIT_ANGLES = [-150, -30, 160, 20];
 const ORBIT_R = 150;
 
 /**
- * Behind the SOS: soft violet rings (slowly breathing), and the people an SOS reaches, joined to it
+ * Behind the SOS: soft light rings (slowly breathing), and the people an SOS reaches, joined to it
  * by a thread: red for those told at once, violet for those told if nobody answers. Decoration only.
  */
 function SosBackdrop({ people, firstRound }: { people: string[]; firstRound: number }) {
@@ -272,9 +272,9 @@ function SosBackdrop({ people, firstRound }: { people: string[]; firstRound: num
     <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-0 w-0">
       <svg className="absolute overflow-visible" style={{ left: 0, top: 0 }} width="1" height="1">
         <g className="ring-breathe">
-          <circle r="182" fill="#ece5ff" opacity="0.7" />
-          <circle r="158" fill="#e4d9ff" opacity="0.75" />
-          <circle r="136" fill="#dacdff" opacity="0.8" />
+          <circle r="182" fill="#fff" opacity="0.05" />
+          <circle r="158" fill="#fff" opacity="0.07" />
+          <circle r="136" fill="#fff" opacity="0.09" />
         </g>
         <circle r={ORBIT_R} fill="none" stroke="#b99aff" strokeWidth="1.5" strokeDasharray="5 7" />
         {shown.map((_, k) => {

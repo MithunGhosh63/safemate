@@ -6,7 +6,8 @@
  */
 
 const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
-export const isIos = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && typeof document !== "undefined" && "ontouchend" in document);
+export const isIos =
+  /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && typeof document !== "undefined" && "ontouchend" in document);
 
 /** iPhone opens only the first number of a group link, so "everyone at once" is offered on Android only. */
 export const canSmsMany = !isIos;

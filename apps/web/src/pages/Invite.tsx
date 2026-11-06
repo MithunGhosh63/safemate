@@ -201,7 +201,7 @@ function PhoneCheck({ token, invite }: { token: string; invite: InviteView }) {
       </h2>
       <p className="mt-2 font-mono text-[22px] font-semibold tracking-wide">{invite.phoneHint}</p>
       {done ? (
-        <p className={`mt-2 text-[15px] ${invite.phoneCheck === "ok" ? "text-leaf" : "text-thread-deep"}`}>
+        <p className={`mt-2 text-[15px] ${invite.phoneCheck === "ok" ? "text-leaf-ink" : "text-thread-deep"}`}>
           {invite.phoneCheck === "ok" ? s.invite.phoneOk : f(s.invite.phoneWrongDone, { name: first })}{" "}
           <button type="button" className="font-medium text-ink-2 underline underline-offset-4" onClick={() => setAgain(true)}>
             {s.invite.phoneChange}

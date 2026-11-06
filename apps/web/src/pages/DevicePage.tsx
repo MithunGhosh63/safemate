@@ -143,7 +143,7 @@ function Secret({ label, value }: { label: string; value: string }) {
             setTimeout(() => setCopied(false), 1500);
           }}
         >
-          {copied ? <span className="text-xs font-semibold text-leaf">{s.copied}</span> : <CopyIcon size={18} />}
+          {copied ? <span className="text-xs font-semibold text-leaf-ink">{s.copied}</span> : <CopyIcon size={18} />}
         </button>
       </div>
     </div>

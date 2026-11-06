@@ -102,10 +102,7 @@ export function Watch() {
 
   return (
     <div className="flex min-h-dvh flex-col pb-10">
-      <header
-        className={`${v.isTest ? "hero-ink" : "bg-[linear-gradient(165deg,#e4495a_0%,#dc3545_50%,#c42d3c_100%)]"} safe-top px-5 pb-7 pt-5 text-white`}
-        aria-live="polite"
-      >
+      <header className={`${v.isTest ? "hero-ink" : "hero-danger"} safe-top px-5 pb-7 pt-5 text-white`} aria-live="polite">
         <div className="mx-auto max-w-[34rem]">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-[15px] font-medium">
@@ -132,7 +129,7 @@ export function Watch() {
 
         {v.trip && !v.duress ? (
           <section className="mb-4 rounded-[var(--radius-soft)] border border-turmeric/40 bg-turmeric-wash px-4 py-4">
-            <h2 className="text-[19px] font-bold text-[#7a5208]">{f(s.watch.tripTitle, { name: first })}</h2>
+            <h2 className="text-[19px] font-bold text-turmeric">{f(s.watch.tripTitle, { name: first })}</h2>
             <p className="mt-1 text-[15px] text-ink">
               {f(s.watch.tripBody, {
                 name: first,
@@ -150,7 +147,7 @@ export function Watch() {
 
         {v.checkinMissedAt && !v.duress ? (
           <section className="mb-4 rounded-[var(--radius-soft)] border border-turmeric/40 bg-turmeric-wash px-4 py-4">
-            <h2 className="text-[19px] font-bold text-[#7a5208]">{f(s.watch.checkinTitle, { name: first })}</h2>
+            <h2 className="text-[19px] font-bold text-turmeric">{f(s.watch.checkinTitle, { name: first })}</h2>
             <p className="mt-1 text-[15px] text-ink">
               {f(s.watch.checkinBody, {
                 time: new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(new Date(v.checkinMissedAt)),
@@ -281,7 +278,7 @@ export function Watch() {
             {s.watch.call999}
           </a>
 
-          {others.length ? <p className="text-[15px] text-leaf">{f(s.watch.alsoComing, { names: names(others) })}</p> : null}
+          {others.length ? <p className="text-[15px] text-leaf-ink">{f(s.watch.alsoComing, { names: names(others) })}</p> : null}
 
           {v.myAck === null ? (
             <button

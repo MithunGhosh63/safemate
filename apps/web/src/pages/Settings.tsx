@@ -203,7 +203,7 @@ export function Settings() {
         <div className="flex items-center justify-between gap-3">
           <p className="text-[15px] font-medium">{s.settings.myNotifications}</p>
           {pushState === "on" ? (
-            <span className="font-semibold text-leaf">{s.settings.on}</span>
+            <span className="font-semibold text-leaf-ink">{s.settings.on}</span>
           ) : (
             <Button size="sm" tone="outline" onClick={() => void enablePush()} disabled={pushState === "unsupported"}>
               {s.settings.turnOn}
@@ -233,7 +233,7 @@ export function Settings() {
           <p className="text-[15px] font-medium">{s.settings.audioLabel}</p>
           {me.settings.recordAudio ? (
             <span className="flex items-center gap-3">
-              <span className="font-semibold text-leaf">{s.settings.on}</span>
+              <span className="font-semibold text-leaf-ink">{s.settings.on}</span>
               <Button size="sm" tone="outline" onClick={() => update.mutate({ recordAudio: false })} disabled={update.isPending}>
                 {s.settings.turnOff}
               </Button>
@@ -581,7 +581,7 @@ function QuickExitSection() {
         <p className="text-[15px] font-medium">{s.quickExit.label}</p>
         {on ? (
           <span className="flex items-center gap-3">
-            <span className="font-semibold text-leaf">{s.settings.on}</span>
+            <span className="font-semibold text-leaf-ink">{s.settings.on}</span>
             <Button size="sm" tone="outline" onClick={() => setQuickExit(false)}>
               {s.settings.turnOff}
             </Button>
@@ -650,7 +650,7 @@ function RecoverySection({ me }: { me: Me }) {
             make.mutate();
           }}
         >
-          <p className={`text-[15px] font-medium ${me.recoveryCreatedAt ? "text-leaf" : ""}`}>
+          <p className={`text-[15px] font-medium ${me.recoveryCreatedAt ? "text-leaf-ink" : ""}`}>
             {me.recoveryCreatedAt ? f(s.recovery.made, { date: dateTime(me.recoveryCreatedAt) }) : s.recovery.none}
           </p>
           <Field
