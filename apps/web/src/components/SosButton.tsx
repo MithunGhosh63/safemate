@@ -50,7 +50,9 @@ export function SosButton({
             <path
               key={i}
               d={`M ${x0} ${y0} A ${R} ${R} 0 0 1 ${x1} ${y1}`}
-              stroke={on ? (onDark ? "#ff6b74" : "var(--color-thread)") : onDark ? "rgb(255 255 255 / 0.2)" : "var(--color-line)"}
+              stroke={
+                on ? (onDark ? "#ff6b74" : "var(--color-thread)") : onDark ? "rgb(255 255 255 / 0.2)" : "rgb(185 154 255 / 0.55)"
+              }
               strokeWidth={on ? 7 : 5}
               strokeLinecap="round"
               fill="none"
@@ -69,10 +71,10 @@ export function SosButton({
           width: 188,
           height: 188,
           background: holding
-            ? "radial-gradient(circle at 38% 30%, #d8434d 0%, #a51e29 62%, #86151f 100%)"
-            : "radial-gradient(circle at 38% 30%, #ee5a63 0%, #c62a35 58%, #9e1f2a 100%)",
-          boxShadow:
-            "inset 0 2px 1px rgb(255 255 255 / 0.28), inset 0 -10px 18px rgb(80 8 14 / 0.28), 0 22px 44px -14px rgb(158 31 42 / 0.85)",
+            ? "radial-gradient(circle at 38% 30%, #e24b5a 0%, #b62736 62%, #8f1c29 100%)"
+            : "radial-gradient(circle at 38% 30%, #f26674 0%, #dc3545 58%, #b02a37 100%)",
+          // A white rim keeps the red apart from a light or a coloured background.
+          boxShadow: `${onDark ? "" : "0 0 0 6px #fff, "}inset 0 2px 1px rgb(255 255 255 / 0.28), inset 0 -10px 18px rgb(80 8 14 / 0.28), 0 22px 44px -14px rgb(176 42 55 / 0.85)`,
         }}
       >
         <span className="flex flex-col items-center leading-tight">

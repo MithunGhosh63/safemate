@@ -68,7 +68,7 @@ export function Invite() {
               {[...q.data.invite.ownerName][0]}
             </span>
             <span className="stitch-x flex-1 text-thread" />
-            <span className="grid h-14 w-14 place-items-center rounded-full bg-ink text-lg font-bold text-white">
+            <span className="grid h-14 w-14 place-items-center rounded-full bg-brand text-lg font-bold text-white">
               {[...q.data.invite.contactName][0]}
             </span>
           </div>

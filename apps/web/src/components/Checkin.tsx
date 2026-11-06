@@ -34,7 +34,7 @@ export function CheckinCard({ top = false }: { top?: boolean }) {
   if (top) {
     if (today.state !== "waiting") return null;
     return (
-      <section aria-live="polite" className="mb-3 rounded-[22px] border-2 border-ink bg-card px-5 py-5">
+      <section aria-live="polite" className="mb-3 rounded-[22px] border-2 border-brand bg-card px-5 py-5">
         <h2 className="text-[22px] font-bold leading-tight">{s.checkin.waitingTitle}</h2>
         <p className="mt-1 text-[15.5px] text-ink-2">{f(s.checkin.waitingBody, { time: time(today.dueAt!) })}</p>
         <div className="mt-4 flex flex-col gap-2">
@@ -176,7 +176,7 @@ export function CheckinSettings({
                   <label
                     key={d}
                     className={`flex h-10 min-w-12 cursor-pointer items-center justify-center rounded-full border px-3 text-[15px] font-medium has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-turmeric-bright ${
-                      picked ? "border-ink bg-ink text-white" : "border-line bg-card text-ink"
+                      picked ? "border-brand bg-brand text-white" : "border-line bg-card text-ink"
                     }`}
                   >
                     <input type="checkbox" className="sr-only" checked={picked} onChange={() => toggleDay(d)} />

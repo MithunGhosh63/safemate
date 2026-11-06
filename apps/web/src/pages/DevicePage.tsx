@@ -64,7 +64,7 @@ export function DevicePage() {
         <ul className="mb-5 flex flex-col gap-3">
           {devices.map((d) => (
             <li key={d.id} className="surface flex items-center gap-4 px-4 py-3">
-              <span className="grid h-11 w-11 place-items-center rounded-full bg-ink text-white">
+              <span className="grid h-11 w-11 place-items-center rounded-full bg-brand text-white">
                 <DeviceIcon size={22} />
               </span>
               <div className="min-w-0 flex-1">

@@ -46,7 +46,7 @@ export function TripFollow() {
     v.status === "arrived"
       ? "bg-leaf"
       : v.status === "alerted"
-        ? "bg-[linear-gradient(165deg,#d63c47_0%,#ad202c_100%)]"
+        ? "bg-[linear-gradient(165deg,#e4495a_0%,#dc3545_50%,#c42d3c_100%)]"
         : v.status === "overdue"
           ? "bg-[linear-gradient(165deg,#c9861c_0%,#9c6410_100%)]"
           : "hero-ink";
@@ -134,7 +134,7 @@ export function TripFollow() {
         <div className="mt-6 flex flex-col gap-3">
           <a
             href={`tel:${v.ownerPhone}`}
-            className="flex h-12 items-center justify-center gap-2 rounded-[var(--radius-soft)] bg-ink text-[17px] font-semibold text-white"
+            className="flex h-12 items-center justify-center gap-2 rounded-[var(--radius-soft)] bg-brand text-[17px] font-semibold text-white"
           >
             <PhoneIcon size={20} />
             {f(s.watch.callHer, { name: first })} <span className="font-normal opacity-80">{formatBdPhone(v.ownerPhone)}</span>

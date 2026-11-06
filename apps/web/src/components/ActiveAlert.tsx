@@ -99,7 +99,7 @@ export function ActiveAlert({ alert }: { alert: AlertDetail }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <section
-        className={`${isTest ? "hero-ink" : "bg-[linear-gradient(165deg,#d63c47_0%,#ad202c_100%)]"} safe-top px-5 pb-7 pt-6 text-white`}
+        className={`${isTest ? "hero-ink" : "bg-[linear-gradient(165deg,#e4495a_0%,#dc3545_50%,#c42d3c_100%)]"} safe-top px-5 pb-7 pt-6 text-white`}
         aria-live="polite"
       >
         <div className="mx-auto max-w-[34rem]">
@@ -182,7 +182,7 @@ export function ActiveAlert({ alert }: { alert: AlertDetail }) {
                   href={smsHref([c.phone], onlineSms(me ? smsNameFor(me.name, me.smsName) || me.name : "", c.watchUrl!))}
                   onClick={() => smsOpened.mutate([c.contactId])}
                   className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold ${
-                    c.smsBy === "phone" ? "border border-line text-muted" : "bg-ink text-white"
+                    c.smsBy === "phone" ? "border border-line text-muted" : "bg-brand text-white"
                   }`}
                 >
                   <MessageIcon size={18} />

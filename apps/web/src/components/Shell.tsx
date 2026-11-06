@@ -97,7 +97,7 @@ export function Shell() {
           {s.home.offlineBanner}
         </p>
       ) : null}
-      {/* Home draws its own dark header into the notch area. */}
+      {/* Home draws its own header into the notch area. */}
       <main className={`flex-1 ${focus ? "" : `${online && loc.pathname !== "/" ? "safe-top " : ""}${exitOn ? "pb-44" : "pb-28"}`}`}>
         <Outlet />
       </main>
@@ -129,7 +129,7 @@ export function Shell() {
                   end={end}
                   className={({ isActive }) =>
                     `flex h-[56px] flex-col items-center justify-center gap-0.5 rounded-[20px] text-[12px] font-medium transition-colors ${
-                      isActive ? "bg-ink text-white shadow-[0_6px_14px_-8px_rgb(29_35_80/0.8)]" : "text-muted hover:text-ink"
+                      isActive ? "bg-brand-wash font-semibold text-brand" : "text-muted hover:text-ink"
                     }`
                   }
                 >

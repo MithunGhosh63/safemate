@@ -32,7 +32,7 @@ export function LocateCard() {
       {d.requests.map((r) => (
         <section key={r.id} className="surface p-4" aria-label={f(s.locate.asks, { name: r.contactName })}>
           <div className="flex items-start gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-white">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-white">
               <PinIcon size={19} />
             </span>
             <div>

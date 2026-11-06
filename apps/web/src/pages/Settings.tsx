@@ -5,7 +5,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { SessionsSection, sessionsKey } from "../components/Sessions";
-import { Button, Field, LanguageSwitch, Notice, Page } from "../components/ui";
+import { Button, Field, Initials, LanguageSwitch, Notice, Page } from "../components/ui";
+import { formatBdPhone } from "@safemate/shared/phone";
 import { ApiError, del, get, patch, post, put } from "../lib/api";
 import { fieldError, useDateTime, useI18n } from "../lib/i18n";
 import { clearOffline } from "../lib/offline";
@@ -47,7 +48,7 @@ function Choice<T extends number>({
             aria-pressed={o === value}
             onClick={() => onChange(o)}
             className={`h-10 min-w-12 rounded-full border px-4 text-[15px] font-medium ${
-              o === value ? "border-ink bg-ink text-white" : "border-line bg-card text-ink"
+              o === value ? "border-brand bg-brand text-white" : "border-line bg-card text-ink"
             }`}
           >
             {render(o)}
@@ -142,6 +143,14 @@ export function Settings() {
 
   return (
     <Page title={s.settings.title}>
+      {/* Who is signed in, at a glance (as in the brand design). */}
+      <div className="surface mb-4 flex items-center gap-4 px-5 py-4">
+        <Initials name={me.name} className="!h-14 !w-14 !text-[18px]" />
+        <div className="min-w-0">
+          <p className="truncate text-[18px] font-semibold">{me.name}</p>
+          <p className="text-[15px] text-muted">{formatBdPhone(me.phone)}</p>
+        </div>
+      </div>
       <Section title={s.settings.profile}>
         <form onSubmit={saveName} className="flex items-end gap-2">
           <Field label={s.auth.name} value={name} onChange={(e) => setName(e.target.value)} className="flex-1" />
@@ -609,7 +618,7 @@ function RecoverySection({ me }: { me: Me }) {
     <Section title={s.recovery.title}>
       <p className="text-[15px] text-ink-2">{s.recovery.body}</p>
       {code ? (
-        <div className="mt-4 rounded-[var(--radius-soft)] border-2 border-ink px-4 py-4 text-center">
+        <div className="mt-4 rounded-[var(--radius-soft)] border-2 border-brand px-4 py-4 text-center">
           <p className="text-[14px] font-medium text-muted">{s.recovery.yourCode}</p>
           <p className="mt-1 select-all whitespace-nowrap font-mono text-[20px] font-bold tracking-[0.04em]" aria-live="polite">
             {code}

@@ -40,7 +40,7 @@ export function NearbyHelp({ token, last }: { token: string; last: LocationPoint
           <li key={`${p.kind}-${p.lat}-${p.lng}`} className="surface flex items-center gap-3 px-3.5 py-3">
             <span
               className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-[14px] font-bold ${
-                p.kind === "police" ? "bg-[#e6e8fb] text-[#2b3486]" : "bg-thread-wash text-thread-deep"
+                p.kind === "police" ? "bg-brand-wash text-brand-deep" : "bg-thread-wash text-thread-deep"
               }`}
               aria-hidden="true"
             >
@@ -65,7 +65,7 @@ export function NearbyHelp({ token, last }: { token: string; last: LocationPoint
               href={directions(p)}
               target="_blank"
               rel="noreferrer noopener"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-white"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-white"
               aria-label={f(s.watch.directionsTo, { name: p.name })}
             >
               <PinIcon size={18} />

@@ -1,5 +1,5 @@
 /* SafeMate service worker: offline app shell + alert notifications. */
-const CACHE = "safemate-v3";
+const CACHE = "safemate-v4";
 
 /**
  * Install: keep everything the SOS screen needs on the phone, so SOS (and SMS from the phone)
@@ -10,7 +10,9 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
-      await cache.addAll(["/", "/manifest.webmanifest", "/icons/icon-192.png"]).catch(() => {});
+      await cache
+        .addAll(["/", "/manifest.webmanifest", "/icons/icon-192.png", "/brand/shield.webp", "/brand/shield-white.webp"])
+        .catch(() => {});
       const list = await fetch("/precache.json", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : []))
         .catch(() => []);

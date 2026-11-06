@@ -255,7 +255,7 @@ export function InvitePanel({ contact, ownerName }: { contact: Contact; ownerNam
           <p className="break-all rounded-[var(--radius-soft)] border border-line bg-card px-4 py-3 text-[14px] text-ink-2">{url}</p>
           <a
             href={smsHref}
-            className="flex h-12 items-center justify-center gap-2 rounded-[var(--radius-soft)] bg-ink text-base font-semibold text-white"
+            className="flex h-12 items-center justify-center gap-2 rounded-[var(--radius-soft)] bg-brand text-base font-semibold text-white"
           >
             <MessageIcon size={20} />
             {s.people.sendSms}

@@ -52,13 +52,13 @@ export function SafetyCheck({ onTest, testing }: { onTest: () => void; testing: 
       type="button"
       onClick={onClick}
       disabled={busy !== null || (key === "test" && testing)}
-      className="shrink-0 rounded-full bg-ink px-3.5 py-1.5 text-[14px] font-semibold text-white disabled:bg-ink/40"
+      className="shrink-0 rounded-full bg-brand px-3.5 py-1.5 text-[14px] font-semibold text-white disabled:bg-ink/40"
     >
       {label}
     </button>
   );
   const link = (label: string, to: string) => (
-    <Link to={to} className="shrink-0 rounded-full bg-ink px-3.5 py-1.5 text-[14px] font-semibold text-white">
+    <Link to={to} className="shrink-0 rounded-full bg-brand px-3.5 py-1.5 text-[14px] font-semibold text-white">
       {label}
     </Link>
   );

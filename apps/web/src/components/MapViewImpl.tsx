@@ -50,7 +50,9 @@ export default function MapViewImpl({
     if (!m) return;
     tiles.current?.remove();
     // Attribution is shown as HTML by Leaflet: escape the configured text.
-    tiles.current = L.tileLayer(tileUrl, { maxZoom: 19, attribution: escapeHtml(attribution), referrerPolicy: "no-referrer" }).addTo(m);
+    tiles.current = L.tileLayer(tileUrl, { maxZoom: 19, attribution: escapeHtml(attribution), referrerPolicy: "no-referrer" }).addTo(
+      m,
+    );
     tiles.current.bringToBack();
   }, [tileUrl, attribution]);
 

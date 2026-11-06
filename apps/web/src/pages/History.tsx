@@ -184,7 +184,7 @@ export function AlertDetailPage() {
                   {idx < a.events.length - 1 ? (
                     <span aria-hidden="true" className="stitch-y absolute left-[5px] top-4 h-full text-ink/25" />
                   ) : null}
-                  <span aria-hidden="true" className="mt-1.5 h-3 w-3 shrink-0 rounded-full bg-ink" />
+                  <span aria-hidden="true" className="mt-1.5 h-3 w-3 shrink-0 rounded-full bg-brand" />
                   <div>
                     <p className="font-medium">{text}</p>
                     <p className="text-sm text-muted">{dt(e.at)}</p>

@@ -15,7 +15,9 @@ const MUTE = (
 );
 const KEYPAD = (
   <>
-    {[5, 12, 19].flatMap((x) => [5, 11, 17].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.3" fill="currentColor" stroke="none" />))}
+    {[5, 12, 19].flatMap((x) =>
+      [5, 11, 17].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.3" fill="currentColor" stroke="none" />),
+    )}
     <circle cx="12" cy="22" r="1.3" fill="currentColor" stroke="none" />
   </>
 );
@@ -54,7 +56,7 @@ export function FakeCallSheet({ open, onClose }: { open: boolean; onClose: () =>
               <label
                 key={d}
                 className={`flex h-12 cursor-pointer items-center justify-center rounded-[var(--radius-soft)] border text-[15px] font-semibold has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-turmeric-bright ${
-                  delay === d ? "border-ink bg-ink text-white" : "border-line bg-card text-ink"
+                  delay === d ? "border-brand bg-brand text-white" : "border-line bg-card text-ink"
                 }`}
               >
                 <input type="radio" name="delay" checked={delay === d} onChange={() => setDelay(d)} className="sr-only" />
@@ -128,7 +130,17 @@ export function FakeCallScreen() {
                 <span
                   className={`grid h-16 w-16 place-items-center rounded-full ${pressed[label] ? "bg-white text-[#1f2b38]" : "bg-white/15 text-white"}`}
                 >
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <svg
+                    width="26"
+                    height="26"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
                     {icon}
                   </svg>
                 </span>

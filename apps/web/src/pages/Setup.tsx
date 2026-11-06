@@ -195,7 +195,7 @@ export function Setup() {
       </header>
       <div className="mt-3 flex gap-1" aria-hidden="true">
         {STEPS.map((x, k) => (
-          <span key={x} className={`h-1.5 flex-1 rounded-full ${k <= n ? "bg-ink" : "bg-ink/10"}`} />
+          <span key={x} className={`h-1.5 flex-1 rounded-full ${k <= n ? "bg-brand" : "bg-ink/10"}`} />
         ))}
       </div>
 

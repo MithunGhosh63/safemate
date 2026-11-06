@@ -96,7 +96,7 @@ function StartTrip({ canStart }: { canStart: boolean }) {
         }}
         className="surface flex w-full items-center gap-3.5 px-4 py-4 text-left transition-transform active:scale-[0.99]"
       >
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ink text-white shadow-[0_8px_16px_-10px_rgb(29_35_80/0.9)]">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand-wash text-brand">
           <TripIcon size={22} />
         </span>
         <span className="min-w-0">
@@ -120,7 +120,7 @@ function StartTrip({ canStart }: { canStart: boolean }) {
                 <label
                   key={m}
                   className={`flex h-12 cursor-pointer items-center justify-center rounded-[var(--radius-soft)] border text-[16px] font-semibold has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-turmeric-bright ${
-                    minutes === m ? "border-ink bg-ink text-white" : "border-line bg-card text-ink"
+                    minutes === m ? "border-brand bg-brand text-white" : "border-line bg-card text-ink"
                   }`}
                 >
                   <input
@@ -171,7 +171,11 @@ function StartTrip({ canStart }: { canStart: boolean }) {
                     <label
                       key={c.id}
                       className={`flex h-10 cursor-pointer items-center rounded-full border px-4 text-[15px] font-medium has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-turmeric-bright ${
-                        on ? "border-ink bg-ink text-white" : full ? "border-line bg-card text-muted" : "border-line bg-card text-ink"
+                        on
+                          ? "border-brand bg-brand text-white"
+                          : full
+                            ? "border-line bg-card text-muted"
+                            : "border-line bg-card text-ink"
                       }`}
                     >
                       <input
@@ -419,7 +423,7 @@ function TripCard({ trip }: { trip: Trip }) {
                         [phone],
                         `I'm on my way${trip.note ? ` (${trip.note})` : ""}${trip.vehicle ? `, vehicle ${trip.vehicle}` : ""}. Follow my trip on SafeMate: ${x.url}`,
                       )}
-                      className={`rounded-full px-3 py-1 text-[14px] font-semibold ${overdue ? "bg-ink text-white" : "bg-white text-ink"}`}
+                      className={`rounded-full px-3 py-1 text-[14px] font-semibold ${overdue ? "bg-brand text-white" : "bg-white text-ink"}`}
                     >
                       {f(s.trip.smsLink, { name: x.name })}
                     </a>

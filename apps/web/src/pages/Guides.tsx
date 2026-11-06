@@ -217,7 +217,7 @@ export function Guides() {
                   key={c.n}
                   href={`tel:${c.n}`}
                   className={`flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold ${
-                    c.n === "999" ? "bg-thread text-white" : "bg-ink text-white"
+                    c.n === "999" ? "bg-thread text-white" : "bg-brand text-white"
                   }`}
                 >
                   <PhoneIcon size={17} />

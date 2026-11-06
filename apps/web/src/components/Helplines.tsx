@@ -16,7 +16,7 @@ export function HelplinesSheet({ open, onClose }: { open: boolean; onClose: () =
           <li key={n}>
             <a href={`tel:${n}`} className="surface flex items-center gap-4 px-4 py-3 transition-transform active:scale-[0.99]">
               <span
-                className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${n === "999" ? "bg-thread" : "bg-ink"} text-white`}
+                className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${n === "999" ? "bg-thread" : "bg-brand"} text-white`}
               >
                 <PhoneIcon size={20} />
               </span>

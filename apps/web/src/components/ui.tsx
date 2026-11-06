@@ -13,12 +13,12 @@ import { BackIcon } from "./Icons";
 type Tone = "ink" | "thread" | "leaf" | "quiet" | "outline";
 
 const tones: Record<Tone, string> = {
-  ink: "bg-ink text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_8px_18px_-10px_rgb(29_35_80/0.7)] hover:bg-ink-2 disabled:bg-ink/40 disabled:shadow-none",
+  ink: "bg-brand text-white shadow-[0_10px_20px_-12px_rgb(108_60_233/0.8)] hover:bg-brand-deep disabled:bg-brand/40 disabled:shadow-none",
   thread:
-    "bg-thread text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_8px_18px_-10px_rgb(158_31_42/0.7)] hover:bg-thread-deep disabled:bg-thread/40 disabled:shadow-none",
-  leaf: "bg-leaf text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_8px_18px_-10px_rgb(46_122_87/0.7)] hover:brightness-95 disabled:bg-leaf/40 disabled:shadow-none",
+    "bg-thread text-white shadow-[0_10px_20px_-12px_rgb(176_42_55/0.75)] hover:bg-thread-deep disabled:bg-thread/40 disabled:shadow-none",
+  leaf: "bg-leaf text-white shadow-[0_10px_20px_-12px_rgb(46_122_87/0.75)] hover:brightness-95 disabled:bg-leaf/40 disabled:shadow-none",
   quiet: "bg-transparent text-ink hover:bg-ink/5 disabled:text-muted",
-  outline: "bg-card text-ink border border-line shadow-[0_1px_2px_rgb(29_35_80/0.05)] hover:border-ink/30 disabled:text-muted",
+  outline: "bg-card text-brand border-[1.5px] border-brand/45 hover:border-brand disabled:border-line disabled:text-muted",
 };
 
 export function buttonClasses(tone: Tone = "ink", size: "md" | "lg" | "sm" = "md", block = false): string {
@@ -27,7 +27,7 @@ export function buttonClasses(tone: Tone = "ink", size: "md" | "lg" | "sm" = "md
     md: "h-12 px-5 text-base",
     lg: "h-14 px-6 text-lg",
   };
-  return `inline-flex items-center justify-center gap-2 rounded-[var(--radius-soft)] font-semibold transition-[transform,background-color,border-color] duration-150 active:scale-[0.98] disabled:active:scale-100 ${sizes[size]} ${tones[tone]} ${block ? "w-full" : ""}`;
+  return `inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-[transform,background-color,border-color] duration-150 active:scale-[0.98] disabled:active:scale-100 ${sizes[size]} ${tones[tone]} ${block ? "w-full" : ""}`;
 }
 
 export const Button = forwardRef<
@@ -77,7 +77,7 @@ export const Field = forwardRef<
         id={id}
         aria-invalid={!!error}
         aria-describedby={describedBy}
-        className={`h-12 rounded-[var(--radius-soft)] border bg-card px-4 text-base text-ink shadow-[0_1px_2px_rgb(29_35_80/0.04)] outline-none transition-[border-color,box-shadow] placeholder:text-muted/70 focus:border-ink focus:ring-4 focus:ring-ink/10 ${error ? "border-thread" : "border-line"}`}
+        className={`h-12 rounded-[var(--radius-soft)] border bg-card px-4 text-base text-ink shadow-[0_1px_2px_rgb(76_40_170/0.04)] outline-none transition-[border-color,box-shadow] placeholder:text-muted/70 focus:border-brand focus:ring-4 focus:ring-brand/15 ${error ? "border-thread" : "border-line"}`}
         {...rest}
       />
       {error ? (
@@ -109,7 +109,7 @@ export function SelectField({
       </label>
       <select
         id={id}
-        className="h-12 rounded-[var(--radius-soft)] border border-line bg-card px-3 text-base text-ink outline-none focus:border-ink focus:ring-4 focus:ring-ink/10"
+        className="h-12 rounded-[var(--radius-soft)] border border-line bg-card px-3 text-base text-ink outline-none focus:border-brand focus:ring-4 focus:ring-brand/15"
         {...rest}
       >
         {children}
@@ -165,7 +165,7 @@ export function LanguageSwitch() {
           key={l}
           onClick={() => setLang(l)}
           aria-pressed={lang === l}
-          className={`rounded-full px-3 py-1 font-medium ${lang === l ? "bg-ink text-white" : "text-muted"}`}
+          className={`rounded-full px-3 py-1 font-medium ${lang === l ? "bg-brand text-white" : "text-muted"}`}
         >
           {l === "bn" ? (
             // The phone's own Bangla font: this one word must not pull a 70 KB web font into English pages.
@@ -213,7 +213,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 
 /** Soft, distinct colours for people, always the same colour for the same name. */
 const AVATARS = [
-  "bg-[#e6e8fb] text-[#2b3486]",
+  "bg-brand-wash text-brand-deep",
   "bg-[#fde6e2] text-[#9e2f1f]",
   "bg-[#e0f1e8] text-[#22654a]",
   "bg-[#fbeed6] text-[#7a5208]",

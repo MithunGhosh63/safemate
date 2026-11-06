@@ -78,9 +78,12 @@ export function OfflineSos({
             <ul className="mt-4 flex flex-col gap-2">{first.map((c) => row(c, true))}</ul>
             {canSmsMany && people.length > 1 ? (
               <a
-                href={smsHref(people.map((c) => c.phone), body)}
+                href={smsHref(
+                  people.map((c) => c.phone),
+                  body,
+                )}
                 onClick={() => onSms(people.map((c) => c.id))}
-                className="mt-3 flex h-12 items-center justify-center gap-2 rounded-[var(--radius-soft)] bg-ink text-[17px] font-semibold text-white"
+                className="mt-3 flex h-12 items-center justify-center gap-2 rounded-[var(--radius-soft)] bg-brand text-[17px] font-semibold text-white"
               >
                 <MessageIcon size={20} />
                 {s.home.offlineSmsAll}

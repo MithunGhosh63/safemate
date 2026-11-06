@@ -114,11 +114,11 @@ async function watchToken(contactName: string): Promise<string> {
 step("welcome (English by default)");
 await page.goto(BASE + "/");
 await page.waitForURL("**/welcome");
-await page.getByText("Help reaches you, even when you can't reach your phone.").waitFor();
+await page.getByText("Your safety. Our priority.").waitFor();
 await shot(page, "01-welcome");
 
 step("register");
-await page.getByRole("link", { name: "Create account" }).click();
+await page.getByRole("link", { name: "Get started" }).click();
 await page.getByLabel("Your name").fill("Farha Islam");
 await page.getByLabel("Mobile number").fill(phone);
 assert((await page.getByRole("link", { name: "Privacy policy" }).getAttribute("href")) === "/privacy", "privacy link on register");
@@ -589,7 +589,7 @@ assert((await page.getByRole("link", { name: /^01320000888/ }).getAttribute("hre
 await shot(page, "29a-guides");
 await owner.setOffline(false);
 await page.goBack();
-await page.getByText("Hi, Farha").waitFor();
+await page.getByText("Hello, Farha").waitFor();
 
 step("siren");
 await page.getByRole("button", { name: "Siren", exact: true }).click();
@@ -658,7 +658,7 @@ await lp.goto(`${BASE}/login`);
 await lp.getByLabel("Mobile number").fill(phone);
 await lp.getByLabel("Password").fill("a strong pass 42");
 await lp.getByRole("button", { name: "Log in" }).click();
-await lp.getByText("Hi, Farha").waitFor();
+await lp.getByText("Hello, Farha").waitFor();
 await page.getByRole("link", { name: "Settings" }).click();
 const sessions = page.locator("#sessions");
 await sessions.getByText("Chrome on Windows").waitFor();
@@ -685,7 +685,7 @@ await page.getByRole("button", { name: "Exit", exact: true }).click();
 await page.waitForURL("https://www.google.com/");
 await page.unroute("https://www.google.com/**");
 await page.goto(`${BASE}/`);
-await page.getByText("Hi, Farha").waitFor();
+await page.getByText("Hello, Farha").waitFor();
 await page.getByRole("link", { name: "Settings" }).click();
 await exitSection.getByRole("button", { name: "Turn off" }).click();
 assert((await page.getByRole("button", { name: "Exit", exact: true }).count()) === 0, "exit button off");

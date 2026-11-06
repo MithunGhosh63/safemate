@@ -70,9 +70,6 @@ export const en = {
   },
 
   auth: {
-    welcomeTitle: "Help reaches you, even when you can't reach your phone.",
-    welcomeBody:
-      "Choose the people you trust. If you are in danger, one long press on your SafeMate device or in this app sends them your location — and you will feel it when someone is on the way.",
     createAccount: "Create account",
     logIn: "Log in",
     logInTitle: "Welcome back",
@@ -82,6 +79,13 @@ export const en = {
     password: "Password",
     passwordHint: "At least 8 characters",
     haveAccount: "Already have an account?",
+    getStarted: "Get started",
+    tagline: "Your safety. Our priority.",
+    features: [
+      { title: "Real-time protection", body: "One hold sends your live location to the people you trust." },
+      { title: "Smart safety features", body: "Safe trips, daily check-in, siren and fake call. Works offline too." },
+      { title: "A stronger community", body: "Because you're never alone." },
+    ],
     noAccount: "New to SafeMate?",
     forgot: "Forgot your password?",
     resetTitle: "Set a new password",
@@ -101,7 +105,8 @@ export const en = {
   nav: { home: "Home", people: "People", device: "Device", history: "History", settings: "Settings" },
 
   home: {
-    greeting: "Hi, {name}",
+    greeting: "Hello, {name} 👋",
+    subtitle: "You are not alone. We're here for you.",
     holdToAlert: "Hold for 3 seconds to alert your people",
     keepHolding: "Keep holding…",
     holdSeconds: "hold 3 sec",
@@ -865,9 +870,6 @@ export const bn: Strings = {
   },
 
   auth: {
-    welcomeTitle: "ফোন হাতে নিতে না পারলেও সাহায্য পৌঁছাবে।",
-    welcomeBody:
-      "যাদের বিশ্বাস করেন, তাদের বেছে নিন। বিপদে পড়লে SafeMate ডিভাইসে বা এই অ্যাপে একবার চেপে ধরলেই তারা আপনার লোকেশন পাবে — আর কেউ রওনা দিলে আপনি টের পাবেন।",
     createAccount: "অ্যাকাউন্ট খুলুন",
     logIn: "লগ ইন",
     logInTitle: "আবার স্বাগতম",
@@ -877,6 +879,13 @@ export const bn: Strings = {
     password: "পাসওয়ার্ড",
     passwordHint: "কমপক্ষে ৮ অক্ষর",
     haveAccount: "আগেই অ্যাকাউন্ট আছে?",
+    getStarted: "শুরু করুন",
+    tagline: "আপনার নিরাপত্তা, আমাদের অগ্রাধিকার।",
+    features: [
+      { title: "সঙ্গে সঙ্গে সুরক্ষা", body: "এক চাপেই আপনার লাইভ লোকেশন পৌঁছে যায় বিশ্বস্ত মানুষদের কাছে।" },
+      { title: "স্মার্ট নিরাপত্তা ফিচার", body: "নিরাপদ যাত্রা, প্রতিদিনের চেক-ইন, সাইরেন আর ফেক কল। ইন্টারনেট ছাড়াও চলে।" },
+      { title: "একসঙ্গে আরো শক্তিশালী", body: "কারণ আপনি কখনো একা নন।" },
+    ],
     noAccount: "SafeMate-এ নতুন?",
     forgot: "পাসওয়ার্ড ভুলে গেছেন?",
     resetTitle: "নতুন পাসওয়ার্ড দিন",
@@ -896,7 +905,8 @@ export const bn: Strings = {
   nav: { home: "হোম", people: "প্রিয়জন", device: "ডিভাইস", history: "ইতিহাস", settings: "সেটিংস" },
 
   home: {
-    greeting: "হ্যালো, {name}",
+    greeting: "হ্যালো, {name} 👋",
+    subtitle: "আপনি একা নন। আমরা আছি আপনার পাশে।",
     holdToAlert: "প্রিয়জনদের জানাতে ৩ সেকেন্ড চেপে ধরুন",
     keepHolding: "চেপে ধরে রাখুন…",
     holdSeconds: "৩ সেকেন্ড ধরুন",

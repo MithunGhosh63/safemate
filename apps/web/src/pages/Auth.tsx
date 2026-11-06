@@ -6,30 +6,20 @@ import { Button, buttonClasses, Field, LanguageSwitch, Notice } from "../compone
 import { post } from "../lib/api";
 import { fieldError, useI18n } from "../lib/i18n";
 import { AgreeLine } from "../components/AgreeLine";
+import { PeopleIcon, ShieldIcon, TripIcon } from "../components/Icons";
 import { afterAuth, keys, usePublicConfig } from "../lib/queries";
 
-function Logo() {
+/** The SafeMate shield (from the brand logo). Its see-through gaps draw the face, so it sits on light colours. */
+function Logo({ size = 44 }: { size?: number }) {
+  return <img src="/brand/shield.webp" width={size} height={size} alt="" className="shrink-0" />;
+}
+
+function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <svg width="56" height="56" viewBox="0 0 512 512" aria-hidden="true">
-      <defs>
-        <linearGradient id="sm-logo" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#5B2BB5" />
-          <stop offset="1" stopColor="#E2457A" />
-        </linearGradient>
-      </defs>
-      <rect width="512" height="512" rx="116" fill="url(#sm-logo)" />
-      <circle
-        cx="256"
-        cy="256"
-        r="146"
-        fill="none"
-        stroke="#FFFFFF"
-        strokeWidth="22"
-        strokeLinecap="round"
-        strokeDasharray="34 27.16"
-      />
-      <circle cx="256" cy="256" r="74" fill="#FFFFFF" />
-    </svg>
+    <span className={`font-bold tracking-[-0.01em] ${className}`}>
+      <span className="text-ink">Safe</span>
+      <span className="text-brand">Mate</span>
+    </span>
   );
 }
 
@@ -37,9 +27,9 @@ function AuthFrame({ children }: { children: React.ReactNode }) {
   return (
     <div className="safe-top mx-auto flex min-h-dvh w-full max-w-[30rem] flex-col px-6 pb-10 pt-6">
       <div className="mb-10 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-3" aria-label="SafeMate">
+        <Link to="/" className="flex items-center gap-2.5" aria-label="SafeMate">
           <Logo />
-          <span className="text-xl font-bold">SafeMate</span>
+          <Wordmark className="text-[22px]" />
         </Link>
         <LanguageSwitch />
       </div>
@@ -48,68 +38,58 @@ function AuthFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
+const FEATURE_ICONS = [ShieldIcon, TripIcon, PeopleIcon];
+
+/** First screen: the brand on violet, three lines on what SafeMate does, then one way in. */
 export function Welcome() {
   const { s } = useI18n();
   return (
-    <AuthFrame>
-      <div className="flex flex-1 flex-col">
-        <h1 className="text-[32px] font-bold leading-tight tracking-[-0.015em]">{s.auth.welcomeTitle}</h1>
-        <p className="mt-4 max-w-[36ch] text-[17px] text-ink-2">{s.auth.welcomeBody}</p>
-
-        {/* the trusted circle, stitched together: SOS at the centre, her people around it */}
-        <div
-          className="hero-ink relative my-8 grid h-60 place-items-center overflow-hidden rounded-[28px] shadow-[var(--shadow-float)]"
-          aria-hidden="true"
-        >
-          <svg className="absolute inset-0 h-full w-full" viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice">
-            {[62, 96].map((r) => (
-              <circle
-                key={r}
-                cx="160"
-                cy="120"
-                r={r}
-                fill="none"
-                stroke="white"
-                strokeOpacity="0.12"
-                strokeWidth="2"
-                strokeDasharray="6 7"
-              />
-            ))}
-            {[
-              [160 + 96 * Math.cos(-2.4), 120 + 96 * Math.sin(-2.4), "#e6e8fb", "#2b3486"],
-              [160 + 96 * Math.cos(-0.5), 120 + 96 * Math.sin(-0.5), "#e0f1e8", "#22654a"],
-              [160 + 96 * Math.cos(1.25), 120 + 96 * Math.sin(1.25), "#fbeed6", "#7a5208"],
-            ].map(([x, y, bg, fg], k) => (
-              <g key={k}>
-                <line x1="160" y1="120" x2={x} y2={y} stroke="#ff6b74" strokeWidth="2.5" strokeDasharray="7 6" strokeLinecap="round" />
-                <circle cx={x} cy={y} r="17" fill={bg as string} stroke="white" strokeWidth="3" />
-                <circle cx={x} cy={(y as number) - 4} r="5" fill={fg as string} />
-                <path d={`M ${(x as number) - 8} ${(y as number) + 9} a 8 7 0 0 1 16 0`} fill={fg as string} />
-              </g>
-            ))}
-          </svg>
-          <span
-            className="relative grid h-[84px] w-[84px] place-items-center rounded-full text-[24px] font-bold tracking-[0.04em] text-white"
-            style={{
-              background: "radial-gradient(circle at 38% 30%, #ee5a63 0%, #c62a35 58%, #9e1f2a 100%)",
-              boxShadow: "inset 0 2px 1px rgb(255 255 255 / 0.28), 0 14px 30px -10px rgb(198 42 53 / 0.9)",
-            }}
-          >
-            SOS
-          </span>
+    <div className="flex min-h-dvh flex-col">
+      <section className="hero-ink safe-top px-6 pb-16 pt-5 text-white">
+        <div className="mx-auto max-w-[30rem]">
+          <div className="flex justify-end">
+            <LanguageSwitch />
+          </div>
+          <div className="mt-4 flex flex-col items-center text-center">
+            <img src="/brand/shield-white.webp" width={112} height={112} alt="" />
+            <h1 className="mt-3 text-[36px] font-bold leading-tight tracking-[-0.015em]">SafeMate</h1>
+            <p className="mt-1 text-[17px] text-white/90">{s.auth.tagline}</p>
+          </div>
         </div>
-
-        <div className="mt-auto flex flex-col gap-3">
-          <Link to="/register" className={buttonClasses("ink", "lg", true)}>
-            {s.auth.createAccount}
-          </Link>
-          <Link to="/login" className={buttonClasses("outline", "lg", true)}>
-            {s.auth.logIn}
-          </Link>
-          <p className="mt-2 text-center text-sm text-muted">{s.auth.privacyNote}</p>
+      </section>
+      <section className="relative -mt-8 flex flex-1 flex-col rounded-t-[32px] bg-card px-6 pb-10 pt-8">
+        <div className="mx-auto flex w-full max-w-[30rem] flex-1 flex-col">
+          <ul className="flex flex-col gap-5">
+            {s.auth.features.map((ft, k) => {
+              const Icon = FEATURE_ICONS[k] ?? ShieldIcon;
+              return (
+                <li key={ft.title} className="flex items-start gap-4">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand-wash text-brand">
+                    <Icon size={22} />
+                  </span>
+                  <span className="pt-0.5">
+                    <span className="block text-[17px] font-semibold leading-snug">{ft.title}</span>
+                    <span className="block text-[15px] text-muted">{ft.body}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-auto flex flex-col gap-3 pt-10">
+            <Link to="/register" className={buttonClasses("ink", "lg", true)}>
+              {s.auth.getStarted}
+            </Link>
+            <p className="text-center text-[15px] text-ink-2">
+              {s.auth.haveAccount}{" "}
+              <Link to="/login" className="font-semibold text-brand underline-offset-4 hover:underline">
+                {s.auth.logIn}
+              </Link>
+            </p>
+            <p className="mt-1 text-center text-sm text-muted">{s.auth.privacyNote}</p>
+          </div>
         </div>
-      </div>
-    </AuthFrame>
+      </section>
+    </div>
   );
 }
 

@@ -7,47 +7,57 @@
 @theme {
   --font-sans: "Hind Siliguri", system-ui, sans-serif;
 
-  --color-ink: #1d2350;          /* night indigo: text, structure */
-  --color-ink-deep: #141a44;
-  --color-ink-2: #3b4170;
-  --color-muted: #5d6380;
-  --color-line: #e2e5ef;
-  --color-paper: #f3f4f8;        /* cool paper */
+  /* SafeMate palette (brand guide, November 2026) */
+  --color-ink: #211a32; /* text */
+  --color-ink-deep: #150f22;
+  --color-ink-2: #4a4160;
+  --color-muted: #6e6787;
+  --color-line: #e8e3f5;
+  --color-paper: #f8f6ff; /* background */
   --color-card: #ffffff;
 
-  --color-thread: #c62a35;       /* kantha red thread: SOS, alerts */
-  --color-thread-deep: #9e1f2a;
-  --color-thread-wash: #fbe9ea;
+  --color-brand: #6c3ce9; /* primary: buttons, selected, links */
+  --color-brand-deep: #5a2dd1;
+  --color-brand-soft: #b99aff; /* accent */
+  --color-brand-wash: #efe9ff; /* icon circles, chips */
 
-  --color-turmeric: #b97a12;     /* waiting (text-safe shade) */
+  --color-thread: #dc3545; /* emergency: SOS, alerts */
+  --color-thread-deep: #b02a37;
+  --color-thread-wash: #fdecee;
+
+  --color-turmeric: #b97a12; /* waiting (text-safe shade) */
   --color-turmeric-bright: #e3a13a;
   --color-turmeric-wash: #fcf3e3;
 
-  --color-leaf: #2e7a57;         /* help coming, safe */
+  --color-leaf: #2e7a57; /* help coming, safe */
   --color-leaf-wash: #e6f2ec;
 
   --radius-soft: 14px;
   --radius-pill: 999px;
 
-  /* indigo-tinted shadows: depth that belongs to the palette, not a grey drop shadow */
-  --shadow-card: 0 1px 2px rgb(29 35 80 / 0.04), 0 8px 24px -14px rgb(29 35 80 / 0.18);
-  --shadow-float: 0 14px 40px -14px rgb(20 26 68 / 0.35), 0 2px 8px rgb(20 26 68 / 0.06);
+  /* violet-tinted shadows: depth that belongs to the palette, not a grey drop shadow */
+  --shadow-card: 0 1px 2px rgb(108 60 233 / 0.05), 0 10px 26px -16px rgb(76 40 170 / 0.22);
+  --shadow-float: 0 16px 40px -16px rgb(76 40 170 / 0.38), 0 2px 8px rgb(76 40 170 / 0.07);
 }
 
 @layer components {
-  /* A card: white, a hairline edge and a soft indigo shadow. */
+  /* A card: white, a hairline edge and a soft violet shadow. */
   .surface {
     background: var(--color-card);
-    border: 1px solid rgb(226 229 239 / 0.9);
+    border: 1px solid rgb(232 227 245 / 0.9);
     border-radius: 20px;
     box-shadow: var(--shadow-card);
   }
-  /* Night-indigo panel with a red glow where the SOS sits. */
+  /* The brand panel: primary violet with a soft light from the top corner. */
   .hero-ink {
     background:
-      radial-gradient(70% 45% at 50% 46%, rgb(198 42 53 / 0.3), transparent 70%),
-      radial-gradient(80% 55% at 100% 0%, rgb(92 104 200 / 0.32), transparent 65%),
-      linear-gradient(180deg, #1d2350 0%, #141a44 100%);
+      radial-gradient(80% 60% at 100% 0%, rgb(185 154 255 / 0.45), transparent 65%),
+      linear-gradient(165deg, #7848ef 0%, #6c3ce9 45%, #5a2dd1 100%);
+  }
+  /* Home: a light lavender wash behind the greeting and the SOS. */
+  .hero-light {
+    background:
+      radial-gradient(60% 45% at 50% 62%, rgb(220 53 69 / 0.1), transparent 70%), linear-gradient(180deg, #efe9ff 0%, #f8f6ff 100%);
   }
 }
 
@@ -62,17 +72,23 @@
     line-height: 1.6;
     min-height: 100dvh;
   }
-  h1, h2, h3 {
+  h1,
+  h2,
+  h3 {
     line-height: 1.25;
     text-wrap: balance;
   }
   :focus-visible {
-    outline: 3px solid var(--color-turmeric-bright);
+    outline: 3px solid var(--color-brand);
     outline-offset: 2px;
     border-radius: 6px;
   }
-  button { cursor: pointer; }
-  button:disabled { cursor: not-allowed; }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
 }
 
 /* The kantha running stitch: a dashed thread used for every "connection" in the app. */
@@ -94,20 +110,28 @@
  * A transparent border is used instead of padding so it never replaces the padding, and the
  * element's background (the red alert header) still fills the notch area.
  */
-.safe-bottom { border-bottom: env(safe-area-inset-bottom, 0px) solid transparent; }
-.safe-top { border-top: env(safe-area-inset-top, 0px) solid transparent; }
+.safe-bottom {
+  border-bottom: env(safe-area-inset-bottom, 0px) solid transparent;
+}
+.safe-top {
+  border-top: env(safe-area-inset-top, 0px) solid transparent;
+}
 
 /* Leaflet sits inside rounded containers. `isolation` keeps its internal z-indexes
    (markers, controls) inside the map, so sheets and dialogs always cover it. */
 .leaflet-container {
   font-family: inherit;
-  background: #e9ebf3;
+  background: #ece8f7;
   isolation: isolate;
 }
-.leaflet-control-attribution { font-size: 10px; }
+.leaflet-control-attribution {
+  font-size: 10px;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -115,27 +139,61 @@
 }
 
 @keyframes pulse-ring {
-  0% { transform: scale(1); opacity: 0.55; }
-  100% { transform: scale(1.35); opacity: 0; }
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
 }
-.pulse-ring { animation: pulse-ring 1.6s ease-out infinite; }
+.pulse-ring {
+  animation: pulse-ring 1.6s ease-out infinite;
+}
 
 /* The one ambient motion in the app: the SOS glow breathes slowly. */
 @keyframes sos-breathe {
-  0%, 100% { transform: scale(1); opacity: 0.45; }
-  50% { transform: scale(1.1); opacity: 0.75; }
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 0.75;
+  }
 }
-.sos-glow { animation: sos-breathe 3.6s ease-in-out infinite; }
+.sos-glow {
+  animation: sos-breathe 3.6s ease-in-out infinite;
+}
 
 /* Siren: red and white twice a second (slow enough to be safe for people with photosensitivity). */
 @keyframes siren-flash {
-  0%, 49% { background: #d8202c; }
-  50%, 100% { background: #ffffff; }
+  0%,
+  49% {
+    background: #d8202c;
+  }
+  50%,
+  100% {
+    background: #ffffff;
+  }
 }
-.siren-flash { background: #d8202c; animation: siren-flash 0.5s steps(1) infinite; }
+.siren-flash {
+  background: #d8202c;
+  animation: siren-flash 0.5s steps(1) infinite;
+}
 
 @keyframes sheet-in {
-  from { transform: translateY(24px); opacity: 0.6; }
-  to { transform: none; opacity: 1; }
+  from {
+    transform: translateY(24px);
+    opacity: 0.6;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
 }
-.sheet-in { animation: sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sheet-in {
+  animation: sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}

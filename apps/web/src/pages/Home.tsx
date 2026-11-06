@@ -101,8 +101,8 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
 
   return (
     <div className="flex w-full flex-col">
-      <section className="hero-ink safe-top relative overflow-hidden px-5 pb-14 pt-5 text-white">
-        {/* faint stitched rings around the SOS: the kantha thread, widening outwards */}
+      <section className="hero-light safe-top relative overflow-hidden px-5 pb-12 pt-5">
+        {/* faint stitched rings around the SOS, widening outwards */}
         <svg
           aria-hidden="true"
           className="pointer-events-none absolute left-1/2 top-[218px] -translate-x-1/2 -translate-y-1/2"
@@ -117,42 +117,44 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
               cy="280"
               r={r}
               fill="none"
-              stroke="white"
-              strokeOpacity={0.09 - k * 0.025}
+              stroke="#6c3ce9"
+              strokeOpacity={0.12 - k * 0.03}
               strokeWidth="2"
               strokeDasharray="7 9"
             />
           ))}
         </svg>
         <div className="relative mx-auto max-w-[34rem]">
-          <header className="flex items-center justify-between">
-            <h1 className="text-[22px] font-semibold">{f(s.home.greeting, { name: me.name.split(" ")[0] ?? me.name })}</h1>
+          <header className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="text-[24px] font-bold leading-tight">{f(s.home.greeting, { name: me.name.split(" ")[0] ?? me.name })}</h1>
+              <p className="mt-0.5 text-[15px] text-muted">{s.home.subtitle}</p>
+            </div>
             <Link
               to="/device"
-              className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[14px] text-white/90 backdrop-blur"
+              aria-label={device ? undefined : s.home.noDevice}
+              className={`mt-0.5 flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-card text-[14px] text-ink-2 shadow-[var(--shadow-card)] ${
+                device ? "px-3 py-1.5" : "h-11 w-11 justify-center"
+              }`}
             >
-              <DeviceIcon size={18} />
+              <DeviceIcon size={device ? 18 : 20} />
               {device
                 ? device.batteryPct !== null
-                  ? f(s.home.deviceLine, {
-                      name: device.name,
-                      pct: device.batteryPct,
-                    })
+                  ? f(s.home.deviceLine, { name: device.name, pct: device.batteryPct })
                   : f(s.home.deviceNoBattery, { name: device.name })
-                : s.home.noDevice}
+                : null}
             </Link>
           </header>
 
           <div className="mt-6 flex flex-col items-center gap-4">
             <SosButton
-              onDark
               onTrigger={() => start.mutate("app_button")}
               busy={start.isPending}
               label="SOS"
               sublabel={start.isPending ? s.home.sending : s.home.holdSeconds}
               ariaLabel={s.home.holdToAlert}
             />
-            <p className="max-w-[26ch] text-center text-[17px] font-medium text-white/80">{s.home.holdToAlert}</p>
+            <p className="max-w-[26ch] text-center text-[17px] font-medium text-ink-2">{s.home.holdToAlert}</p>
             {start.error ? <Notice tone="error">{i.errorText(start.error)}</Notice> : null}
             {geo === "denied" ? <Notice tone="warn">{s.home.locationDenied}</Notice> : null}
           </div>
@@ -190,7 +192,7 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
               {s.siren.button}
             </button>
             <button type="button" onClick={() => setSheet("fake")} className={tile}>
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-[#e6e8fb] text-[#2b3486]">
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-wash text-brand-deep">
                 <PhoneIcon size={19} />
               </span>
               {s.fakeCall.title}
@@ -252,7 +254,7 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
           </section>
 
           {install.canInstall ? (
-            <section className="mt-6 flex items-center justify-between gap-3 rounded-[var(--radius-soft)] bg-ink px-4 py-3 text-white">
+            <section className="mt-6 flex items-center justify-between gap-3 rounded-[var(--radius-soft)] bg-brand px-4 py-3 text-white">
               <p className="text-[15px]">{s.home.installHint}</p>
               <button
                 onClick={() => void install.install()}

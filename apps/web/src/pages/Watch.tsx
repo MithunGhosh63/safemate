@@ -73,7 +73,7 @@ export function Watch() {
         </div>
         <a
           href={`tel:${v.ownerPhone}`}
-          className="mt-4 flex h-14 items-center justify-center gap-2 rounded-[var(--radius-soft)] bg-ink text-lg font-semibold text-white"
+          className="mt-4 flex h-14 items-center justify-center gap-2 rounded-[var(--radius-soft)] bg-brand text-lg font-semibold text-white"
         >
           <PhoneIcon size={20} />
           {f(s.watch.callHer, { name: first })}
@@ -103,7 +103,7 @@ export function Watch() {
   return (
     <div className="flex min-h-dvh flex-col pb-10">
       <header
-        className={`${v.isTest ? "hero-ink" : "bg-[linear-gradient(165deg,#d63c47_0%,#ad202c_100%)]"} safe-top px-5 pb-7 pt-5 text-white`}
+        className={`${v.isTest ? "hero-ink" : "bg-[linear-gradient(165deg,#e4495a_0%,#dc3545_50%,#c42d3c_100%)]"} safe-top px-5 pb-7 pt-5 text-white`}
         aria-live="polite"
       >
         <div className="mx-auto max-w-[34rem]">
@@ -264,7 +264,7 @@ export function Watch() {
           {v.duress ? null : (
             <a
               href={`tel:${v.ownerPhone}`}
-              className="flex h-14 items-center justify-center gap-2 rounded-[var(--radius-soft)] bg-ink text-lg font-semibold text-white"
+              className="flex h-14 items-center justify-center gap-2 rounded-[var(--radius-soft)] bg-brand text-lg font-semibold text-white"
             >
               <PhoneIcon size={20} />
               {f(s.watch.callHer, { name: first })}
