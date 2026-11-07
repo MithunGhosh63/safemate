@@ -324,7 +324,7 @@ export interface LocateView {
 
 /** A police station or hospital near her last location (OpenStreetMap), for the contact's alert page. */
 export interface NearbyPlace {
-  kind: "police" | "hospital";
+  kind: "police" | "hospital" | "pharmacy";
   name: string;
   lat: number;
   lng: number;

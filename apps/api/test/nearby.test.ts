@@ -21,6 +21,7 @@ const OSM = {
     { type: "node", lat: 23.785, lon: 90.405, tags: { amenity: "hospital", "name:en": "City Hospital", name: "সিটি হাসপাতাল" } },
     { type: "node", lat: 23.78, lon: 90.4, tags: { amenity: "hospital" } }, // no name: skipped
     { type: "node", lat: 23.78, lon: 90.4, tags: { amenity: "school", name: "Not this" } },
+    { type: "node", lat: 23.7815, lon: 90.4012, tags: { amenity: "pharmacy", name: "Lazz Pharma" } },
   ],
 };
 
@@ -59,6 +60,19 @@ describe("nearby police and hospitals", () => {
     ok = true;
     expect(await n.find(23.78, 90.4)).toHaveLength(3);
     expect(f.calls).toHaveLength(2);
+  });
+
+  it("her own map also has pharmacies; asks rounded, needs her login", async () => {
+    const f = fakeFetch(() => Response.json(OSM));
+    env.ctx.nearby.fetchFn = f.fn;
+    const me = await registerUser(env.app, "01711800002", "Farha Islam");
+    const res = json(await me.get("/api/nearby?lat=23.8104&lng=90.4125"));
+    expect(res.enabled).toBe(true);
+    expect(res.places.map((p: { kind: string }) => p.kind)).toEqual(["police", "police", "hospital", "pharmacy"]);
+    expect(f.calls[0]).toContain("23.81,90.41)");
+    expect(f.calls[0]).toContain("pharmacy");
+    expect((await new Client(env.app).get("/api/nearby?lat=23.81&lng=90.41")).statusCode).toBe(401);
+    expect((await me.get("/api/nearby?lat=abc&lng=90.41")).statusCode).toBe(400);
   });
 
   it("is off with no OVERPASS_URL", async () => {

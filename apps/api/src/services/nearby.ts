@@ -1,13 +1,15 @@
 import type { NearbyPlace } from "@safemate/shared";
 
 /**
- * Police stations and hospitals near a point, from OpenStreetMap (Overpass API).
+ * Police stations, hospitals and pharmacies near a point, from OpenStreetMap (Overpass API).
  * Privacy: the point is rounded to about 1 km before it leaves the server, and answers are
  * cached for a day per rounded point, so the same area is asked for at most once a day.
  * A failed lookup returns [] and is not cached (it is tried again next time).
  */
 const RADIUS_M = 6000;
 const PER_KIND = 3;
+type Kind = NearbyPlace["kind"];
+type Found = NearbyPlace & { d: number };
 const TTL_MS = 24 * 3600_000;
 const MAX_CACHED = 500;
 
@@ -21,8 +23,8 @@ interface OsmElement {
 }
 
 export class Nearby {
-  private cache = new Map<string, { at: number; places: NearbyPlace[] }>();
-  private inFlight = new Map<string, Promise<NearbyPlace[]>>();
+  private cache = new Map<string, { at: number; places: Found[] }>();
+  private inFlight = new Map<string, Promise<Found[]>>();
 
   constructor(
     private url: string,
@@ -35,7 +37,13 @@ export class Nearby {
     return !!this.url;
   }
 
-  async find(lat: number, lng: number): Promise<NearbyPlace[]> {
+  /** The closest few of each kind (sorted by distance from the rounded point). */
+  async find(lat: number, lng: number, kinds: Kind[] = ["police", "hospital"], perKind = PER_KIND): Promise<NearbyPlace[]> {
+    const all = await this.all(lat, lng);
+    return kinds.flatMap((k) => all.filter((p) => p.kind === k).slice(0, perKind)).map(({ d: _d, ...p }) => p);
+  }
+
+  private async all(lat: number, lng: number): Promise<Found[]> {
     if (!this.url) return [];
     const rLat = Math.round(lat * 100) / 100;
     const rLng = Math.round(lng * 100) / 100;
@@ -61,9 +69,9 @@ export class Nearby {
     return p;
   }
 
-  private async lookup(lat: number, lng: number): Promise<NearbyPlace[]> {
+  private async lookup(lat: number, lng: number): Promise<Found[]> {
     const around = `(around:${RADIUS_M},${lat},${lng})`;
-    const query = `[out:json][timeout:10];(nwr["amenity"="police"]${around};nwr["amenity"="hospital"]${around};);out center tags 60;`;
+    const query = `[out:json][timeout:10];(nwr["amenity"="police"]${around};nwr["amenity"="hospital"]${around};nwr["amenity"="pharmacy"]${around};);out center tags 150;`;
     const res = await this.fetchFn(this.url, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "SafeMate (women's safety app)" },
@@ -72,10 +80,10 @@ export class Nearby {
     });
     if (!res.ok) throw new Error(`overpass ${res.status}`);
     const body = (await res.json()) as { elements?: OsmElement[] };
-    const places: (NearbyPlace & { d: number })[] = [];
+    const places: Found[] = [];
     for (const el of body.elements ?? []) {
       const t = el.tags ?? {};
-      const kind = t.amenity === "police" ? "police" : t.amenity === "hospital" ? "hospital" : null;
+      const kind: Kind | null = t.amenity === "police" || t.amenity === "hospital" || t.amenity === "pharmacy" ? t.amenity : null;
       const pLat = el.lat ?? el.center?.lat;
       const pLng = el.lon ?? el.center?.lon;
       const name = t["name:en"] || t.name || t["name:bn"];
@@ -84,8 +92,7 @@ export class Nearby {
       places.push({ kind, name: name.slice(0, 80), lat: pLat, lng: pLng, phone, d: distanceM(lat, lng, pLat, pLng) });
     }
     places.sort((a, b) => a.d - b.d);
-    const pick = (k: NearbyPlace["kind"]) => places.filter((p) => p.kind === k).slice(0, PER_KIND);
-    return [...pick("police"), ...pick("hospital")].map(({ d: _d, ...p }) => p);
+    return places;
   }
 }
 

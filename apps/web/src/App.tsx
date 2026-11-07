@@ -19,6 +19,7 @@ const Register = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Reg
 const Login = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Login })));
 const Reset = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Reset })));
 const People = lazy(() => import("./pages/People").then((m) => ({ default: m.People })));
+const Places = lazy(() => import("./pages/Places").then((m) => ({ default: m.Places })));
 const DevicePage = lazy(() => import("./pages/DevicePage").then((m) => ({ default: m.DevicePage })));
 const History = lazy(() => import("./pages/History").then((m) => ({ default: m.History })));
 const AlertDetailPage = lazy(() => import("./pages/History").then((m) => ({ default: m.AlertDetailPage })));
@@ -159,6 +160,7 @@ const router = createBrowserRouter([
             children: [
               { path: "/", element: <Home /> },
               { path: "/people", element: L(<People />) },
+              { path: "/places", element: L(<Places />) },
               { path: "/device", element: L(<DevicePage />) },
               { path: "/history", element: L(<History />) },
               { path: "/history/:id", element: L(<AlertDetailPage />) },

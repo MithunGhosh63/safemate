@@ -50,6 +50,12 @@ const fakeOverpass = createServer((req, res) => {
             center: { lat: lat - 0.009, lon: lng + 0.006 },
             tags: { amenity: "hospital", name: "City General Hospital" },
           },
+          {
+            type: "node",
+            lat: lat + 0.002,
+            lon: lng - 0.001,
+            tags: { amenity: "pharmacy", name: "Lazz Pharma" },
+          },
         ],
       }),
     );
@@ -615,6 +621,32 @@ await page.getByText("Harassment online: threats, photos, blackmail").click();
 assert((await page.getByRole("link", { name: /^01320000888/ }).getAttribute("href")) === "tel:01320000888", "PCSW link");
 await shot(page, "29a-guides");
 await owner.setOffline(false);
+await page.goBack();
+await page.getByText("Hello, Farha").waitFor();
+
+step("safe places near her, from Home");
+await page.getByRole("link", { name: "Safe places" }).click();
+await page.waitForURL("**/places");
+await page.getByRole("heading", { name: "Safe places near you" }).waitFor();
+if (nearby.places.length) {
+  await page.getByRole("link", { name: "Directions to Gulshan Thana" }).waitFor();
+  assert(
+    (await page.getByRole("link", { name: "Call Gulshan Thana" }).getAttribute("href")) === "tel:+88029881813",
+    "places thana phone",
+  );
+  await page.getByRole("link", { name: "Directions to Lazz Pharma" }).waitFor();
+  await page.getByRole("button", { name: "Pharmacies" }).click();
+  assert((await page.getByRole("link", { name: "Directions to Gulshan Thana" }).count()) === 0, "filter hides police");
+  await page.getByRole("link", { name: "Directions to Lazz Pharma" }).waitFor();
+  await page.getByRole("button", { name: "All", exact: true }).click();
+}
+assert(
+  (await page.getByRole("link", { name: "Police on Google Maps" }).getAttribute("href"))!.startsWith(
+    "https://www.google.com/maps/search/police%20station/@",
+  ),
+  "places google search",
+);
+await shot(page, "29b-safe-places");
 await page.goBack();
 await page.getByText("Hello, Farha").waitFor();
 

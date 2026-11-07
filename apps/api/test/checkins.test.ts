@@ -40,10 +40,12 @@ const row = async (userId: string) => (await env.ctx.db.query("SELECT * FROM che
 
 /** Run the steps (ask again / reminder / alert) of a check-in made for one due time. */
 async function runStep(checkinId: string, step: string, dueAt?: string) {
+  // NOON is today at 12:01 in Dhaka, so later in the day every step is already due: hold the others back.
   await env.ctx.db.query(
-    `UPDATE jobs SET run_at = now() - interval '1 second'
-     WHERE done_at IS NULL AND kind = 'checkin' AND payload->>'checkinId' = $1 AND payload->>'step' = $2
-       AND ($3::text IS NULL OR payload->>'dueAt' = $3)`,
+    `UPDATE jobs SET run_at = CASE
+         WHEN payload->>'checkinId' = $1 AND payload->>'step' = $2 AND ($3::text IS NULL OR payload->>'dueAt' = $3)
+         THEN now() - interval '1 second' ELSE now() + interval '1 day' END
+     WHERE done_at IS NULL AND kind = 'checkin'`,
     [checkinId, step, dueAt ?? null],
   );
   return env.ctx.jobs.tick();

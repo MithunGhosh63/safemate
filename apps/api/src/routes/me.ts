@@ -2,7 +2,7 @@ import { PasswordConfirmInput, PinSetInput, PushSubscriptionInput, SettingsInput
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { Ctx } from "../ctx.ts";
-import { HttpError, badRequest, clientIp, parse, tooMany } from "../lib/http.ts";
+import { HttpError, badRequest, clientIp, noStore, parse, tooMany } from "../lib/http.ts";
 import { hashPassword, verifyPassword } from "../lib/password.ts";
 import { getMe, newRecoveryCode, normalizeRecoveryCode, requireUser, SESSION_COOKIE, securityEvent } from "../services/auth.ts";
 import { checkCode, issueCode } from "../services/codes.ts";
@@ -160,6 +160,20 @@ export async function meRoutes(app: FastifyInstance, ctx: Ctx) {
   });
 
   /** Where she is signed in. She can sign out any other browser, or all of them at once. */
+  /**
+   * Safe places near her (police, hospitals, pharmacies), for her own map. Her location is
+   * rounded to about 1 km before it leaves the server (see services/nearby.ts).
+   */
+  app.get("/nearby", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req, reply) => {
+    noStore(reply);
+    requireUser(req);
+    const q = parse(z.object({ lat: z.coerce.number().min(-90).max(90), lng: z.coerce.number().min(-180).max(180) }), req.query);
+    return {
+      enabled: ctx.nearby.enabled,
+      places: await ctx.nearby.find(q.lat, q.lng, ["police", "hospital", "pharmacy"], 6),
+    };
+  });
+
   app.get("/me/sessions", async (req) => {
     const user = requireUser(req);
     return { sessions: await listSessions(ctx.db, user.id, user.sessionId) };

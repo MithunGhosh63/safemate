@@ -6,7 +6,7 @@ import { ActiveAlert } from "../components/ActiveAlert";
 import { FakeCallSheet } from "../components/FakeCall";
 import { HelplinesSheet } from "../components/Helplines";
 import { LocateCard } from "../components/Locate";
-import { DeviceIcon, PhoneIcon, SirenIcon } from "../components/Icons";
+import { DeviceIcon, PhoneIcon, PinIcon, SirenIcon } from "../components/Icons";
 import { OfflineSos } from "../components/OfflineSos";
 import { SafeTrip } from "../components/SafeTrip";
 import { CheckinCard } from "../components/Checkin";
@@ -191,6 +191,12 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
               </span>
               {s.helplines.button}
             </button>
+            <Link to="/places" className={tile}>
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-info-wash text-info-ink">
+                <PinIcon size={19} />
+              </span>
+              {s.places.tile}
+            </Link>
           </div>
           <FakeCallSheet open={sheet === "fake"} onClose={() => setSheet(null)} />
           {countdown !== null ? (
