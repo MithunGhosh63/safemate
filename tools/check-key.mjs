@@ -1,8 +1,8 @@
-// npm run check-key
-// Which key was the database made with? Prints only fingerprints (never the key itself), and says
-// in plain words what to do. Used when the server stops with "APP_SECRET does not match".
+// npm run check-key            which key was the database made with, and what to do
+// npm run check-key -- --fix   put back a key that one slip of the keyboard changed (.env is copied first)
+// Prints only fingerprints, never the key itself. Used when the server stops with "APP_SECRET does not match".
 import { createHmac, hkdfSync } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import pg from "pg";
 
 const DEV_DEFAULT = "dev-only-secret-do-not-use-in-production-0000";
@@ -65,6 +65,57 @@ if (!stored || stored === id(used)) {
   console.log(`\n  APP_SECRET_OLD=${DEV_DEFAULT}\n`);
   console.log("The server moves all data to your APP_SECRET at start. After that you can delete the line.");
 } else {
-  console.log("The database was made with a different key than the one in .env, and it is not the development key.");
-  console.log("Don't change anything yet: send this output (it has no secrets in it).");
+  // One slip while editing .env: a character added, removed, changed, or two swapped. Try them all.
+  const typo = secret ? findTypo(secret, stored) : null;
+  if (!typo) {
+    console.log("The database was made with a different key than the one in .env, and it is not the development key.");
+    console.log("Don't change anything yet: send this output (it has no secrets in it).");
+    process.exit(1);
+  }
+  console.log(`Found it: the key in .env has ${typo.what} at character ${typo.at}. The right key is one change away.`);
+  if (!process.argv.includes("--fix")) {
+    console.log("\nTo put it right (your .env is copied to .env.backup first):\n\n  npm run check-key -- --fix\n");
+    process.exit(0);
+  }
+  if (fileValue("APP_SECRET") !== secret) {
+    console.log("APP_SECRET doesn't come from .env (it is set in this terminal). Open a new terminal and try again.");
+    process.exit(1);
+  }
+  const text = readFileSync(".env", "utf8");
+  const fixed = text.replace(/^APP_SECRET=.*$/m, (line) => line.replace(secret, typo.key));
+  if (fixed === text) {
+    console.log("Couldn't change the APP_SECRET line in .env. Nothing was changed.");
+    process.exit(1);
+  }
+  copyFileSync(".env", ".env.backup");
+  writeFileSync(".env", fixed);
+  console.log("Fixed: .env now has the key the database was made with (the old file is in .env.backup).");
+  console.log("Start the server again: npm run tunnel");
+}
+
+function findTypo(s, target) {
+  const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  const hit = (key, what, at) => (id(key) === target ? { key, what, at } : null);
+  for (let i = 0; i < s.length; i++) {
+    const r = hit(s.slice(0, i) + s.slice(i + 1), "one extra character", i + 1);
+    if (r) return r;
+  }
+  for (let i = 0; i + 1 < s.length; i++) {
+    const r = hit(s.slice(0, i) + s[i + 1] + s[i] + s.slice(i + 2), "two characters swapped", i + 1);
+    if (r) return r;
+  }
+  for (let i = 0; i < s.length; i++) {
+    for (const c of ABC) {
+      if (c === s[i]) continue;
+      const r = hit(s.slice(0, i) + c + s.slice(i + 1), "one changed character", i + 1);
+      if (r) return r;
+    }
+  }
+  for (let i = 0; i <= s.length; i++) {
+    for (const c of ABC) {
+      const r = hit(s.slice(0, i) + c + s.slice(i), "one missing character", i + 1);
+      if (r) return r;
+    }
+  }
+  return null;
 }
