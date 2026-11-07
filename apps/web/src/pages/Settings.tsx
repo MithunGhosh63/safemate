@@ -6,6 +6,9 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { SessionsSection, sessionsKey } from "../components/Sessions";
 import { Button, Field, Initials, LanguageSwitch, Notice, Page } from "../components/ui";
+import { FeedIcon, HistoryIcon, ShieldIcon } from "../components/Icons";
+import type { AdminFeed } from "@safemate/shared/types";
+import { useQuery } from "@tanstack/react-query";
 import { formatBdPhone } from "@safemate/shared/phone";
 import { ApiError, del, get, patch, post, put } from "../lib/api";
 import { fieldError, useDateTime, useI18n } from "../lib/i18n";
@@ -14,6 +17,48 @@ import { pushSupport, subscribeToPush } from "../lib/push";
 import { setQuickExit, useQuickExit } from "../lib/quickExit";
 import { keys, useMe, usePublicConfig } from "../lib/queries";
 import { CheckinSettings } from "../components/Checkin";
+
+/** History moved here from the bottom menu (the feed took its place), with her posts next to it. */
+function LinkRows({ isAdmin }: { isAdmin: boolean }) {
+  const { s, f } = useI18n();
+  const review = useQuery({
+    queryKey: ["feed", "admin"],
+    queryFn: async () => (await get<{ feed: AdminFeed }>("/admin/feed")).feed,
+    enabled: isAdmin,
+  });
+  const rows = [
+    { to: "/history", title: s.feed.historyRow, sub: s.feed.historySub, Icon: HistoryIcon },
+    { to: "/feed/mine", title: s.feed.mineRow, sub: s.feed.mineSub, Icon: FeedIcon },
+    ...(isAdmin
+      ? [
+          {
+            to: "/admin/feed",
+            title: s.feed.reviewRow,
+            sub: f(s.feed.reviewSub, { n: review.data?.pending.length ?? 0 }),
+            Icon: ShieldIcon,
+          },
+        ]
+      : []),
+  ];
+  return (
+    <div className="surface mb-4 px-3 py-1.5">
+      {rows.map(({ to, title, sub, Icon }, i) => (
+        <Link key={to} to={to} className={`flex items-center gap-3 px-2 py-3 ${i ? "border-t border-line" : ""}`}>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-wash text-brand-deep" aria-hidden="true">
+            <Icon size={20} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[16px] font-semibold">{title}</span>
+            <span className="block text-[14px] text-muted">{sub}</span>
+          </span>
+          <span className="text-[22px] text-faint" aria-hidden="true">
+            ›
+          </span>
+        </Link>
+      ))}
+    </div>
+  );
+}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -152,6 +197,7 @@ export function Settings() {
           <p className="text-[15px] text-muted">{formatBdPhone(me.phone)}</p>
         </div>
       </div>
+      <LinkRows isAdmin={me.isAdmin} />
       <Section title={s.settings.profile}>
         <form onSubmit={saveName} className="flex items-end gap-2">
           <Field label={s.auth.name} value={name} onChange={(e) => setName(e.target.value)} className="flex-1" />

@@ -94,10 +94,11 @@ export async function buildApp(ctx: Ctx): Promise<FastifyInstance> {
     max: 300,
     timeWindow: "1 minute",
     errorResponseBuilder: () => new HttpError(429, "too_many_requests"),
+    // Only the API counts: the app's own files (scripts, fonts, icons) are cheap and cached, and
+    // counting them would block people who share one address (mobile operators' NAT) far sooner.
     // Tests send many requests from one address; they opt in to limits with a header.
-    ...(config.env === "test"
-      ? { allowList: (req: { headers: Record<string, unknown> }) => req.headers["x-test-ratelimit"] !== "1" }
-      : {}),
+    allowList: (req: { url: string; headers: Record<string, unknown> }) =>
+      !req.url.startsWith("/api/") || (config.env === "test" && req.headers["x-test-ratelimit"] !== "1"),
   });
 
   app.setErrorHandler((err: Error & { statusCode?: number; code?: string; validation?: unknown }, req, reply) => {

@@ -20,6 +20,8 @@ mkdirSync(shots, { recursive: true });
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const keys = new Keys(process.env.APP_SECRET!);
 const phone = `0171${Math.floor(1000000 + Math.random() * 8999999)}`;
+/** The server must be started with ADMIN_PHONES set to this number for the feed review step. */
+const ADMIN_PHONE = process.env.E2E_ADMIN_PHONE ?? "01719000099";
 // Phone numbers are stored encrypted; the database finds them by their keyed index.
 const ownerIdx = keys.phoneIdx(`+88${phone}`);
 
@@ -96,6 +98,12 @@ type Shootable = { screenshot: (o: object) => Promise<unknown> };
 const shot = (p: Shootable, name: string) => p.screenshot({ path: path.join(shots, `${name}.png`), fullPage: true });
 
 type Page = typeof page;
+/** History lives in Settings (the feed took its place in the bottom menu). */
+async function openHistory(p: Page) {
+  await p.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
+  await p.getByRole("link", { name: /^History/ }).click();
+  await p.waitForURL("**/history");
+}
 /** Press and hold a button like a finger would. */
 async function hold(p: Page, name: string | RegExp, ms: number) {
   const el = p.getByRole("button", { name });
@@ -302,8 +310,8 @@ await page.getByText("3 trusted people").waitFor();
 await cpage.getByText("Farha is safe").waitFor({ timeout: 8000 });
 await shot(cpage, "13-contact-safe");
 
-step("history");
-await page.getByRole("link", { name: "History" }).click();
+step("history (in Settings)");
+await openHistory(page);
 await page.getByText("SOS in the app").first().click();
 await page.getByText("What happened").waitFor();
 await page.waitForTimeout(600);
@@ -628,7 +636,7 @@ await hold(page, "Hold: I'm safe", 1800);
 await page.getByRole("dialog", { name: "Enter your alert PIN" }).getByLabel("PIN").fill("2468");
 await page.getByRole("button", { name: "End alert" }).click();
 await page.getByText("3 trusted people").waitFor();
-await page.getByRole("link", { name: "History" }).click();
+await openHistory(page);
 await page.getByText("SOS in the app").first().click();
 await page.getByText("Sound recordings").waitFor();
 assert((await page.getByRole("link", { name: "Download" }).count()) >= 1, "download link");
@@ -921,7 +929,7 @@ const mine = JSON.parse(readFileSync((await download.path())!, "utf8")) as {
   alerts: unknown[];
 };
 assert(mine.account.name === "Farha Islam" && mine.trustedPeople.length === 3 && mine.alerts.length > 0, "my data file");
-await page.getByRole("navigation").getByRole("link", { name: "History" }).click();
+await openHistory(page);
 const historyLinks = page.locator('main a[href^="/history/"]');
 await historyLinks.first().waitFor();
 const historyBefore = await historyLinks.count();
@@ -936,6 +944,86 @@ await page.waitForTimeout(500);
 assert((await historyLinks.count()) === historyBefore - 1, `one alert fewer (${historyBefore} → ${await historyLinks.count()})`);
 await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
 await page.getByRole("link", { name: "Home" }).click();
+
+step("feed: an anonymous story, published by the admin, then reactions and comments");
+{
+  await page.getByRole("navigation").getByRole("link", { name: "Feed" }).click();
+  await page.getByRole("heading", { name: "Feed" }).waitFor();
+  await page.getByRole("button", { name: "Write your story" }).click();
+  const sheet = page.getByRole("dialog", { name: "Your story" });
+  await sheet.getByRole("button", { name: "On transport" }).click();
+  const what = sheet.getByLabel("What happened?");
+  await what.fill("He gave me his number 01712 345678 and kept following me.");
+  await sheet.getByText("Remove the phone number first.", { exact: false }).waitFor();
+  assert(await sheet.getByRole("button", { name: "Send" }).isDisabled(), "send blocked with a phone number");
+  await what.fill("A man kept pushing against me on the bus. I said loudly 'move away', two women stood with me and he got off.");
+  await sheet.getByLabel("Area (optional)").fill("Mirpur 10");
+  await sheet
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "stop.png", mimeType: "image/png", buffer: await page.screenshot({ type: "png" }) });
+  await sheet.getByRole("img", { name: "Photo of the place (optional)" }).waitFor();
+  await shot(page, "30a-feed-write");
+  await sheet.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("dialog", { name: "Sent" }).waitFor();
+  await page.getByRole("dialog", { name: "Sent" }).getByRole("link", { name: "My posts" }).click();
+  await page.getByText("Waiting for review").waitFor();
+
+  // The admin (ADMIN_PHONES) publishes it; the review page never shows who wrote it.
+  const adminCtx = await browser.newContext({ ...phoneDevice });
+  const ap = await adminCtx.newPage();
+  await ap.goto(BASE);
+  const signedIn = await ap.evaluate(async (phone: string) => {
+    const h = { "Content-Type": "application/json", "X-SafeMate": "1" };
+    const body = JSON.stringify({ name: "Team", phone, password: "team-review-2026" });
+    const r = await fetch("/api/auth/register", { method: "POST", headers: h, body });
+    if (r.ok) return true;
+    return (await fetch("/api/auth/login", { method: "POST", headers: h, body })).ok;
+  }, ADMIN_PHONE);
+  assert(signedIn, "admin signed in");
+  const isAdmin = (await ap.evaluate(async () => (await fetch("/api/admin/feed")).status)) === 200;
+  if (isAdmin) {
+    await ap.goto(`${BASE}/admin/feed`);
+    await ap.getByText("two women stood with me", { exact: false }).waitFor();
+    assert(!(await ap.getByText("Farha").count()), "no author on the review page");
+    await shot(ap, "30b-feed-review");
+    await ap.getByRole("button", { name: "Publish" }).first().click();
+    await ap
+      .getByText("Nothing waiting.")
+      .or(ap.getByText(/Waiting \(\d+\)/))
+      .first()
+      .waitFor();
+
+    // Someone else supports her and comments.
+    await ap.goto(`${BASE}/feed`);
+    const card = ap.getByRole("article").filter({ hasText: "two women stood with me" }).first();
+    await card.getByRole("button", { name: /I'm with you/ }).click();
+    await card.getByRole("button", { name: /I'm with you 1/ }).waitFor();
+    await card.getByRole("link", { name: /Comment/ }).click();
+    await ap.getByLabel("Write a comment").fill("You were brave. You are not alone.");
+    await ap.getByRole("button", { name: "Send", exact: true }).click();
+    await ap.getByText("You were brave. You are not alone.").waitFor();
+
+    // She sees it as her post, with the comment, and replies as the writer.
+    await page.goto(`${BASE}/feed`);
+    const mine = page.getByRole("article").filter({ hasText: "two women stood with me" }).first();
+    await mine.getByText("Your post").waitFor();
+    await mine.getByRole("link", { name: "1 comment" }).click();
+    await page.getByText("You were brave. You are not alone.").waitFor();
+    await page.getByLabel("Write a comment").fill("Thank you, it helps.");
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await page.getByText("Thank you, it helps.").waitFor();
+    await page.getByText("Writer", { exact: true }).waitFor();
+    await shot(page, "30c-feed-post");
+    await shot(ap, "30d-feed-other");
+  } else console.log(`  (admin review skipped: start the server with ADMIN_PHONES=${ADMIN_PHONE})`);
+  await adminCtx.close();
+
+  // History is now in Settings, next to her posts.
+  await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: /^My posts/ }).waitFor();
+  await shot(page, "30e-settings-rows");
+  await page.getByRole("navigation").getByRole("link", { name: "Home" }).click();
+}
 
 step("Bangla");
 await page.getByRole("link", { name: "Settings" }).click();

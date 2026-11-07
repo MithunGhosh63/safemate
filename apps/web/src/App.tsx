@@ -26,6 +26,10 @@ const AlertDetailPage = lazy(() => import("./pages/History").then((m) => ({ defa
 const Settings = lazy(() => import("./pages/Settings").then((m) => ({ default: m.Settings })));
 const Setup = lazy(() => import("./pages/Setup").then((m) => ({ default: m.Setup })));
 const Admin = lazy(() => import("./pages/Admin").then((m) => ({ default: m.Admin })));
+const AdminFeed = lazy(() => import("./pages/AdminFeed").then((m) => ({ default: m.AdminFeed })));
+const Feed = lazy(() => import("./pages/Feed").then((m) => ({ default: m.Feed })));
+const FeedPost = lazy(() => import("./pages/FeedPost").then((m) => ({ default: m.FeedPost })));
+const MyPosts = lazy(() => import("./pages/MyPosts").then((m) => ({ default: m.MyPosts })));
 const AlertReportPage = lazy(() => import("./pages/History").then((m) => ({ default: m.AlertReportPage })));
 
 const L = (node: ReactNode) => <Suspense fallback={<FullScreenSpinner />}>{node}</Suspense>;
@@ -163,9 +167,13 @@ const router = createBrowserRouter([
               { path: "/places", element: L(<Places />) },
               { path: "/device", element: L(<DevicePage />) },
               { path: "/history", element: L(<History />) },
+              { path: "/feed", element: L(<Feed />) },
+              { path: "/feed/mine", element: L(<MyPosts />) },
+              { path: "/feed/:id", element: L(<FeedPost />) },
               { path: "/history/:id", element: L(<AlertDetailPage />) },
               { path: "/settings", element: L(<Settings />) },
               { path: "/admin", element: L(<Admin />) },
+              { path: "/admin/feed", element: L(<AdminFeed />) },
             ],
           },
         ],

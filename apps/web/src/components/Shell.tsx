@@ -12,7 +12,7 @@ import { useEventStream } from "../lib/stream";
 import { FakeCallScreen } from "./FakeCall";
 import { LocateSharing } from "./Locate";
 import { SirenScreen } from "./Siren";
-import { DeviceIcon, ExitIcon, HistoryIcon, HomeIcon, PeopleIcon, SettingsIcon } from "./Icons";
+import { DeviceIcon, ExitIcon, FeedIcon, HomeIcon, PeopleIcon, SettingsIcon } from "./Icons";
 
 function useOnline(): boolean {
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -83,7 +83,7 @@ export function Shell() {
     { to: "/", label: s.nav.home, Icon: HomeIcon, end: true },
     { to: "/people", label: s.nav.people, Icon: PeopleIcon },
     { to: "/device", label: s.nav.device, Icon: DeviceIcon },
-    { to: "/history", label: s.nav.history, Icon: HistoryIcon },
+    { to: "/feed", label: s.nav.feed, Icon: FeedIcon },
     { to: "/settings", label: s.nav.settings, Icon: SettingsIcon },
   ];
 
