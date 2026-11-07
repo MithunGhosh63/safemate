@@ -553,6 +553,31 @@ await page.getByRole("dialog", { name: "Enter your alert PIN" }).getByLabel("PIN
 await page.getByRole("dialog").getByRole("button", { name: "I'm here" }).click();
 await page.getByRole("button", { name: /Safe trip/ }).waitFor();
 
+step("safer ride: camera at once, ride type, one tap to start");
+{
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Safer ride" }).click();
+  await (await chooser).setFiles({ name: "plate.png", mimeType: "image/png", buffer: await page.screenshot({ type: "png" }) });
+  const ride = page.getByRole("dialog", { name: "Safer ride" });
+  await ride.getByRole("img", { name: "Photo of the number plate" }).waitFor();
+  await ride.getByRole("button", { name: "CNG" }).click();
+  await ride.getByLabel("Number plate, if you can read it (optional)").fill("Dhaka Metro Tha 12-3456");
+  assert(await ride.getByRole("checkbox", { name: "Rima Akter" }).isChecked(), "first people follow by default");
+  await shot(page, "22b-safer-ride");
+  await ride.getByRole("button", { name: "Start ride" }).click();
+  await page.getByText("Safe trip: CNG ride").waitFor();
+  await page.getByText("Vehicle: Dhaka Metro Tha 12-3456").waitFor();
+  await page.getByText("Number plate photo added").waitFor();
+  await page.getByText(/Rima Akter.* can follow your trip/).waitFor();
+  await page.getByRole("button", { name: "Safer ride" }).click();
+  await page.getByRole("dialog", { name: "Safer ride" }).getByText("A safe trip is already on.", { exact: false }).waitFor();
+  await page.getByRole("dialog", { name: "Safer ride" }).getByRole("button", { name: "OK" }).click();
+  await page.getByRole("button", { name: "I'm here" }).click();
+  await page.getByRole("dialog", { name: "Enter your alert PIN" }).getByLabel("PIN").fill("2468");
+  await page.getByRole("dialog").getByRole("button", { name: "I'm here" }).click();
+  await page.getByRole("button", { name: /Safe trip/ }).waitFor();
+}
+
 step("sound recording: on in Settings, clips during an alert, heard by her people, kept in History");
 await owner.addInitScript(() => ((globalThis as { __safemateClipMs?: number }).__safemateClipMs = 2500));
 await page.reload();

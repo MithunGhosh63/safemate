@@ -8,7 +8,7 @@ import { HelplinesSheet } from "../components/Helplines";
 import { LocateCard } from "../components/Locate";
 import { DeviceIcon, PhoneIcon, PinIcon, SirenIcon } from "../components/Icons";
 import { OfflineSos } from "../components/OfflineSos";
-import { SafeTrip } from "../components/SafeTrip";
+import { SafeTrip, SaferRideTile } from "../components/SafeTrip";
 import { CheckinCard } from "../components/Checkin";
 import { SafetyCheck } from "../components/SafetyCheck";
 import { SosButton } from "../components/SosButton";
@@ -173,6 +173,7 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
           <CheckinCard />
 
           <div className="mt-3 grid grid-cols-3 gap-2.5">
+            <SaferRideTile canStart={people.length > 0} className={tile} />
             <button type="button" onClick={startSiren} className={tile}>
               <span className="grid h-10 w-10 place-items-center rounded-full bg-thread text-white">
                 <SirenIcon size={19} />

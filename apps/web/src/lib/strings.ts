@@ -514,6 +514,20 @@ export const en = {
     voice: "Hello? Where are you now? I'm close by. I'm coming to get you, stay on the line.",
   },
 
+  ride: {
+    tile: "Safer ride",
+    title: "Safer ride",
+    intro: "Take a photo of the number plate, choose the ride, and start. Your people can follow until you arrive.",
+    which: "What are you riding? (optional)",
+    kinds: { cng: "CNG", rickshaw: "Rickshaw", bike: "Bike", car: "Car", bus: "Bus" },
+    numberLabel: "Number plate, if you can read it (optional)",
+    followLabel: "Who can follow your ride?",
+    note: "{ride} ride",
+    noteAny: "Ride",
+    start: "Start ride",
+    busy: "A safe trip is already on. You can see it on Home.",
+    close: "OK",
+  },
   places: {
     title: "Safe places near you",
     tile: "Safe places",
@@ -1353,6 +1367,21 @@ export const bn: Strings = {
     voice: "হ্যালো, তুমি এখন কোথায়? আমি কাছেই আছি, তোমাকে নিতে আসছি। লাইনে থাকো।",
   },
 
+  ride: {
+    tile: "নিরাপদ রাইড",
+    title: "নিরাপদ রাইড",
+    intro:
+      "নম্বর প্লেটের ছবি তুলুন, কীসে যাচ্ছেন বেছে নিন, তারপর শুরু করুন। পৌঁছানো পর্যন্ত আপনার প্রিয়জনরা আপনাকে অনুসরণ করতে পারবে।",
+    which: "কীসে যাচ্ছেন? (ঐচ্ছিক)",
+    kinds: { cng: "সিএনজি", rickshaw: "রিকশা", bike: "বাইক", car: "গাড়ি", bus: "বাস" },
+    numberLabel: "নম্বর প্লেট, পড়া গেলে (ঐচ্ছিক)",
+    followLabel: "কে আপনার রাইড অনুসরণ করবে?",
+    note: "যাত্রা: {ride}",
+    noteAny: "রাইড",
+    start: "রাইড শুরু করুন",
+    busy: "একটি নিরাপদ যাত্রা এখন চালু আছে। হোমে দেখতে পাবেন।",
+    close: "ঠিক আছে",
+  },
   places: {
     title: "কাছের নিরাপদ জায়গা",
     tile: "নিরাপদ জায়গা",

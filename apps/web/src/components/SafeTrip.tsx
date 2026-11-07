@@ -1,7 +1,8 @@
 import { TRIP_NOTE_MAX } from "@safemate/shared/constants";
-import type { ChatView, Trip } from "@safemate/shared/types";
+import type { ChatView, Contact, Trip } from "@safemate/shared/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { get, post } from "../lib/api";
 import { getQuickLocation, toInput } from "../lib/geo";
 import { useNow } from "../lib/hooks";
@@ -13,7 +14,7 @@ import { keys, useActiveTrip, useContacts, useMe } from "../lib/queries";
 import { setSilentAlert } from "../lib/silent";
 import { smsHref } from "../lib/sms";
 import { CameraIcon, MessageIcon, TripIcon } from "./Icons";
-import { Button, Field, Notice, Sheet } from "./ui";
+import { Button, Field, Notice, Sheet, buttonClasses } from "./ui";
 import { Chat } from "./Chat";
 
 const CHOICES = [15, 30, 45, 60, 90, 120];
@@ -42,9 +43,47 @@ async function ensureReminders(): Promise<void> {
   }
 }
 
+interface StartValues {
+  minutes: number;
+  note?: string;
+  vehicle?: string;
+  followers: string[];
+  plate: Blob | null;
+}
+
+/** Starts a safe trip (with the plate photo, if she took one). Used by Safe trip and by Safer ride. */
+function useStartTrip(onDone: () => void) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: StartValues) => {
+      void ensureReminders();
+      const { location } = await getQuickLocation(3000);
+      const trip = (
+        await post<{ trip: Trip }>("/trips", {
+          minutes: v.minutes,
+          note: v.note?.trim() || undefined,
+          vehicle: v.vehicle?.trim() || undefined,
+          location,
+          followers: v.followers,
+        })
+      ).trip;
+      // The trip has started either way; if the photo fails, the trip card offers it again.
+      if (v.plate)
+        await uploadPlatePhoto(trip.id, v.plate).then(
+          () => (trip.vehiclePhoto = true),
+          () => {},
+        );
+      return trip;
+    },
+    onSuccess: (t) => {
+      qc.setQueryData(keys.trip, t);
+      onDone();
+    },
+  });
+}
+
 function StartTrip({ canStart }: { canStart: boolean }) {
   const { s, f, locale, errorText } = useI18n();
-  const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [minutes, setMinutes] = useState(30);
   const [note, setNote] = useState("");
@@ -54,35 +93,12 @@ function StartTrip({ canStart }: { canStart: boolean }) {
   const contacts = useContacts().data ?? [];
   const now = useNow(30_000);
 
-  const start = useMutation({
-    mutationFn: async () => {
-      void ensureReminders();
-      const { location } = await getQuickLocation(3000);
-      const trip = (
-        await post<{ trip: Trip }>("/trips", {
-          minutes,
-          note: note.trim() || undefined,
-          vehicle: vehicle.trim() || undefined,
-          location,
-          followers,
-        })
-      ).trip;
-      // The trip has started either way; if the photo fails, the trip card offers it again.
-      if (plate)
-        await uploadPlatePhoto(trip.id, plate).then(
-          () => (trip.vehiclePhoto = true),
-          () => {},
-        );
-      return trip;
-    },
-    onSuccess: (t) => {
-      qc.setQueryData(keys.trip, t);
-      setOpen(false);
-      setNote("");
-      setVehicle("");
-      setPlate(null);
-      setFollowers([]);
-    },
+  const start = useStartTrip(() => {
+    setOpen(false);
+    setNote("");
+    setVehicle("");
+    setPlate(null);
+    setFollowers([]);
   });
 
   const time = (ms: number) => new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(new Date(ms));
@@ -111,7 +127,7 @@ function StartTrip({ canStart }: { canStart: boolean }) {
           className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            if (canStart) start.mutate();
+            if (canStart) start.mutate({ minutes, note, vehicle, followers, plate });
           }}
         >
           <fieldset>
@@ -163,33 +179,7 @@ function StartTrip({ canStart }: { canStart: boolean }) {
             <fieldset>
               <legend className="mb-1 text-[15px] font-medium text-ink-2">{s.trip.followLabel}</legend>
               <p className="mb-2 text-[13.5px] text-muted">{s.trip.followHint}</p>
-              <div className="flex flex-wrap gap-2">
-                {contacts.map((c) => {
-                  const on = followers.includes(c.id);
-                  const full = !on && followers.length >= 3;
-                  return (
-                    <label
-                      key={c.id}
-                      className={`flex h-10 cursor-pointer items-center rounded-full border px-4 text-[15px] font-medium has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-turmeric-bright ${
-                        on
-                          ? "border-brand bg-brand text-white"
-                          : full
-                            ? "border-line bg-card text-muted"
-                            : "border-line bg-card text-ink"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        className="sr-only"
-                        checked={on}
-                        disabled={full}
-                        onChange={() => setFollowers(on ? followers.filter((x) => x !== c.id) : [...followers, c.id])}
-                      />
-                      {c.name}
-                    </label>
-                  );
-                })}
-              </div>
+              <FollowerChips contacts={contacts} value={followers} onChange={setFollowers} />
             </fieldset>
           ) : null}
           <p className="text-[15px] text-ink-2">{f(s.trip.explain, { time: time(now + minutes * 60_000) })}</p>
@@ -201,6 +191,35 @@ function StartTrip({ canStart }: { canStart: boolean }) {
         </form>
       </Sheet>
     </>
+  );
+}
+
+/** Up to 3 of her people who may follow the trip live. */
+function FollowerChips({ contacts, value, onChange }: { contacts: Contact[]; value: string[]; onChange: (ids: string[]) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {contacts.map((c) => {
+        const on = value.includes(c.id);
+        const full = !on && value.length >= 3;
+        return (
+          <label
+            key={c.id}
+            className={`flex h-10 cursor-pointer items-center rounded-full border px-4 text-[15px] font-medium has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-turmeric-bright ${
+              on ? "border-brand bg-brand text-white" : full ? "border-line bg-card text-muted" : "border-line bg-card text-ink"
+            }`}
+          >
+            <input
+              type="checkbox"
+              className="sr-only"
+              checked={on}
+              disabled={full}
+              onChange={() => onChange(on ? value.filter((x) => x !== c.id) : [...value, c.id])}
+            />
+            {c.name}
+          </label>
+        );
+      })}
+    </div>
   );
 }
 
@@ -533,6 +552,159 @@ function TripCard({ trip }: { trip: Trip }) {
             {usePassword ? s.active.usePin : s.active.usePassword}
           </button>
         </form>
+      </Sheet>
+    </>
+  );
+}
+
+const RIDES = ["cng", "rickshaw", "bike", "car", "bus"] as const;
+type Ride = (typeof RIDES)[number];
+const RIDE_MINUTES = [15, 30, 45, 60];
+
+/**
+ * Safer ride, from a Home tile: the camera opens at once for the number plate, she picks the ride,
+ * and one tap starts a safe trip that her first people can follow live.
+ */
+export function SaferRideTile({ canStart, className }: { canStart: boolean; className: string }) {
+  const { s, f, locale, errorText } = useI18n();
+  const trip = useActiveTrip();
+  const me = useMe().data;
+  const contacts = useContacts().data ?? [];
+  const camera = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
+  const [plate, setPlate] = useState<Blob | null>(null);
+  const [ride, setRide] = useState<Ride | null>(null);
+  const [number, setNumber] = useState("");
+  const [minutes, setMinutes] = useState(30);
+  const [followers, setFollowers] = useState<string[]>([]);
+  const now = useNow(30_000);
+  const start = useStartTrip(() => setOpen(false));
+  const busy = !!trip.data;
+
+  const begin = () => {
+    start.reset();
+    setPlate(null);
+    setRide(null);
+    setNumber("");
+    setMinutes(30);
+    // The people who hear first in an alert follow the ride (she can change it).
+    setFollowers(contacts.slice(0, Math.min(me?.settings.initialNotifyCount ?? 3, 3)).map((c) => c.id));
+    setOpen(true);
+    // Same tap opens the camera, so the photo is one step.
+    if (canStart && !busy) camera.current?.click();
+  };
+  const time = (ms: number) => new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(new Date(ms));
+
+  return (
+    <>
+      <button type="button" onClick={begin} className={className}>
+        <span className="grid h-10 w-10 place-items-center rounded-full bg-leaf-wash text-leaf-ink">
+          <CameraIcon size={19} />
+        </span>
+        {s.ride.tile}
+      </button>
+      <input
+        ref={camera}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        aria-label={s.trip.platePhoto}
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) setPlate(await shrinkPhoto(file));
+        }}
+      />
+      <Sheet open={open} onClose={() => setOpen(false)} title={s.ride.title}>
+        {busy ? (
+          <div className="flex flex-col gap-3">
+            <Notice tone="info">{s.ride.busy}</Notice>
+            <Button tone="soft" block onClick={() => setOpen(false)}>
+              {s.ride.close}
+            </Button>
+          </div>
+        ) : !canStart ? (
+          <div className="flex flex-col gap-3">
+            <Notice tone="warn">{s.trip.needPeople}</Notice>
+            <Link to="/people" className={buttonClasses("thread", "md", true)}>
+              {s.home.addPeople}
+            </Link>
+          </div>
+        ) : (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const name = ride ? s.ride.kinds[ride] : null;
+              start.mutate({
+                minutes,
+                note: name ? f(s.ride.note, { ride: name }) : s.ride.noteAny,
+                vehicle: number,
+                followers,
+                plate,
+              });
+            }}
+          >
+            <p className="text-[15px] text-ink-2">{s.ride.intro}</p>
+            <PlatePicker photo={plate} onChange={setPlate} />
+            <fieldset>
+              <legend className="mb-2 text-[15px] font-medium text-ink-2">{s.ride.which}</legend>
+              <div className="flex flex-wrap gap-2">
+                {RIDES.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    aria-pressed={ride === r}
+                    onClick={() => setRide(ride === r ? null : r)}
+                    className={`h-11 rounded-full border px-4 text-[15px] font-semibold ${
+                      ride === r ? "border-brand bg-brand text-white" : "border-line bg-card text-ink"
+                    }`}
+                  >
+                    {s.ride.kinds[r]}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <Field
+              label={s.ride.numberLabel}
+              maxLength={40}
+              autoComplete="off"
+              value={number}
+              onChange={(e) => setNumber(e.target.value)}
+            />
+            <fieldset>
+              <legend className="mb-2 text-[15px] font-medium text-ink-2">{s.trip.howLong}</legend>
+              <div className="grid grid-cols-4 gap-2">
+                {RIDE_MINUTES.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={minutes === m}
+                    onClick={() => setMinutes(m)}
+                    className={`h-11 rounded-[var(--radius-soft)] border text-[15px] font-semibold ${
+                      minutes === m ? "border-brand bg-brand text-white" : "border-line bg-card text-ink"
+                    }`}
+                  >
+                    {m < 60 ? f(s.trip.min, { n: m }) : f(s.trip.hours, { h: 1 })}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            {contacts.length ? (
+              <fieldset>
+                <legend className="mb-1 text-[15px] font-medium text-ink-2">{s.ride.followLabel}</legend>
+                <p className="mb-2 text-[13.5px] text-muted">{s.trip.followHint}</p>
+                <FollowerChips contacts={contacts} value={followers} onChange={setFollowers} />
+              </fieldset>
+            ) : null}
+            <p className="text-[15px] text-ink-2">{f(s.trip.explain, { time: time(now + minutes * 60_000) })}</p>
+            {start.error ? <Notice tone="error">{errorText(start.error)}</Notice> : null}
+            <Button type="submit" tone="leaf" size="lg" block busy={start.isPending}>
+              {s.ride.start}
+            </Button>
+          </form>
+        )}
       </Sheet>
     </>
   );
