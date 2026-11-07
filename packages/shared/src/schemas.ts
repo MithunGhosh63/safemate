@@ -89,6 +89,9 @@ export const SettingsInput = z.object({
 });
 export type SettingsInput = z.infer<typeof SettingsInput>;
 
+export const MESSAGE_MAX = 300;
+export const MessageInput = z.object({ body: z.string().trim().min(1, "required").max(MESSAGE_MAX, "too_long") });
+
 export const CheckinSettingsInput = z.object({
   on: z.boolean(),
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "time_format"),

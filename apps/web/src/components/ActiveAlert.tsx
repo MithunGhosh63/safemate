@@ -15,6 +15,7 @@ import { HoldBar } from "./Hold";
 import { MessageIcon, PhoneIcon } from "./Icons";
 import { MapView } from "./MapView";
 import { Button, Field, Initials, Notice, Sheet } from "./ui";
+import { Chat } from "./Chat";
 
 type State = keyof ReturnType<typeof useI18n>["s"]["active"]["state"];
 
@@ -189,6 +190,8 @@ export function ActiveAlert({ alert }: { alert: AlertDetail }) {
             </div>
           </section>
         ) : null}
+
+        <Chat url={`/alerts/${alert.id}/messages`} quick={s.chat.herAlert} title={s.chat.titleHer} />
 
         <ol className="mt-5 flex flex-col">
           {alert.contacts.map((c, idx) => {

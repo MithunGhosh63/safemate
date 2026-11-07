@@ -1,6 +1,6 @@
 import { TRIP_NOTE_MAX } from "@safemate/shared/constants";
-import type { Trip } from "@safemate/shared/types";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { ChatView, Trip } from "@safemate/shared/types";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { get, post } from "../lib/api";
 import { getQuickLocation, toInput } from "../lib/geo";
@@ -12,8 +12,9 @@ import { pushSupport, subscribeToPush } from "../lib/push";
 import { keys, useActiveTrip, useContacts, useMe } from "../lib/queries";
 import { setSilentAlert } from "../lib/silent";
 import { smsHref } from "../lib/sms";
-import { CameraIcon, TripIcon } from "./Icons";
+import { CameraIcon, MessageIcon, TripIcon } from "./Icons";
 import { Button, Field, Notice, Sheet } from "./ui";
+import { Chat } from "./Chat";
 
 const CHOICES = [15, 30, 45, 60, 90, 120];
 
@@ -249,6 +250,37 @@ function PlatePicker({ photo, onChange }: { photo: Blob | null; onChange: (b: Bl
   );
 }
 
+/** On the trip card: messages with the people following the trip (a sheet). */
+function TripChatButton({ trip, dark }: { trip: Trip; dark: boolean }) {
+  const { s } = useI18n();
+  const [open, setOpen] = useState(false);
+  const url = `/trips/${trip.id}/messages`;
+  const q = useQuery({ queryKey: ["messages", url], queryFn: () => get<ChatView>(url), refetchInterval: 20_000 });
+  const fromThem = q.data?.messages.filter((m) => !m.mine).length ?? 0;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={`mt-2 flex h-10 items-center gap-2 text-[15px] font-semibold underline underline-offset-4 ${dark ? "text-white" : "text-brand"}`}
+      >
+        <MessageIcon size={17} />
+        {s.chat.open}
+        {fromThem ? (
+          <span
+            className={`rounded-full px-2 py-0.5 text-[13px] no-underline ${dark ? "bg-white text-brand" : "bg-brand text-white"}`}
+          >
+            {fromThem}
+          </span>
+        ) : null}
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={s.chat.titleHer}>
+        <Chat url={url} quick={s.chat.herTrip} title={s.chat.title} />
+      </Sheet>
+    </>
+  );
+}
+
 /** On the trip card: add (or change) the plate photo after the trip has started. */
 function TripPlate({ trip, dark }: { trip: Trip; dark: boolean }) {
   const { s } = useI18n();
@@ -431,6 +463,8 @@ function TripCard({ trip }: { trip: Trip }) {
             </div>
           </div>
         ) : null}
+
+        {trip.followers.length ? <TripChatButton trip={trip} dark={!overdue} /> : null}
 
         {overdue ? null : <TripPlate trip={trip} dark />}
 

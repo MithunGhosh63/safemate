@@ -8,6 +8,7 @@ import { enqueueJob } from "./services/jobs.ts";
 import { tripDue, tripOverdue } from "./services/trips.ts";
 import { purgeOldPhotos } from "./services/photos.ts";
 import { askCheckins, checkinStep } from "./services/checkins.ts";
+import { purgeOldMessages } from "./services/messages.ts";
 
 /** Registers background job handlers and the periodic cleanup. */
 export function setupJobs(ctx: Ctx): void {
@@ -45,6 +46,7 @@ export function setupJobs(ctx: Ctx): void {
     await ctx.db.query("DELETE FROM security_events WHERE at < now() - interval '180 days'");
     await ctx.db.query("DELETE FROM trips WHERE ended_at < now() - interval '30 days'");
     await ctx.db.query("DELETE FROM checkins WHERE day < current_date - 30");
+    await purgeOldMessages(ctx);
     await purgeOldAudio(ctx.db, 30);
     await purgeOldPhotos(ctx.db, 30);
     await purgeLocate(ctx);

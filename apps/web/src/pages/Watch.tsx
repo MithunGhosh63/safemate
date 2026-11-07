@@ -13,6 +13,7 @@ import { mapsLink, toInput } from "../lib/geo";
 import { useNow } from "../lib/hooks";
 import { useI18n, useNameList, useRelativeTime } from "../lib/i18n";
 import { useEventStream } from "../lib/stream";
+import { Chat } from "../components/Chat";
 
 /**
  * What a trusted contact sees after tapping the alert link.
@@ -34,6 +35,7 @@ export function Watch() {
     refetchInterval: (query) => (query.state.data?.status === "resolved" ? false : 30_000),
   });
   useEventStream(q.data && q.data.status !== "resolved" ? `/api/watch/${token}/stream` : null, () => {
+    void qc.invalidateQueries({ queryKey: ["messages"] });
     void qc.invalidateQueries({ queryKey: key });
   });
 
@@ -292,6 +294,7 @@ export function Watch() {
           {ack.error ? <Notice tone="error">{i.errorText(ack.error)}</Notice> : null}
           <p className="mt-2 text-sm text-muted">{s.watch.tip}</p>
         </section>
+        {v.duress ? null : <Chat url={`/watch/${token}/messages`} quick={s.chat.peopleAlert} />}
         {last ? <NearbyHelp token={token} last={last} /> : null}
       </main>
     </div>

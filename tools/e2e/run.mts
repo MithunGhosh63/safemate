@@ -274,6 +274,22 @@ const shown = cpage.getByRole("img", { name: /^Photo taken/ }).first();
 await shown.waitFor();
 assert((await shown.evaluate((img: HTMLImageElement) => img.naturalWidth)) > 0, "photo loads on the contact page");
 
+step("messages: one tap from her, a typed answer from Rima, live on both sides");
+{
+  const herChat = page.locator("section").filter({ has: page.getByRole("heading", { name: "Messages with your people" }) });
+  await herChat.getByRole("button", { name: "Call me" }).click();
+  const hisChat = cpage.locator("section").filter({ has: cpage.getByRole("heading", { name: "Messages" }) });
+  await hisChat.getByText("Call me").waitFor({ timeout: 10_000 });
+  await hisChat.getByLabel("Write a message").fill("On my way, 5 minutes");
+  await hisChat.getByRole("button", { name: "Send" }).click();
+  await herChat.getByText("On my way, 5 minutes").waitFor({ timeout: 10_000 });
+  await herChat.getByText("Rima Akter").waitFor();
+  await herChat.scrollIntoViewIfNeeded();
+  await shot(page, "12b-owner-chat");
+  await hisChat.scrollIntoViewIfNeeded();
+  await shot(cpage, "12c-contact-chat");
+}
+
 step("owner holds I'm safe");
 await hold(page, "Hold: I'm safe", 1800);
 await page.getByText("3 trusted people").waitFor();
@@ -456,6 +472,17 @@ await cpage.waitForFunction(() => {
 });
 await cpage.waitForTimeout(600);
 await shot(cpage, "22b-follow");
+{
+  const followChat = cpage.locator("section").filter({ has: cpage.getByRole("heading", { name: "Messages" }) });
+  await followChat.getByRole("button", { name: "Are you OK?" }).click();
+  await page.getByRole("button", { name: /^Messages 1$/ }).waitFor({ timeout: 25_000 });
+  await page.getByRole("button", { name: /^Messages/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Messages with your people" });
+  await sheet.getByText("Are you OK?").waitFor();
+  await sheet.getByRole("button", { name: "All fine" }).click();
+  await followChat.getByText("All fine").waitFor({ timeout: 10_000 });
+  await page.getByRole("button", { name: "Close" }).click();
+}
 
 step("safe trip: +15 min");
 await page.getByRole("button", { name: "+15 min" }).click();

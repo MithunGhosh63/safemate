@@ -26,7 +26,7 @@ const privacy: Record<"en" | "bn", Doc> = {
         p: [
           "Your account: your name, mobile number, password (only as a one-way hash that nobody can read back), language and settings.",
           "Your trusted people: their names and mobile numbers.",
-          "During an alert: your location (about every 15 seconds while the app is open), battery level, who was told, who opened the link and who answered. If you turn on sound recording, 30-second sound clips. Photos you take during the alert.",
+          "During an alert: your location (about every 15 seconds while the app is open), battery level, who was told, who opened the link and who answered. If you turn on sound recording, 30-second sound clips. Photos you take during the alert. Messages between you and your people.",
           "Safe trips: the time, your note, the vehicle number and number-plate photo if you add them, and your last location. “Where are you?”: who asked, and your location while you share it.",
           "Daily check-in, if you turn it on: your time and days, and each day whether you answered.",
           "Security: for each sign-in, the browser name and IP address, and a record of sign-ins and failed attempts.",
@@ -37,7 +37,7 @@ const privacy: Record<"en" | "bn", Doc> = {
       {
         h: "How it is protected",
         p: [
-          "Names, phone numbers, trip notes, vehicle numbers, sound clips, photos and device secrets are encrypted in the database (AES-256), so a stolen copy of the database does not reveal them. All traffic uses HTTPS.",
+          "Names, phone numbers, trip notes, vehicle numbers, messages, sound clips, photos and device secrets are encrypted in the database (AES-256), so a stolen copy of the database does not reveal them. All traffic uses HTTPS.",
           "The links your people get are signed and personal, and stop showing your location when the alert ends.",
           "There are no ads, no tracking and no analytics. Your data is never sold or used for marketing.",
         ],
@@ -64,7 +64,7 @@ const privacy: Record<"en" | "bn", Doc> = {
       {
         h: "How long it is kept",
         p: [
-          "Location trail of an alert: deleted 30 days after the alert ends. Sound clips and photos: deleted after 30 days.",
+          "Location trail of an alert: deleted 30 days after the alert ends. Sound clips, photos and messages: deleted after 30 days (messages of a safe trip: when the trip ends).",
           "Safe trips: the note, vehicle details and location are deleted when the trip ends (if you didn't check in, the number-plate photo stays with the alert), the rest after 30 days. Daily check-in answers: 30 days. “Where are you?”: the location is deleted when sharing ends, the request after 7 days.",
           "Sign-ins: until you sign out, or after 30 days without use. Security records: 180 days.",
           "Alert history (times, who was told, who answered): in your account until you delete the account.",
@@ -96,7 +96,7 @@ const privacy: Record<"en" | "bn", Doc> = {
         p: [
           "আপনার অ্যাকাউন্ট: নাম, মোবাইল নম্বর, পাসওয়ার্ড (এমনভাবে রাখা যে কেউ পড়তে পারে না), ভাষা আর সেটিংস।",
           "আপনার বিশ্বস্ত মানুষ: তাদের নাম আর মোবাইল নম্বর।",
-          "অ্যালার্টের সময়: আপনার লোকেশন (অ্যাপ খোলা থাকলে প্রায় প্রতি ১৫ সেকেন্ডে), ব্যাটারি, কাকে জানানো হয়েছে, কে লিংক খুলেছে, কে উত্তর দিয়েছে। সাউন্ড রেকর্ডিং চালু করলে ৩০ সেকেন্ডের সাউন্ড ক্লিপ। অ্যালার্টের সময় তোলা ছবি।",
+          "অ্যালার্টের সময়: আপনার লোকেশন (অ্যাপ খোলা থাকলে প্রায় প্রতি ১৫ সেকেন্ডে), ব্যাটারি, কাকে জানানো হয়েছে, কে লিংক খুলেছে, কে উত্তর দিয়েছে। সাউন্ড রেকর্ডিং চালু করলে ৩০ সেকেন্ডের সাউন্ড ক্লিপ। অ্যালার্টের সময় তোলা ছবি। আপনার আর প্রিয়জনদের মধ্যের মেসেজ।",
           "নিরাপদ যাত্রা: সময়, আপনার নোট, দিলে গাড়ির নম্বর ও নম্বর প্লেটের ছবি, আর শেষ লোকেশন। “আপনি কোথায়?”: কে জানতে চেয়েছে, আর আপনি শেয়ার করলে সেই সময়ের লোকেশন।",
           "প্রতিদিনের চেক-ইন চালু করলে: আপনার সময় ও দিন, আর প্রতিদিন আপনি উত্তর দিয়েছেন কি না।",
           "নিরাপত্তা: প্রতিটা লগইনের ব্রাউজারের নাম ও IP ঠিকানা, আর লগইন ও ভুল চেষ্টার রেকর্ড।",
@@ -107,7 +107,7 @@ const privacy: Record<"en" | "bn", Doc> = {
       {
         h: "কীভাবে সুরক্ষিত রাখা হয়",
         p: [
-          "নাম, ফোন নম্বর, যাত্রার নোট, গাড়ির নম্বর, সাউন্ড ক্লিপ, ছবি আর ডিভাইসের গোপন চাবি ডেটাবেসে এনক্রিপ্ট করা থাকে (AES-256), তাই ডেটাবেসের কপি চুরি হলেও এগুলো পড়া যায় না। সব যোগাযোগ HTTPS-এ হয়।",
+          "নাম, ফোন নম্বর, যাত্রার নোট, গাড়ির নম্বর, মেসেজ, সাউন্ড ক্লিপ, ছবি আর ডিভাইসের গোপন চাবি ডেটাবেসে এনক্রিপ্ট করা থাকে (AES-256), তাই ডেটাবেসের কপি চুরি হলেও এগুলো পড়া যায় না। সব যোগাযোগ HTTPS-এ হয়।",
           "আপনার মানুষদের লিংক সাইন করা ও ব্যক্তিগত, আর অ্যালার্ট শেষ হলে আর লোকেশন দেখায় না।",
           "কোনো বিজ্ঞাপন, ট্র্যাকিং বা অ্যানালিটিক্স নেই। আপনার তথ্য কখনো বিক্রি বা মার্কেটিংয়ে ব্যবহার হয় না।",
         ],
@@ -134,7 +134,7 @@ const privacy: Record<"en" | "bn", Doc> = {
       {
         h: "কতদিন রাখা হয়",
         p: [
-          "অ্যালার্টের লোকেশনের পথ: অ্যালার্ট শেষ হওয়ার ৩০ দিন পর মুছে যায়। সাউন্ড ক্লিপ ও ছবি: ৩০ দিন পর মুছে যায়।",
+          "অ্যালার্টের লোকেশনের পথ: অ্যালার্ট শেষ হওয়ার ৩০ দিন পর মুছে যায়। সাউন্ড ক্লিপ, ছবি ও মেসেজ: ৩০ দিন পর মুছে যায় (নিরাপদ যাত্রার মেসেজ: যাত্রা শেষ হলেই)।",
           "নিরাপদ যাত্রা: যাত্রা শেষ হলেই নোট, গাড়ির তথ্য আর লোকেশন মুছে যায় (সময়মতো না জানালে নম্বর প্লেটের ছবি অ্যালার্টের সঙ্গে থাকে), বাকিটা ৩০ দিন পর। প্রতিদিনের চেক-ইনের উত্তর: ৩০ দিন। “আপনি কোথায়?”: শেয়ার শেষ হলেই লোকেশন মুছে যায়, অনুরোধটা ৭ দিন পর।",
           "লগইন: আপনি লগআউট করা পর্যন্ত, বা ৩০ দিন ব্যবহার না হলে। নিরাপত্তার রেকর্ড: ১৮০ দিন।",
           "অ্যালার্টের ইতিহাস (সময়, কাকে জানানো হয়েছে, কে উত্তর দিয়েছে): অ্যাকাউন্ট মুছে ফেলা পর্যন্ত।",

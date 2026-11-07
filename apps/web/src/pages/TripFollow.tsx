@@ -2,6 +2,7 @@ import { formatBdPhone } from "@safemate/shared/phone";
 import type { TripFollowView } from "@safemate/shared/types";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
+import { Chat } from "../components/Chat";
 import { PhoneIcon, PinIcon, TripIcon } from "../components/Icons";
 import { MapView } from "../components/MapView";
 import { LanguageSwitch, Notice, Spinner } from "../components/ui";
@@ -130,6 +131,8 @@ export function TripFollow() {
         ) : !v.endedAt ? (
           <Notice tone="info">{s.follow.noLocation}</Notice>
         ) : null}
+
+        {v.endedAt ? null : <Chat url={`/follow/${token}/messages`} quick={s.chat.peopleTrip} />}
 
         <div className="mt-6 flex flex-col gap-3">
           <a

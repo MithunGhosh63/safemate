@@ -76,6 +76,7 @@ export function Shell() {
     void qc.invalidateQueries({ queryKey: keys.alerts });
     void qc.invalidateQueries({ queryKey: keys.devices });
     void qc.invalidateQueries({ queryKey: keys.locate });
+    void qc.invalidateQueries({ queryKey: ["messages"] });
   });
 
   const items = [

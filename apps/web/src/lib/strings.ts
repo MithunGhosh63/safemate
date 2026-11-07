@@ -58,6 +58,8 @@ export const en = {
     pin_format: "Use 4 to 6 digits.",
     pins_must_differ: "The two PINs must be different.",
     trip_active: "You already have a safe trip on.",
+    chat_closed: "Messages are closed: the alert or trip has ended.",
+    chat_full: "This conversation is full.",
     checkin_needs_people: "Add a trusted person first, so someone can be told.",
     checkin_needs_notifications: "Turn on notifications on this phone first, so SafeMate can ask you.",
     checkin_no_more_later: "You can't put it off again. Tap “I'm home” if you're OK.",
@@ -279,6 +281,20 @@ export const en = {
     signOutOne: "Sign out {name}",
     signOutAll: "Sign out everywhere else",
     signedOut: "Signed out. If someone else knows your password, change it now.",
+  },
+
+  chat: {
+    title: "Messages",
+    titleHer: "Messages with your people",
+    empty: "No messages yet. A quick reply is one tap.",
+    label: "Write a message",
+    send: "Send",
+    closed: "Messages are closed now.",
+    herAlert: ["I'm OK now", "Call me", "Come quickly", "I can't talk"],
+    peopleAlert: ["Calling you now", "Where exactly are you?", "Stay where people are", "Hold on, help is coming"],
+    herTrip: ["Running late", "Almost there", "All fine"],
+    peopleTrip: ["OK, take care", "Call me when you arrive", "Are you OK?"],
+    open: "Messages",
   },
 
   checkin: {
@@ -862,6 +878,8 @@ export const bn: Strings = {
     pin_format: "৪ থেকে ৬টি সংখ্যা দিন।",
     pins_must_differ: "দুটি পিন আলাদা হতে হবে।",
     trip_active: "আপনার একটি নিরাপদ যাত্রা এখন চালু আছে।",
+    chat_closed: "মেসেজ বন্ধ: অ্যালার্ট বা যাত্রা শেষ হয়ে গেছে।",
+    chat_full: "এই কথোপকথন ভরে গেছে।",
     checkin_needs_people: "আগে একজন প্রিয়জন যোগ করুন, যাতে কাউকে জানানো যায়।",
     checkin_needs_notifications: "আগে এই ফোনে নোটিফিকেশন চালু করুন, যাতে SafeMate আপনাকে জিজ্ঞেস করতে পারে।",
     checkin_no_more_later: "আর পিছানো যাবে না। ঠিক থাকলে “বাসায় আছি” চাপুন।",
@@ -1082,6 +1100,20 @@ export const bn: Strings = {
     signOutOne: "{name} থেকে লগআউট",
     signOutAll: "বাকি সব জায়গা থেকে লগআউট",
     signedOut: "লগআউট হয়েছে। অন্য কেউ আপনার পাসওয়ার্ড জানলে এখনই বদলে ফেলুন।",
+  },
+
+  chat: {
+    title: "মেসেজ",
+    titleHer: "প্রিয়জনদের সঙ্গে মেসেজ",
+    empty: "এখনো কোনো মেসেজ নেই। তৈরি উত্তর এক চাপেই যায়।",
+    label: "মেসেজ লিখুন",
+    send: "পাঠান",
+    closed: "মেসেজ এখন বন্ধ।",
+    herAlert: ["আমি এখন ঠিক আছি", "আমাকে ফোন দাও", "তাড়াতাড়ি আসো", "কথা বলতে পারছি না"],
+    peopleAlert: ["এখনই ফোন দিচ্ছি", "ঠিক কোথায় আছো?", "মানুষের কাছাকাছি থাকো", "ধৈর্য ধরো, সাহায্য আসছে"],
+    herTrip: ["একটু দেরি হবে", "প্রায় পৌঁছে গেছি", "সব ঠিক আছে"],
+    peopleTrip: ["ঠিক আছে, সাবধানে যেও", "পৌঁছে ফোন দিও", "তুমি ঠিক আছো?"],
+    open: "মেসেজ",
   },
 
   checkin: {

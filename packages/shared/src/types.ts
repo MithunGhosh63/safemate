@@ -4,6 +4,24 @@ export type AlertStatus = "active" | "acknowledged" | "resolved";
 export type AlertSource =
   "device_button" | "device_motion" | "device_test" | "app_button" | "app_test" | "trip_timer" | "daily_checkin";
 
+/** A message between her and her people while an alert or a safe trip is on. */
+export interface ChatMessage {
+  id: string;
+  /** written by whoever is looking */
+  mine: boolean;
+  /** written by her (not by one of her people) */
+  her: boolean;
+  name: string;
+  body: string;
+  at: string;
+}
+
+export interface ChatView {
+  messages: ChatMessage[];
+  /** false once the alert or trip has ended (or during a duress alert): read-only */
+  open: boolean;
+}
+
 /** Daily check-in settings (off until she turns it on). */
 export interface CheckinSettings {
   on: boolean;

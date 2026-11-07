@@ -17,6 +17,7 @@ import { meRoutes } from "./routes/me.ts";
 import { streamRoutes } from "./routes/stream.ts";
 import { tripRoutes } from "./routes/trips.ts";
 import { checkinRoutes } from "./routes/checkins.ts";
+import { messageRoutes } from "./routes/messages.ts";
 import { watchRoutes } from "./routes/watch.ts";
 import { locateRoutes } from "./routes/locate.ts";
 import { adminRoutes } from "./routes/admin.ts";
@@ -93,7 +94,9 @@ export async function buildApp(ctx: Ctx): Promise<FastifyInstance> {
     timeWindow: "1 minute",
     errorResponseBuilder: () => new HttpError(429, "too_many_requests"),
     // Tests send many requests from one address; they opt in to limits with a header.
-    ...(config.env === "test" ? { allowList: (req: { headers: Record<string, unknown> }) => req.headers["x-test-ratelimit"] !== "1" } : {}),
+    ...(config.env === "test"
+      ? { allowList: (req: { headers: Record<string, unknown> }) => req.headers["x-test-ratelimit"] !== "1" }
+      : {}),
   });
 
   app.setErrorHandler((err: Error & { statusCode?: number; code?: string; validation?: unknown }, req, reply) => {
@@ -155,6 +158,7 @@ export async function buildApp(ctx: Ctx): Promise<FastifyInstance> {
         await alertRoutes(web, ctx);
         await tripRoutes(web, ctx);
         await checkinRoutes(web, ctx);
+        await messageRoutes(web, ctx);
         await locateRoutes(web, ctx);
         await adminRoutes(web, ctx);
         await watchRoutes(web, ctx);
