@@ -22,6 +22,18 @@ export const TRIP_NOTE_MAX = 60;
 export const SHARE_MINUTES_MIN = 15;
 export const SHARE_MINUTES_MAX = 480;
 
+/** Feed: anonymous stories, reviewed by an admin before anyone else sees them. */
+export const FEED_CATEGORIES = ["street", "transport", "online", "work", "other"] as const;
+export const FEED_WHEN = ["today", "week", "earlier"] as const;
+export const FEED_REACTIONS = ["support", "metoo", "brave"] as const;
+export const FEED_REJECT_REASONS = ["personal_info", "face", "off_topic", "other"] as const;
+export const FEED_BODY_MIN = 10;
+export const FEED_BODY_MAX = 1000;
+export const FEED_AREA_MAX = 40;
+export const FEED_COMMENT_MAX = 300;
+/** this many reports from different people hide a post or comment until an admin looks */
+export const FEED_HIDE_AFTER_REPORTS = 3;
+
 /** Daily check-in: minutes she has to answer, and how often she can say "30 min later". */
 export const CHECKIN_ANSWER_MIN = 30;
 export const CHECKIN_MAX_SNOOZES = 2;

@@ -9,11 +9,7 @@ import type { RealtimeEvent } from "../services/realtime.ts";
  * Server-Sent Events. The browser keeps one connection open and gets a small "something changed"
  * message; it then re-reads the data through the normal API (so access rules live in one place).
  */
-function openStream(
-  req: FastifyRequest,
-  reply: FastifyReply,
-  subscribe: (send: (ev: RealtimeEvent) => void) => () => void,
-) {
+function openStream(req: FastifyRequest, reply: FastifyReply, subscribe: (send: (ev: RealtimeEvent) => void) => () => void) {
   reply.hijack();
   const res = reply.raw;
   res.writeHead(200, {

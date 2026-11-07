@@ -9,6 +9,14 @@ import {
   TRIP_MINUTES_MAX,
   TRIP_MINUTES_MIN,
   TRIP_NOTE_MAX,
+  FEED_AREA_MAX,
+  FEED_BODY_MAX,
+  FEED_BODY_MIN,
+  FEED_CATEGORIES,
+  FEED_COMMENT_MAX,
+  FEED_REACTIONS,
+  FEED_REJECT_REASONS,
+  FEED_WHEN,
 } from "./constants.ts";
 import { normalizeBdPhone } from "./phone.ts";
 import { SMS_NAME_RE } from "./text.ts";
@@ -24,6 +32,15 @@ export {
   TRIP_MINUTES_MAX,
   TRIP_MINUTES_MIN,
   TRIP_NOTE_MAX,
+  FEED_AREA_MAX,
+  FEED_BODY_MAX,
+  FEED_BODY_MIN,
+  FEED_CATEGORIES,
+  FEED_COMMENT_MAX,
+  FEED_HIDE_AFTER_REPORTS,
+  FEED_REACTIONS,
+  FEED_REJECT_REASONS,
+  FEED_WHEN,
 } from "./constants.ts";
 export type { AckType, Language } from "./constants.ts";
 
@@ -279,4 +296,27 @@ export const DeviceHeartbeatInput = z.object({
 export const DeviceSmsAckInput = z.object({
   /** phone number that replied OK to the device's SMS */
   fromPhone: bdPhone,
+});
+
+/** Feed: an anonymous story. It waits for an admin before anyone else sees it. */
+export const FeedPostInput = z.object({
+  category: z.enum(FEED_CATEGORIES),
+  body: z.string().trim().min(FEED_BODY_MIN).max(FEED_BODY_MAX),
+  area: z.string().trim().max(FEED_AREA_MAX).optional(),
+  happened: z.enum(FEED_WHEN),
+});
+
+export const FeedCommentInput = z.object({
+  body: z.string().trim().min(1).max(FEED_COMMENT_MAX),
+});
+
+export const FeedReactInput = z.object({
+  kind: z.enum(FEED_REACTIONS),
+  on: z.boolean(),
+});
+
+export const FeedReportInput = z.union([z.object({ postId: z.uuid() }), z.object({ commentId: z.string().regex(/^\d{1,18}$/) })]);
+
+export const FeedRejectInput = z.object({
+  reason: z.enum(FEED_REJECT_REASONS),
 });

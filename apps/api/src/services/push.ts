@@ -46,18 +46,14 @@ export class Push {
   }
 
   async toContact(contactId: string, msg: PushMessage): Promise<number> {
-    const subs = await this.db.query<SubRow>(
-      "SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE contact_id = $1",
-      [contactId],
-    );
+    const subs = await this.db.query<SubRow>("SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE contact_id = $1", [
+      contactId,
+    ]);
     return this.sendAll(subs.rows, msg, `contact:${contactId}`);
   }
 
   async toUser(userId: string, msg: PushMessage): Promise<number> {
-    const subs = await this.db.query<SubRow>(
-      "SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = $1",
-      [userId],
-    );
+    const subs = await this.db.query<SubRow>("SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = $1", [userId]);
     return this.sendAll(subs.rows, msg, `user:${userId}`);
   }
 
@@ -71,11 +67,10 @@ export class Push {
     await Promise.all(
       subs.map(async (s) => {
         try {
-          await webpush.sendNotification(
-            { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-            JSON.stringify(msg),
-            { TTL: 60 * 30, urgency: "high" },
-          );
+          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(msg), {
+            TTL: 60 * 30,
+            urgency: "high",
+          });
           ok++;
         } catch (err) {
           const status = (err as { statusCode?: number }).statusCode;

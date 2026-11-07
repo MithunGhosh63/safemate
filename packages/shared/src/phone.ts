@@ -20,3 +20,13 @@ export function formatBdPhone(e164: string): string {
   const local = e164.startsWith("+88") ? e164.slice(3) : e164;
   return local.length === 11 ? `${local.slice(0, 5)}-${local.slice(5)}` : local;
 }
+
+const BANGLA_DIGITS = "০১২৩৪৫৬৭৮৯";
+/** A Bangladeshi mobile number anywhere in a text, also with Bangla digits, spaces, dots or dashes. */
+const PHONE_IN_TEXT = /(?:\+?\s*8\s*8[\s.-]*)?0[\s.-]*1[\s.-]*[3-9](?:[\s.-]*\d){8}/;
+
+/** Feed posts and comments must not carry anyone's phone number (theirs or someone else's). */
+export function hasPhoneNumber(text: string): boolean {
+  const ascii = text.replace(/[০-৯]/g, (d) => String(BANGLA_DIGITS.indexOf(d)));
+  return PHONE_IN_TEXT.test(ascii);
+}

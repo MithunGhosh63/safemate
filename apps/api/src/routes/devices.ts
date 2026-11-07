@@ -25,10 +25,10 @@ export async function deviceRoutes(app: FastifyInstance, ctx: Ctx) {
   /** Revoke: the device can no longer sign in. Past alerts keep their history. */
   app.delete<{ Params: { id: string } }>("/devices/:id", async (req) => {
     const user = requireUser(req);
-    const r = await ctx.db.query(
-      "UPDATE devices SET revoked_at = now() WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL",
-      [req.params.id, user.id],
-    );
+    const r = await ctx.db.query("UPDATE devices SET revoked_at = now() WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL", [
+      req.params.id,
+      user.id,
+    ]);
     if (r.rowCount === 0) throw notFound();
     await securityEvent(ctx.db, user.id, "device_revoked", clientIp(req), { deviceId: req.params.id });
     return { devices: await listDevices(ctx.db, user.id) };

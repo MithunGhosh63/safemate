@@ -100,7 +100,9 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     map: { tileUrl: e.MAP_TILE_URL, attribution: e.MAP_TILE_ATTRIBUTION, imgSrc: tileImgSrc(e.MAP_TILE_URL) },
     overpassUrl: e.OVERPASS_URL,
     supportEmail: e.SUPPORT_EMAIL.trim(),
-    adminPhones: e.ADMIN_PHONES.split(",").map((p) => p.trim()).filter(Boolean),
+    adminPhones: e.ADMIN_PHONES.split(",")
+      .map((p) => p.trim())
+      .filter(Boolean),
     backup: {
       dir: e.NODE_ENV === "test" || !e.BACKUP_DIR.trim() ? "" : path.resolve(e.BACKUP_DIR.trim()),
       keepDays: e.BACKUP_KEEP_DAYS,

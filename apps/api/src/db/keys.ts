@@ -3,6 +3,7 @@ import type { Db } from "./pool.ts";
 import { tx } from "./pool.ts";
 import { sealAllNames } from "../lib/names.ts";
 import { photoAad, plateAad } from "../services/photos.ts";
+import { feedPhotoAad } from "../services/feed.ts";
 
 /**
  * Runs at start-up, after the migrations. Makes sure APP_SECRET is the key the data was written
@@ -101,6 +102,13 @@ async function moveData(c: Q, keys: Keys, log: (msg: string) => void): Promise<v
     ]);
   }
   counts.plate_photos = plates.length;
+
+  const feedPhotos = (await c.query<{ id: string; photo: Buffer }>("SELECT id, photo FROM feed_posts WHERE photo IS NOT NULL")).rows;
+  for (const f of feedPhotos) {
+    const aad = feedPhotoAad(f.id);
+    await c.query("UPDATE feed_posts SET photo = $2 WHERE id = $1", [f.id, keys.sealBytes(old.openBytes(f.photo, aad), aad)]);
+  }
+  counts.feed_photos = feedPhotos.length;
 
   // Names arrive opened (the database client does it, with the previous key as fallback).
   counts.names = await sealAllNames(c, keys);

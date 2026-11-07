@@ -21,6 +21,7 @@ import { messageRoutes } from "./routes/messages.ts";
 import { watchRoutes } from "./routes/watch.ts";
 import { locateRoutes } from "./routes/locate.ts";
 import { adminRoutes } from "./routes/admin.ts";
+import { feedRoutes } from "./routes/feed.ts";
 import { loadSession } from "./services/auth.ts";
 
 declare module "fastify" {
@@ -156,6 +157,7 @@ export async function buildApp(ctx: Ctx): Promise<FastifyInstance> {
         await contactRoutes(web, ctx);
         await deviceRoutes(web, ctx);
         await alertRoutes(web, ctx);
+        await feedRoutes(web, ctx);
         await tripRoutes(web, ctx);
         await checkinRoutes(web, ctx);
         await messageRoutes(web, ctx);

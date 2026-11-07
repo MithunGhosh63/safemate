@@ -69,6 +69,9 @@ export const NAME_COLUMNS: [string, string, string][] = [
   ["trips", "id", "vehicle"],
   ["messages", "id", "body"],
   ["messages", "id", "sender_name"],
+  ["feed_posts", "id", "body"],
+  ["feed_posts", "id", "area"],
+  ["feed_comments", "id", "body"],
 ];
 
 type Q = { query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }> };

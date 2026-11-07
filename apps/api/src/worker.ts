@@ -49,6 +49,8 @@ export function setupJobs(ctx: Ctx): void {
     await ctx.db.query("DELETE FROM security_events WHERE at < now() - interval '180 days'");
     await ctx.db.query("DELETE FROM trips WHERE ended_at < now() - interval '30 days'");
     await ctx.db.query("DELETE FROM checkins WHERE day < current_date - 30");
+    // Feed posts an admin turned down are kept a week so she can read why, then deleted.
+    await ctx.db.query("DELETE FROM feed_posts WHERE status = 'rejected' AND reviewed_at < now() - interval '7 days'");
     await purgeOldMessages(ctx);
     await purgeOldAudio(ctx.db, 30);
     await purgeOldPhotos(ctx.db, 30);

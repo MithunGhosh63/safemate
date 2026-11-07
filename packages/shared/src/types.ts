@@ -389,3 +389,57 @@ export interface ClientErrorRow {
   count: number;
   lastAt: string;
 }
+
+// ---------------------------------------------------------------------------
+// Feed: anonymous stories
+// ---------------------------------------------------------------------------
+
+export type FeedCategory = "street" | "transport" | "online" | "work" | "other";
+export type FeedWhen = "today" | "week" | "earlier";
+export type FeedReaction = "support" | "metoo" | "brave";
+export type FeedRejectReason = "personal_info" | "face" | "off_topic" | "other";
+/** pending: waiting for an admin; hidden: reported by several people, waiting for an admin */
+export type FeedPostStatus = "pending" | "published" | "rejected" | "hidden";
+
+export interface FeedPost {
+  id: string;
+  category: FeedCategory;
+  body: string;
+  area: string | null;
+  happened: FeedWhen;
+  /** GET /api/feed/posts/:id/photo */
+  photo: boolean;
+  /** when it appeared on the feed (or was sent, while pending) */
+  at: string;
+  reactions: Record<FeedReaction, number>;
+  /** the reactions of the person looking */
+  mine: FeedReaction[];
+  comments: number;
+  /** she wrote it (only she is told) */
+  own: boolean;
+  status: FeedPostStatus;
+  rejectReason: FeedRejectReason | null;
+}
+
+export interface FeedComment {
+  id: string;
+  postId: string;
+  body: string;
+  at: string;
+  own: boolean;
+  /** written by the person who wrote the post */
+  byAuthor: boolean;
+}
+
+export interface FeedPage {
+  posts: FeedPost[];
+  /** pass as ?before= for the next page */
+  next: string | null;
+}
+
+/** The admin's review page. No author is shown here either. */
+export interface AdminFeed {
+  pending: FeedPost[];
+  hiddenPosts: (FeedPost & { reports: number })[];
+  hiddenComments: (FeedComment & { reports: number })[];
+}

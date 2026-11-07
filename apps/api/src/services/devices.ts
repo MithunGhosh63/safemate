@@ -33,24 +33,21 @@ export function toDevice(d: DeviceRow): Device {
 }
 
 export async function listDevices(db: Queryable, userId: string): Promise<Device[]> {
-  const r = await db.query<DeviceRow>(
-    "SELECT * FROM devices WHERE user_id = $1 AND revoked_at IS NULL ORDER BY created_at",
-    [userId],
-  );
+  const r = await db.query<DeviceRow>("SELECT * FROM devices WHERE user_id = $1 AND revoked_at IS NULL ORDER BY created_at", [userId]);
   return r.rows.map(toDevice);
 }
 
 export async function createDevice(ctx: Ctx, userId: string, name: string) {
-  const count = await ctx.db.query<{ n: number }>(
-    "SELECT count(*)::int AS n FROM devices WHERE user_id = $1 AND revoked_at IS NULL",
-    [userId],
-  );
+  const count = await ctx.db.query<{ n: number }>("SELECT count(*)::int AS n FROM devices WHERE user_id = $1 AND revoked_at IS NULL", [
+    userId,
+  ]);
   if ((count.rows[0]?.n ?? 0) >= MAX_DEVICES) throw new HttpError(409, "device_limit");
   const secret = randomToken(32);
-  const r = await ctx.db.query<DeviceRow>(
-    "INSERT INTO devices(user_id, name, secret_enc) VALUES ($1, $2, $3) RETURNING *",
-    [userId, name, ctx.keys.encrypt(secret)],
-  );
+  const r = await ctx.db.query<DeviceRow>("INSERT INTO devices(user_id, name, secret_enc) VALUES ($1, $2, $3) RETURNING *", [
+    userId,
+    name,
+    ctx.keys.encrypt(secret),
+  ]);
   const d = r.rows[0]!;
   return { device: toDevice(d), deviceId: d.id, deviceSecret: secret };
 }
@@ -91,10 +88,7 @@ export async function authenticateDevice(ctx: Ctx, req: FastifyRequest): Promise
   if (!safeEqual(Buffer.from(sig, "hex"), expected)) throw fail("device_bad_signature");
 
   // Replay protection: each nonce may be used once (kept for longer than the allowed clock skew).
-  const ins = await ctx.db.query("INSERT INTO device_nonces(device_id, nonce) VALUES ($1, $2) ON CONFLICT DO NOTHING", [
-    id,
-    nonce,
-  ]);
+  const ins = await ctx.db.query("INSERT INTO device_nonces(device_id, nonce) VALUES ($1, $2) ON CONFLICT DO NOTHING", [id, nonce]);
   if (ins.rowCount === 0) throw fail("device_replay");
 
   return { id: d.id, userId: d.user_id, name: d.name };

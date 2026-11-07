@@ -33,6 +33,15 @@ export async function exportMyData(ctx: Ctx, userId: string) {
      WHERE a.user_id = $1 OR t.user_id = $1 ORDER BY m.id`,
     [userId],
   );
+  const feedPosts = await ctx.db.query(
+    `SELECT category, body, area, happened, status, reject_reason, created_at, published_at, (photo IS NOT NULL) AS photo
+     FROM feed_posts WHERE author_id = $1 ORDER BY created_at DESC`,
+    [userId],
+  );
+  const feedComments = await ctx.db.query(
+    "SELECT post_id, body, status, created_at FROM feed_comments WHERE author_id = $1 ORDER BY id DESC",
+    [userId],
+  );
   const checkins = await ctx.db.query(
     "SELECT day, asked_at, answer, answered_at, snoozes, (alert_id IS NOT NULL) AS alerted FROM checkins WHERE user_id = $1 ORDER BY day DESC",
     [userId],
@@ -61,6 +70,8 @@ export async function exportMyData(ctx: Ctx, userId: string) {
     safeTrips: trips.rows,
     dailyCheckins: checkins.rows,
     messages: messages.rows,
+    feedPosts: feedPosts.rows,
+    feedComments: feedComments.rows,
     devices: await listDevices(ctx.db, userId),
     signedIn: sessions.rows.map((s) => ({
       ...deviceOf(s.user_agent),
