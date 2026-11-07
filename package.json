@@ -18,7 +18,8 @@
     "restore": "npm run restore -w @safemate/api --",
     "test": "npm run test -w @safemate/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "sim": "npm run sim -w @safemate/device-sim --"
+    "sim": "npm run sim -w @safemate/device-sim --",
+    "check-key": "node --env-file-if-exists=.env tools/check-key.mjs"
   },
   "engines": {
     "node": ">=20"
