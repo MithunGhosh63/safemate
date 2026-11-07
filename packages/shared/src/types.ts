@@ -224,8 +224,12 @@ export interface TripInfo {
 }
 
 /** Her safe trip: if she has not checked in by `dueAt` plus `graceSec`, her people are alerted. */
+/** "trip": a safe trip with a check-in time; "share": live location only, it just ends at its time */
+export type TripKind = "trip" | "share";
+
 export interface Trip extends TripInfo {
   id: string;
+  kind: TripKind;
   graceSec: number;
   extendCount: number;
   lastLocation: LocationPoint | null;
@@ -245,10 +249,11 @@ export interface TripFollower {
   openedAt: string | null;
 }
 
-export type TripFollowStatus = "on_the_way" | "overdue" | "arrived" | "cancelled" | "alerted";
+export type TripFollowStatus = "on_the_way" | "overdue" | "arrived" | "cancelled" | "alerted" | "expired";
 
 /** What a follower sees. */
 export interface TripFollowView {
+  kind: TripKind;
   ownerName: string;
   ownerPhone: string;
   contactName: string;

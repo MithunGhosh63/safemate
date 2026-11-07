@@ -24,7 +24,7 @@ export async function exportMyData(ctx: Ctx, userId: string) {
     if (d) alerts.push({ ...d, contacts: d.contacts.map(({ watchUrl: _w, helperLocation: _h, ...c }) => c) });
   }
   const trips = await ctx.db.query(
-    "SELECT started_at, due_at, ended_at, end_reason, note FROM trips WHERE user_id = $1 ORDER BY started_at DESC",
+    "SELECT kind, started_at, due_at, ended_at, end_reason, note FROM trips WHERE user_id = $1 ORDER BY started_at DESC",
     [userId],
   );
   const messages = await ctx.db.query(

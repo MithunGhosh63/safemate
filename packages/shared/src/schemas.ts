@@ -1,5 +1,15 @@
 import { z } from "zod";
-import { ACK_TYPES, LANGUAGES, LOW_BATTERY_PCT, RELATIONS, TRIP_MINUTES_MAX, TRIP_MINUTES_MIN, TRIP_NOTE_MAX } from "./constants.ts";
+import {
+  ACK_TYPES,
+  LANGUAGES,
+  LOW_BATTERY_PCT,
+  RELATIONS,
+  SHARE_MINUTES_MAX,
+  SHARE_MINUTES_MIN,
+  TRIP_MINUTES_MAX,
+  TRIP_MINUTES_MIN,
+  TRIP_NOTE_MAX,
+} from "./constants.ts";
 import { normalizeBdPhone } from "./phone.ts";
 import { SMS_NAME_RE } from "./text.ts";
 
@@ -175,6 +185,13 @@ export const TripStartInput = z.object({
   location: LocationInput.optional(),
   /** contacts who may follow the trip live (her own contact ids) */
   followers: z.array(z.uuid()).max(3).optional(),
+});
+
+/** Live location sharing: her chosen people see where she is until the time ends. Nobody is alerted. */
+export const ShareStartInput = z.object({
+  minutes: z.number().int().min(SHARE_MINUTES_MIN).max(SHARE_MINUTES_MAX),
+  location: LocationInput.optional(),
+  followers: z.array(z.uuid()).min(1).max(3),
 });
 
 export const TripExtendInput = z.object({

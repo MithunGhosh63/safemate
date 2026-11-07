@@ -13,7 +13,7 @@ import { pushSupport, subscribeToPush } from "../lib/push";
 import { keys, useActiveTrip, useContacts, useMe } from "../lib/queries";
 import { setSilentAlert } from "../lib/silent";
 import { smsHref } from "../lib/sms";
-import { CameraIcon, MessageIcon, TripIcon } from "./Icons";
+import { CameraIcon, MessageIcon, PinIcon, ShareIcon, TripIcon } from "./Icons";
 import { Button, Field, Notice, Sheet, buttonClasses } from "./ui";
 import { Chat } from "./Chat";
 
@@ -373,11 +373,13 @@ function TripCard({ trip }: { trip: Trip }) {
   const { s, f, locale } = i;
   const qc = useQueryClient();
   const me = useMe().data;
+  const share = trip.kind === "share";
   const due = Date.parse(trip.dueAt);
   const alertAt = due + trip.graceSec * 1000;
   const [fast, setFast] = useState(false);
   const now = useNow(fast ? 1000 : 15_000);
-  const overdue = now >= due;
+  // Sharing her location just ends at its time; only a safe trip can be overdue.
+  const overdue = !share && now >= due;
   useEffect(() => setFast(Date.now() >= due - 60_000), [now, due]);
   // Followers watch the map: send the location more often while someone is following.
   useTripLocation(trip.id, trip.followers.length ? 30_000 : 60_000);
@@ -407,7 +409,7 @@ function TripCard({ trip }: { trip: Trip }) {
     },
   });
   const extend = useMutation({
-    mutationFn: async () => (await post<{ trip: Trip }>(`/trips/${trip.id}/extend`, { minutes: 15 })).trip,
+    mutationFn: async () => (await post<{ trip: Trip }>(`/trips/${trip.id}/extend`, { minutes: share ? 60 : 15 })).trip,
     onSuccess: (t) => qc.setQueryData(keys.trip, t),
   });
 
@@ -436,8 +438,8 @@ function TripCard({ trip }: { trip: Trip }) {
         className={`rounded-[22px] px-5 py-5 ${overdue ? "border-2 border-thread bg-thread-wash" : "hero-ink text-white shadow-[var(--shadow-float)]"}`}
       >
         <p className={`flex items-center gap-2 text-[15px] ${overdue ? "text-thread-deep" : "opacity-90"}`}>
-          <TripIcon size={18} />
-          {trip.note ? f(s.trip.onWithNote, { note: trip.note }) : s.trip.on}
+          {share ? <PinIcon size={18} /> : <TripIcon size={18} />}
+          {share ? s.live.on : trip.note ? f(s.trip.onWithNote, { note: trip.note }) : s.trip.on}
         </p>
         {trip.vehicle ? (
           <p className={`mt-0.5 text-[15px] font-semibold ${overdue ? "text-ink" : ""}`}>
@@ -454,13 +456,13 @@ function TripCard({ trip }: { trip: Trip }) {
             <p className="mt-1 text-[28px] font-bold leading-tight">
               {left >= 60 ? f(s.trip.leftHours, { h: Math.floor(left / 60), m: left % 60 }) : f(s.trip.left, { n: left })}
             </p>
-            <p className="text-[15px] opacity-90">{f(s.trip.checkInBy, { time })}</p>
+            <p className="text-[15px] opacity-90">{f(share ? s.live.until : s.trip.checkInBy, { time })}</p>
           </>
         )}
 
         {trip.followers.length ? (
           <div className={`mt-3 text-[14.5px] ${overdue ? "text-ink-2" : "text-white/85"}`}>
-            <p>{f(s.trip.following, { names: names(trip.followers.map((x) => x.name)) })}</p>
+            <p>{f(share ? s.live.seeing : s.trip.following, { names: names(trip.followers.map((x) => x.name)) })}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {trip.followers
                 .filter((x) => !x.told && !x.openedAt)
@@ -471,7 +473,9 @@ function TripCard({ trip }: { trip: Trip }) {
                       key={x.contactId}
                       href={smsHref(
                         [phone],
-                        `I'm on my way${trip.note ? ` (${trip.note})` : ""}${trip.vehicle ? `, vehicle ${trip.vehicle}` : ""}. Follow my trip on SafeMate: ${x.url}`,
+                        share
+                          ? `I'm sharing my location with you on SafeMate: ${x.url}`
+                          : `I'm on my way${trip.note ? ` (${trip.note})` : ""}${trip.vehicle ? `, vehicle ${trip.vehicle}` : ""}. Follow my trip on SafeMate: ${x.url}`,
                       )}
                       className={`rounded-full px-3 py-1 text-[14px] font-semibold ${overdue ? "bg-brand text-white" : "bg-white text-ink"}`}
                     >
@@ -485,27 +489,41 @@ function TripCard({ trip }: { trip: Trip }) {
 
         {trip.followers.length ? <TripChatButton trip={trip} dark={!overdue} /> : null}
 
-        {overdue ? null : <TripPlate trip={trip} dark />}
+        {overdue || share ? null : <TripPlate trip={trip} dark />}
 
-        <div className="mt-4 flex flex-col gap-2">
-          <Button
-            tone="leaf"
-            size="lg"
-            block
-            busy={end.isPending && end.variables?.reason === "arrived"}
-            onClick={() => finish("arrived")}
-          >
-            {s.trip.arrived}
-          </Button>
-          <div className="grid grid-cols-2 gap-2">
-            <Button tone={overdue ? "outline" : "light"} busy={extend.isPending} onClick={() => extend.mutate()}>
-              {s.trip.more}
+        {share ? (
+          <>
+            <p className="mt-3 text-[14px] text-white/80">{s.live.keepOpen}</p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <Button tone="light" busy={extend.isPending} onClick={() => extend.mutate()}>
+                {s.live.more}
+              </Button>
+              <Button tone="onDark" busy={end.isPending} onClick={() => finish("cancelled")}>
+                {s.live.stop}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <div className="mt-4 flex flex-col gap-2">
+            <Button
+              tone="leaf"
+              size="lg"
+              block
+              busy={end.isPending && end.variables?.reason === "arrived"}
+              onClick={() => finish("arrived")}
+            >
+              {s.trip.arrived}
             </Button>
-            <Button tone={overdue ? "outline" : "onDark"} onClick={() => finish("cancelled")}>
-              {s.trip.cancel}
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button tone={overdue ? "outline" : "light"} busy={extend.isPending} onClick={() => extend.mutate()}>
+                {s.trip.more}
+              </Button>
+              <Button tone={overdue ? "outline" : "onDark"} onClick={() => finish("cancelled")}>
+                {s.trip.cancel}
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
 
         {error && !ending ? (
           <div className="mt-3">
@@ -538,7 +556,7 @@ function TripCard({ trip }: { trip: Trip }) {
             <Notice tone="error">{isUnreachable(end.error) ? f(s.trip.offline, { time }) : i.errorText(end.error)}</Notice>
           ) : null}
           <Button type="submit" tone="leaf" size="lg" block busy={end.isPending} disabled={!secret}>
-            {ending === "cancelled" ? s.trip.cancel : s.trip.arrived}
+            {ending === "cancelled" ? (share ? s.live.stop : s.trip.cancel) : s.trip.arrived}
           </Button>
           <button
             type="button"
@@ -702,6 +720,110 @@ export function SaferRideTile({ canStart, className }: { canStart: boolean; clas
             {start.error ? <Notice tone="error">{errorText(start.error)}</Notice> : null}
             <Button type="submit" tone="leaf" size="lg" block busy={start.isPending}>
               {s.ride.start}
+            </Button>
+          </form>
+        )}
+      </Sheet>
+    </>
+  );
+}
+
+const SHARE_MINUTES = [15, 30, 60, 120, 240, 480];
+
+/**
+ * Share live location, from a Home tile: for a while, chosen people see where she is.
+ * Nobody is alerted at the end; it just stops.
+ */
+export function ShareLocationTile({ canStart, className }: { canStart: boolean; className: string }) {
+  const { s, f, locale, errorText } = useI18n();
+  const qc = useQueryClient();
+  const trip = useActiveTrip();
+  const me = useMe().data;
+  const contacts = useContacts().data ?? [];
+  const [open, setOpen] = useState(false);
+  const [minutes, setMinutes] = useState(60);
+  const [followers, setFollowers] = useState<string[]>([]);
+  const now = useNow(30_000);
+  const busy = !!trip.data;
+
+  const start = useMutation({
+    mutationFn: async () => {
+      const { location } = await getQuickLocation(3000);
+      return (await post<{ trip: Trip }>("/trips/share", { minutes, location, followers })).trip;
+    },
+    onSuccess: (t) => {
+      qc.setQueryData(keys.trip, t);
+      setOpen(false);
+    },
+  });
+
+  const begin = () => {
+    start.reset();
+    setMinutes(60);
+    setFollowers(contacts.slice(0, Math.min(me?.settings.initialNotifyCount ?? 3, 3)).map((c) => c.id));
+    setOpen(true);
+  };
+  const label = (m: number) => (m < 60 ? f(s.trip.min, { n: m }) : f(s.trip.hours, { h: m / 60 }));
+  const time = (ms: number) => new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(new Date(ms));
+
+  return (
+    <>
+      <button type="button" onClick={begin} className={className}>
+        <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-wash text-brand-deep">
+          <ShareIcon size={19} />
+        </span>
+        {s.live.tile}
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={s.live.title}>
+        {busy ? (
+          <div className="flex flex-col gap-3">
+            <Notice tone="info">{s.live.busy}</Notice>
+            <Button tone="soft" block onClick={() => setOpen(false)}>
+              {s.ride.close}
+            </Button>
+          </div>
+        ) : !canStart ? (
+          <div className="flex flex-col gap-3">
+            <Notice tone="warn">{s.live.needPeople}</Notice>
+            <Link to="/people" className={buttonClasses("thread", "md", true)}>
+              {s.home.addPeople}
+            </Link>
+          </div>
+        ) : (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (followers.length) start.mutate();
+            }}
+          >
+            <p className="text-[15px] text-ink-2">{s.live.intro}</p>
+            <fieldset>
+              <legend className="mb-2 text-[15px] font-medium text-ink-2">{s.live.howLong}</legend>
+              <div className="grid grid-cols-3 gap-2">
+                {SHARE_MINUTES.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={minutes === m}
+                    onClick={() => setMinutes(m)}
+                    className={`h-11 rounded-[var(--radius-soft)] border text-[15px] font-semibold ${
+                      minutes === m ? "border-brand bg-brand text-white" : "border-line bg-card text-ink"
+                    }`}
+                  >
+                    {label(m)}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className="mb-2 text-[15px] font-medium text-ink-2">{s.live.who}</legend>
+              <FollowerChips contacts={contacts} value={followers} onChange={setFollowers} />
+            </fieldset>
+            <p className="text-[15px] text-ink-2">{f(s.live.explain, { time: time(now + minutes * 60_000) })}</p>
+            {start.error ? <Notice tone="error">{errorText(start.error)}</Notice> : null}
+            <Button type="submit" size="lg" block busy={start.isPending} disabled={!followers.length}>
+              {s.live.start}
             </Button>
           </form>
         )}

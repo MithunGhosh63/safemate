@@ -362,3 +362,48 @@ describe("following a trip", () => {
     await c.post("/api/alerts/silent/end", { pin: "2468" });
   });
 });
+
+describe("live location sharing", () => {
+  const follow = (url: string) => new Client(env.app).get(`/api/follow/${url.split("/f/")[1]}`);
+
+  it("shows her chosen people where she is, then just ends at its time: no reminder, no alert", async () => {
+    const { c, ids, userId } = await owner("01711400301", "Sumaiya");
+    const log = env.ctx.sms.provider as LogProvider;
+    log.sent.length = 0;
+    env.ctx.push.sent.length = 0;
+    // needs at least one person, and stays within 15 minutes to 8 hours
+    expect((await c.post("/api/trips/share", { minutes: 60, followers: [] })).statusCode).toBe(400);
+    expect((await c.post("/api/trips/share", { minutes: 600, followers: [ids[0]] })).statusCode).toBe(400);
+
+    const trip = json(await c.post("/api/trips/share", { minutes: 60, location: DHAKA, followers: [ids[0], ids[1]] })).trip;
+    expect(trip.kind).toBe("share");
+    expect(trip.graceSec).toBe(0);
+    expect(env.ctx.push.sent.find((p) => p.target === `contact:${ids[0]}`)?.msg.title).toBe("📍 Sumaiya is sharing her location");
+    expect(log.sent.find((s) => s.text.includes("is sharing her location"))?.text).toMatch(
+      /^SafeMate: Sumaiya is sharing her location with you until .+ See it: https:\/\/safemate\.test\/f\//,
+    );
+    // one at a time, like a safe trip
+    expect((await c.post("/api/trips", { minutes: 30 })).statusCode).toBe(409);
+
+    const rima = trip.followers.find((f: { name: string }) => f.name === "Rima");
+    expect(json(await follow(rima.url)).view).toMatchObject({ kind: "share", status: "on_the_way" });
+    // only one job, at its end
+    const jobs = await env.ctx.db.query<{ kind: string }>("SELECT kind FROM jobs WHERE payload->>'tripId' = $1", [trip.id]);
+    expect(jobs.rows.map((j) => j.kind)).toEqual(["share_end"]);
+
+    env.ctx.push.sent.length = 0;
+    await runJobsFor(trip.id, trip.dueAt);
+    expect(json(await c.get("/api/trips/active")).trip).toBeNull();
+    expect(json(await c.get("/api/alerts/active")).alert).toBeNull();
+    expect(env.ctx.push.sent.filter((p) => p.target === `user:${userId}` || p.target.startsWith("contact:"))).toEqual([]);
+    expect(json(await follow(rima.url)).view).toMatchObject({ status: "expired", lastLocation: null });
+  });
+
+  it("she can stop it early (with her PIN, if she has one)", async () => {
+    const { c, ids } = await owner("01711400302", "Tania");
+    const trip = json(await c.post("/api/trips/share", { minutes: 120, followers: [ids[0]] })).trip;
+    expect(json(await c.post(`/api/trips/${trip.id}/extend`, { minutes: 60 })).trip.kind).toBe("share");
+    expect((await c.post(`/api/trips/${trip.id}/end`, { reason: "cancelled" })).statusCode).toBe(200);
+    expect(json(await follow(trip.followers[0].url)).view.status).toBe("cancelled");
+  });
+});

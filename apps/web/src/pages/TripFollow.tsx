@@ -51,12 +51,14 @@ export function TripFollow() {
         : v.status === "overdue"
           ? "bg-[linear-gradient(165deg,#c9861c_0%,#9c6410_100%)]"
           : "hero-ink";
+  const share = v.kind === "share";
   const title = {
-    on_the_way: s.follow.onTheWay,
+    on_the_way: share ? s.follow.sharing : s.follow.onTheWay,
     overdue: s.follow.overdue,
     arrived: s.follow.arrived,
-    cancelled: s.follow.cancelled,
+    cancelled: share ? s.follow.shareStopped : s.follow.cancelled,
     alerted: s.follow.alerted,
+    expired: s.follow.shareStopped,
   }[v.status];
 
   return (
@@ -65,8 +67,8 @@ export function TripFollow() {
         <div className="mx-auto max-w-[34rem]">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-[15px] opacity-90">
-              <TripIcon size={18} />
-              {s.follow.badge}
+              {share ? <PinIcon size={18} /> : <TripIcon size={18} />}
+              {share ? s.follow.shareBadge : s.follow.badge}
             </span>
             <LanguageSwitch />
           </div>
@@ -74,7 +76,7 @@ export function TripFollow() {
           {v.note ? <p className="mt-1 text-[16px] opacity-90">{v.note}</p> : null}
           {v.vehicle ? <p className="mt-1 text-[16px] font-semibold">{f(s.follow.vehicle, { vehicle: v.vehicle })}</p> : null}
           {v.status === "on_the_way" || v.status === "overdue" ? (
-            <p className="mt-1 text-[15px] opacity-90">{f(s.follow.due, { time })}</p>
+            <p className="mt-1 text-[15px] opacity-90">{f(share ? s.follow.shareUntil : s.follow.due, { time })}</p>
           ) : null}
         </div>
       </header>
@@ -96,7 +98,7 @@ export function TripFollow() {
           <div className="mb-4">
             <Notice tone="warn">{f(s.follow.overdueBody, { name: first, time })}</Notice>
           </div>
-        ) : v.status === "arrived" || v.status === "cancelled" ? (
+        ) : v.status === "arrived" || v.status === "cancelled" || v.status === "expired" ? (
           <p className="mb-4 text-[16px] text-ink-2">{s.follow.endedBody}</p>
         ) : null}
 

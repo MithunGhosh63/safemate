@@ -1,4 +1,4 @@
-import { TripEndInput, TripExtendInput, TripLocationInput, TripStartInput } from "@safemate/shared";
+import { ShareStartInput, TripEndInput, TripExtendInput, TripLocationInput, TripStartInput } from "@safemate/shared";
 import type { FastifyInstance } from "fastify";
 import type { Ctx } from "../ctx.ts";
 import { badRequest, noStore, notFound, parse } from "../lib/http.ts";
@@ -65,6 +65,14 @@ export async function tripRoutes(app: FastifyInstance, ctx: Ctx) {
     const input = parse(TripStartInput, req.body);
     reply.code(201);
     return { trip: await startTrip(ctx, user.id, input) };
+  });
+
+  /** Share her live location with chosen people for a while. Nobody is alerted at the end. */
+  app.post("/trips/share", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const user = requireUser(req);
+    const input = parse(ShareStartInput, req.body);
+    reply.code(201);
+    return { trip: await startTrip(ctx, user.id, { ...input, kind: "share" }) };
   });
 
   app.post<{ Params: { id: string } }>(

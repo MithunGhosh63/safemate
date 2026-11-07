@@ -18,6 +18,9 @@ export const TRIP_MINUTES_MAX = 240;
 export const TRIP_MAX_HOURS = 12;
 export const TRIP_GRACE_SEC = 300;
 export const TRIP_NOTE_MAX = 60;
+/** live location sharing: 15 minutes to 8 hours */
+export const SHARE_MINUTES_MIN = 15;
+export const SHARE_MINUTES_MAX = 480;
 
 /** Daily check-in: minutes she has to answer, and how often she can say "30 min later". */
 export const CHECKIN_ANSWER_MIN = 30;

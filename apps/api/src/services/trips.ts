@@ -1,4 +1,4 @@
-import type { LocationInput, Trip, TripFollower, TripFollowStatus, TripFollowView, TripInfo } from "@safemate/shared";
+import type { LocationInput, Trip, TripFollower, TripFollowStatus, TripFollowView, TripInfo, TripKind } from "@safemate/shared";
 import { TRIP_GRACE_SEC, TRIP_MAX_HOURS, smsNameFor } from "@safemate/shared";
 import type { FastifyRequest } from "fastify";
 import type { Ctx } from "../ctx.ts";
@@ -20,6 +20,7 @@ import { PHOTO_MAX_BYTES, photoAad, plateAad } from "./photos.ts";
 
 interface TripRow {
   id: string;
+  kind: TripKind;
   user_id: string;
   note: string | null;
   vehicle: string | null;
@@ -45,6 +46,7 @@ function toTrip(r: TripRow, followers: TripFollower[] = []): Trip {
   return {
     followers,
     id: r.id,
+    kind: r.kind,
     note: r.note,
     vehicle: r.vehicle,
     vehiclePhoto: !!r.vehicle_photo,
@@ -59,10 +61,12 @@ function toTrip(r: TripRow, followers: TripFollower[] = []): Trip {
   };
 }
 
-/** Both jobs carry the due time they were made for; after an extension they do nothing. */
+/** The jobs carry the due time they were made for; after an extension they do nothing. */
 async function scheduleJobs(db: Queryable, t: TripRow): Promise<void> {
   const due = new Date(t.due_at);
   const payload = { tripId: t.id, dueAt: iso(t.due_at) };
+  // Sharing her location just ends at its time: no reminder, no alert.
+  if (t.kind === "share") return void (await enqueueJob(db, "share_end", payload, due));
   await enqueueJob(db, "trip_due", payload, due);
   await enqueueJob(db, "trip_overdue", payload, new Date(due.getTime() + t.grace_sec * 1000));
 }
@@ -119,6 +123,9 @@ async function tellFollowers(ctx: Ctx, tripId: string, kind: "start" | "arrived"
     )
   ).rows[0];
   if (!t) return;
+  // Sharing her location: they are told when it starts; the end shows on their page (no extra noise).
+  if (t.kind === "share" && kind !== "start") return;
+  const share = t.kind === "share";
   const rows = (await ctx.db.query<FollowerRow>("SELECT * FROM trip_followers WHERE trip_id = $1", [tripId])).rows;
   const who = t.owner_name;
   const whoSms = smsNameFor(t.owner_name, t.sms_name) || t.owner_name;
@@ -128,10 +135,16 @@ async function tellFollowers(ctx: Ctx, tripId: string, kind: "start" | "arrived"
     if (kind === "start" || f.pushed_at) {
       const n = await ctx.push
         .toContact(f.contact_id, {
-          title:
-            kind === "start" ? `🧭 ${who} is on her way` : kind === "arrived" ? `✅ ${who} arrived safely` : `${who} ended her trip`,
-          body:
-            kind === "start"
+          title: share
+            ? `📍 ${who} is sharing her location`
+            : kind === "start"
+              ? `🧭 ${who} is on her way`
+              : kind === "arrived"
+                ? `✅ ${who} arrived safely`
+                : `${who} ended her trip`,
+          body: share
+            ? `Until ${dhakaTime(t.due_at)}. Tap to see where she is. ${who} তার লোকেশন শেয়ার করছে।`
+            : kind === "start"
               ? `${t.note ? `${t.note}. ` : ""}${t.vehicle ? `Vehicle: ${t.vehicle}. ` : ""}She should arrive by ${dhakaTime(t.due_at)}. Tap to follow her on the map. ${who} রওনা দিয়েছে।`
               : kind === "arrived"
                 ? `She tapped "I'm here". ${who} নিরাপদে পৌঁছেছে।`
@@ -147,8 +160,9 @@ async function tellFollowers(ctx: Ctx, tripId: string, kind: "start" | "arrived"
     if (!ctx.sms.enabled || (kind !== "start" && !f.sms_at)) continue;
     const phone = (await ctx.db.query<{ phone_enc: Buffer }>("SELECT phone_enc FROM contacts WHERE id = $1", [f.contact_id])).rows[0];
     if (!phone) continue;
-    const text =
-      kind === "start"
+    const text = share
+      ? `SafeMate: ${whoSms} is sharing her location with you until ${dhakaTime(t.due_at)}. See it: ${url}`
+      : kind === "start"
         ? `SafeMate: ${whoSms} is on her way${t.note ? ` (${t.note})` : ""}${t.vehicle ? `, vehicle ${t.vehicle}` : ""}, due by ${dhakaTime(t.due_at)}. Follow her: ${url}`
         : kind === "arrived"
           ? `SafeMate: ${whoSms} arrived safely.`
@@ -178,12 +192,13 @@ export async function getFollowView(ctx: Ctx, token: string): Promise<TripFollow
   const status: TripFollowStatus = v.alert_id
     ? "alerted"
     : v.ended_at
-      ? (v.end_reason as "arrived" | "cancelled")
-      : Date.now() >= new Date(v.due_at).getTime()
+      ? (v.end_reason as "arrived" | "cancelled" | "expired")
+      : v.kind === "trip" && Date.now() >= new Date(v.due_at).getTime()
         ? "overdue"
         : "on_the_way";
   const open = !v.ended_at;
   return {
+    kind: v.kind,
     ownerName: v.owner_name,
     ownerPhone: ctx.keys.openPhone(v.owner_phone_enc),
     contactName: v.contact_name,
@@ -202,8 +217,9 @@ export async function getFollowView(ctx: Ctx, token: string): Promise<TripFollow
 export async function startTrip(
   ctx: Ctx,
   userId: string,
-  input: { minutes: number; note?: string; vehicle?: string; location?: LocationInput; followers?: string[] },
+  input: { minutes: number; note?: string; vehicle?: string; location?: LocationInput; followers?: string[]; kind?: TripKind },
 ): Promise<Trip> {
+  const kind = input.kind ?? "trip";
   const trip = await tx(ctx.db, async (c) => {
     await c.query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE", [userId]);
     const open = await c.query("SELECT 1 FROM trips WHERE user_id = $1 AND ended_at IS NULL", [userId]);
@@ -211,18 +227,19 @@ export async function startTrip(
     const loc = input.location;
     const t = (
       await c.query<TripRow>(
-        `INSERT INTO trips(user_id, note, due_at, grace_sec, last_lat, last_lng, last_accuracy, last_located_at, vehicle)
-         VALUES ($1, $2, now() + make_interval(mins => $3::int), $4::int, $5, $6, $7, CASE WHEN $5::float8 IS NULL THEN NULL ELSE now() END, $8)
+        `INSERT INTO trips(user_id, note, due_at, grace_sec, last_lat, last_lng, last_accuracy, last_located_at, vehicle, kind)
+         VALUES ($1, $2, now() + make_interval(mins => $3::int), $4::int, $5, $6, $7, CASE WHEN $5::float8 IS NULL THEN NULL ELSE now() END, $8, $9)
          RETURNING *`,
         [
           userId,
           sealName(input.note || null),
           input.minutes,
-          TRIP_GRACE_SEC,
+          kind === "share" ? 0 : TRIP_GRACE_SEC,
           loc?.lat ?? null,
           loc?.lng ?? null,
           loc?.accuracy ?? null,
           sealName(input.vehicle || null),
+          kind,
         ],
       )
     ).rows[0]!;
@@ -341,10 +358,19 @@ async function openTripFor(db: Queryable, tripId: string, dueAt: string, lock = 
   return t;
 }
 
+/** Her sharing time is over: it just ends. Her phone and their pages see it on the next look. */
+export async function shareEnd(ctx: Ctx, tripId: string, dueAt: string): Promise<void> {
+  await tx(ctx.db, async (c) => {
+    const t = await openTripFor(c, tripId, dueAt, true);
+    if (!t || t.kind !== "share") return;
+    await c.query(END_SQL, [t.id, "expired", null]);
+  });
+}
+
 /** Time is up: remind her on her phone. Her people are alerted after the grace time. */
 export async function tripDue(ctx: Ctx, tripId: string, dueAt: string): Promise<void> {
   const t = await openTripFor(ctx.db, tripId, dueAt);
-  if (!t || t.reminded_at) return;
+  if (!t || t.kind !== "trip" || t.reminded_at) return;
   await ctx.db.query("UPDATE trips SET reminded_at = now() WHERE id = $1", [t.id]);
   const lang = (await ctx.db.query<{ language: string }>("SELECT language FROM users WHERE id = $1", [t.user_id])).rows[0]?.language;
   const min = Math.round(t.grace_sec / 60);
@@ -366,7 +392,7 @@ export async function tripDue(ctx: Ctx, tripId: string, dueAt: string): Promise<
 export async function tripOverdue(ctx: Ctx, tripId: string, dueAt: string): Promise<void> {
   await tx(ctx.db, async (c) => {
     const t = await openTripFor(c, tripId, dueAt, true);
-    if (!t) return;
+    if (!t || t.kind !== "trip") return;
     // If this fails, the transaction rolls back and the job runs again (an open alert is reused).
     const r = await startAlert(ctx, { userId: t.user_id, source: "trip_timer", location: lastLocation(t), trip: info(t) });
     await platePhotoToAlert(ctx, c, t, r.alert.id);

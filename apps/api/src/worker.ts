@@ -5,7 +5,7 @@ import { purgeLocate } from "./services/locate.ts";
 import { remindTests } from "./services/reminders.ts";
 import { listBackups, makeBackup, saveBackupStatus } from "./services/backup.ts";
 import { enqueueJob } from "./services/jobs.ts";
-import { tripDue, tripOverdue } from "./services/trips.ts";
+import { shareEnd, tripDue, tripOverdue } from "./services/trips.ts";
 import { purgeOldPhotos } from "./services/photos.ts";
 import { askCheckins, checkinStep } from "./services/checkins.ts";
 import { purgeOldMessages } from "./services/messages.ts";
@@ -21,6 +21,9 @@ export function setupJobs(ctx: Ctx): void {
   });
   ctx.jobs.on("trip_overdue", async (p) => {
     await tripOverdue(ctx, String(p.tripId), String(p.dueAt));
+  });
+  ctx.jobs.on("share_end", async (p) => {
+    await shareEnd(ctx, String(p.tripId), String(p.dueAt));
   });
 
   ctx.jobs.on("checkin", async (p) => {

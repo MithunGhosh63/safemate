@@ -578,6 +578,33 @@ step("safer ride: camera at once, ride type, one tap to start");
   await page.getByRole("button", { name: /Safe trip/ }).waitFor();
 }
 
+step("share live location: chosen people see it, she stops it");
+{
+  await page.getByRole("button", { name: "Share location" }).click();
+  const share = page.getByRole("dialog", { name: "Share your live location" });
+  await share.getByRole("button", { name: "2 hr" }).click();
+  assert(await share.getByRole("checkbox", { name: "Rima Akter" }).isChecked(), "first people chosen by default");
+  await shot(page, "22c-share-start");
+  await share.getByRole("button", { name: "Start sharing" }).click();
+  await page.getByText("Sharing your location").waitFor();
+  await page.getByText(/Rima Akter.* can see where you are/).waitFor();
+  await page.getByText(/^1 hr 5\d min left$|^2 hr 0 min left$/).waitFor();
+  await shot(page, "22d-share-on");
+  const shareToken: string = await page.evaluate(
+    async () => (await (await fetch("/api/trips/active")).json()).trip.followers[0].url.split("/f/")[1],
+  );
+  await cpage.goto(`${BASE}/f/${shareToken}`);
+  await cpage.getByText("Farha is sharing her location").waitFor();
+  await cpage.getByText(/^Until /).waitFor();
+  await shot(cpage, "22e-share-follow");
+  await page.getByRole("button", { name: "Stop sharing" }).click();
+  await page.getByRole("dialog", { name: "Enter your alert PIN" }).getByLabel("PIN").fill("2468");
+  await page.getByRole("dialog").getByRole("button", { name: "Stop sharing" }).click();
+  await page.getByRole("button", { name: /Safe trip/ }).waitFor();
+  await cpage.reload();
+  await cpage.getByText("Farha stopped sharing her location").waitFor();
+}
+
 step("sound recording: on in Settings, clips during an alert, heard by her people, kept in History");
 await owner.addInitScript(() => ((globalThis as { __safemateClipMs?: number }).__safemateClipMs = 2500));
 await page.reload();

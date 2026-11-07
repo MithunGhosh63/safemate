@@ -236,6 +236,10 @@ export const en = {
     noLocation: "No location yet. It appears when her phone sends it.",
     vehicle: "Vehicle: {vehicle}",
     platePhoto: "Photo of the number plate",
+    shareBadge: "Live location",
+    sharing: "{name} is sharing her location",
+    shareUntil: "Until {time}",
+    shareStopped: "{name} stopped sharing her location",
   },
 
   siren: {
@@ -514,6 +518,23 @@ export const en = {
     voice: "Hello? Where are you now? I'm close by. I'm coming to get you, stay on the line.",
   },
 
+  live: {
+    tile: "Share location",
+    title: "Share your live location",
+    intro: "For a while, the people you choose can see where you are on a map. Nobody is alerted; it just stops at the time you pick.",
+    howLong: "For how long?",
+    who: "Who can see it? (up to 3)",
+    explain: "They see your location until {time}, or until you stop. They get a notification with the link.",
+    needPeople: "Add the people you trust first, so you can share with them.",
+    start: "Start sharing",
+    busy: "A safe trip or sharing is already on. You can see it on Home; your people can follow it already.",
+    on: "Sharing your location",
+    until: "Until {time}",
+    seeing: "{names} can see where you are",
+    keepOpen: "Your location updates while SafeMate is open.",
+    more: "+1 hr",
+    stop: "Stop sharing",
+  },
   ride: {
     tile: "Safer ride",
     title: "Safer ride",
@@ -1090,6 +1111,10 @@ export const bn: Strings = {
     noLocation: "এখনো লোকেশন আসেনি। তার ফোন পাঠালে দেখা যাবে।",
     vehicle: "গাড়ি: {vehicle}",
     platePhoto: "নম্বর প্লেটের ছবি",
+    shareBadge: "লাইভ লোকেশন",
+    sharing: "{name} তার লোকেশন শেয়ার করছে",
+    shareUntil: "{time} পর্যন্ত",
+    shareStopped: "{name} লোকেশন শেয়ার বন্ধ করেছে",
   },
 
   siren: {
@@ -1367,6 +1392,24 @@ export const bn: Strings = {
     voice: "হ্যালো, তুমি এখন কোথায়? আমি কাছেই আছি, তোমাকে নিতে আসছি। লাইনে থাকো।",
   },
 
+  live: {
+    tile: "লোকেশন শেয়ার",
+    title: "লাইভ লোকেশন শেয়ার করুন",
+    intro:
+      "কিছু সময়ের জন্য আপনার বেছে নেওয়া মানুষরা ম্যাপে দেখতে পাবে আপনি কোথায়। কাউকে অ্যালার্ট পাঠানো হয় না; বেছে নেওয়া সময়ে নিজে থেকে বন্ধ হয়ে যায়।",
+    howLong: "কতক্ষণের জন্য?",
+    who: "কে দেখতে পাবে? (সর্বোচ্চ ৩ জন)",
+    explain: "{time} পর্যন্ত, বা আপনি বন্ধ করা পর্যন্ত তারা আপনার লোকেশন দেখবে। লিংকসহ তারা নোটিফিকেশন পাবে।",
+    needPeople: "আগে আপনার বিশ্বস্ত মানুষদের যোগ করুন, যাতে তাদের সঙ্গে শেয়ার করা যায়।",
+    start: "শেয়ার শুরু করুন",
+    busy: "একটি নিরাপদ যাত্রা বা লোকেশন শেয়ার এখন চালু আছে। হোমে দেখতে পাবেন; আপনার প্রিয়জনরা এখনই অনুসরণ করতে পারে।",
+    on: "আপনার লোকেশন শেয়ার হচ্ছে",
+    until: "{time} পর্যন্ত",
+    seeing: "{names} দেখতে পাচ্ছে আপনি কোথায়",
+    keepOpen: "SafeMate খোলা থাকলে আপনার লোকেশন আপডেট হয়।",
+    more: "+১ ঘণ্টা",
+    stop: "শেয়ার বন্ধ করুন",
+  },
   ride: {
     tile: "নিরাপদ রাইড",
     title: "নিরাপদ রাইড",
