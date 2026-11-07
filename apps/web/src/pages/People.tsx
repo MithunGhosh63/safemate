@@ -182,7 +182,6 @@ export function ContactForm({ contact, onDone }: { contact: Contact | null; onDo
         label={s.people.phoneLabel}
         type="tel"
         inputMode="tel"
-        placeholder="01712-345678"
         value={form.phone}
         onChange={(e) => setForm({ ...form, phone: e.target.value })}
         error={fieldError(i, err, "phone")}

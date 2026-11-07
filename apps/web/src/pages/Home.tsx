@@ -154,16 +154,20 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
           {tripOn ? (
             <>
               <SafeTrip canStart={people.length > 0} />
-              <div className="mt-3">
-                <SafetyCheck onTest={() => start.mutate("app_test")} testing={start.isPending} />
-              </div>
+              {me.settings.showSafetyScore ? (
+                <div className="mt-3">
+                  <SafetyCheck onTest={() => start.mutate("app_test")} testing={start.isPending} />
+                </div>
+              ) : null}
             </>
           ) : (
             <>
-              <SafetyCheck onTest={() => start.mutate("app_test")} testing={start.isPending} />
-              <div className="mt-3">
-                <SafeTrip canStart={people.length > 0} />
-              </div>
+              {me.settings.showSafetyScore ? (
+                <div className="mb-3">
+                  <SafetyCheck onTest={() => start.mutate("app_test")} testing={start.isPending} />
+                </div>
+              ) : null}
+              <SafeTrip canStart={people.length > 0} />
             </>
           )}
           <CheckinCard />
@@ -259,8 +263,8 @@ const ORBIT_ANGLES = [-150, -30, 160, 20];
 const ORBIT_R = 150;
 
 /**
- * Behind the SOS: soft light rings (slowly breathing), and the people an SOS reaches, joined to it
- * by a thread: red for those told at once, violet for those told if nobody answers. Decoration only.
+ * Behind the SOS: soft light rings (slowly breathing), and the people an SOS reaches around it
+ * (white for those told at once, lavender for those told if nobody answers). Decoration only.
  */
 function SosBackdrop({ people, firstRound }: { people: string[]; firstRound: number }) {
   const shown = people.slice(0, ORBIT_ANGLES.length);
@@ -276,23 +280,6 @@ function SosBackdrop({ people, firstRound }: { people: string[]; firstRound: num
           <circle r="158" fill="#fff" opacity="0.07" />
           <circle r="136" fill="#fff" opacity="0.09" />
         </g>
-        <circle r={ORBIT_R} fill="none" stroke="#b99aff" strokeWidth="1.5" strokeDasharray="5 7" />
-        {shown.map((_, k) => {
-          const { x, y } = at(k);
-          return (
-            <line
-              key={k}
-              x1="0"
-              y1="0"
-              x2={x}
-              y2={y}
-              stroke={k < firstRound ? "#dc3545" : "#b99aff"}
-              strokeWidth="2.5"
-              strokeDasharray="6 6"
-              strokeLinecap="round"
-            />
-          );
-        })}
       </svg>
       {shown.map((name, k) => {
         const { x, y } = at(k);

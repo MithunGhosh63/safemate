@@ -191,16 +191,16 @@ await page.getByText("3 trusted people").waitFor();
 await shot(page, "07-home");
 
 step("safety check: shows what is missing, and the test button works");
-await page.getByText(/\d of \d ready/).waitFor();
+await page.getByText(/\d left to do/).waitFor();
 await page.getByText("Rima Akter, Md. Hasan and Nadia Rahman can't get alerts on their phone yet").waitFor();
 await shot(page, "07b-safety-check");
 await page.getByRole("button", { name: "Test", exact: true }).click();
 await page.getByText("Test alert is on").waitFor();
 await hold(page, "Hold: I'm safe", 1800);
 await page.getByText("3 trusted people").waitFor();
-await page.getByRole("button", { name: /Safety check/ }).click();
+await page.getByRole("button", { name: /Safety score/ }).click();
 await page.getByText("Tested in the last 30 days").waitFor();
-await page.getByRole("button", { name: /Safety check/ }).click();
+await page.getByRole("button", { name: /Safety score/ }).click();
 
 step("hold SOS 3 s");
 {
@@ -689,6 +689,19 @@ await page.getByText("Hello, Farha").waitFor();
 await page.getByRole("link", { name: "Settings" }).click();
 await exitSection.getByRole("button", { name: "Turn off" }).click();
 assert((await page.getByRole("button", { name: "Exit", exact: true }).count()) === 0, "exit button off");
+
+step("safety score: on Home until she hides it in Settings");
+{
+  const sec = page.locator("section").filter({ has: page.getByRole("heading", { name: "Safety score on Home" }) });
+  await sec.getByRole("button", { name: "Turn off" }).click();
+  await sec.getByText("Off", { exact: true }).waitFor();
+  await page.getByRole("link", { name: "Home" }).click();
+  await page.getByText("Hello, Farha").waitFor();
+  assert((await page.getByRole("button", { name: /Safety score/ }).count()) === 0, "score hidden");
+  await page.getByRole("link", { name: "Settings" }).click();
+  await sec.getByRole("button", { name: "Turn on" }).click();
+  await sec.getByText("On", { exact: true }).waitFor();
+}
 
 step("daily check-in: off until she turns it on; one tap answers; no answer alerts her people");
 {

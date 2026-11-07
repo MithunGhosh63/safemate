@@ -36,7 +36,14 @@ export function SosButton({
       className="relative grid touch-none select-none place-items-center rounded-full outline-offset-4"
       style={{ width: SIZE, height: SIZE, WebkitUserSelect: "none" }}
     >
-      <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="absolute inset-0" aria-hidden="true">
+      {/* The stitch ring shows only while she holds: it is the countdown, not decoration. */}
+      <svg
+        width={SIZE}
+        height={SIZE}
+        viewBox={`0 0 ${SIZE} ${SIZE}`}
+        className={`absolute inset-0 transition-opacity duration-150 ${holding || progress > 0 ? "opacity-100" : "opacity-0"}`}
+        aria-hidden="true"
+      >
         {Array.from({ length: STITCHES }, (_, i) => {
           // each stitch is a short arc; gaps between stitches like a running stitch
           const a0 = (i / STITCHES) * Math.PI * 2 - Math.PI / 2;
@@ -50,9 +57,7 @@ export function SosButton({
             <path
               key={i}
               d={`M ${x0} ${y0} A ${R} ${R} 0 0 1 ${x1} ${y1}`}
-              stroke={
-                on ? (onDark ? "#ff6b74" : "var(--color-thread)") : onDark ? "rgb(255 255 255 / 0.2)" : "rgb(185 154 255 / 0.55)"
-              }
+              stroke={on ? (onDark ? "#ff6b74" : "var(--color-thread)") : "rgb(255 255 255 / 0.28)"}
               strokeWidth={on ? 7 : 5}
               strokeLinecap="round"
               fill="none"

@@ -27,6 +27,7 @@ export async function meRoutes(app: FastifyInstance, ctx: Ctx) {
          initial_notify_count = COALESCE($5, initial_notify_count),
          sms_name = CASE WHEN $6::text IS NULL THEN sms_name WHEN $6 = '' THEN NULL ELSE $6 END,
          record_audio = COALESCE($7::boolean, record_audio),
+         show_safety_score = COALESCE($8::boolean, show_safety_score),
          updated_at = now()
        WHERE id = $1`,
       [
@@ -37,6 +38,7 @@ export async function meRoutes(app: FastifyInstance, ctx: Ctx) {
         s.initialNotifyCount ?? null,
         s.smsName ? sealName(s.smsName) : (s.smsName ?? null), // "" clears it
         s.recordAudio ?? null,
+        s.showSafetyScore ?? null,
       ],
     );
     return { me: await getMe(ctx, user.id) };

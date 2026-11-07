@@ -33,6 +33,8 @@ export interface UserSettings {
   initialNotifyCount: number;
   /** record sound as evidence while an alert is on (her phone, opt-in) */
   recordAudio: boolean;
+  /** show the safety score on Home (on unless she hides it) */
+  showSafetyScore: boolean;
 }
 
 /** A sound clip her phone recorded during an alert. */

@@ -85,6 +85,7 @@ export const SettingsInput = z.object({
   initialNotifyCount: z.number().int().min(1).max(5).optional(),
   /** record sound as evidence during an alert */
   recordAudio: z.boolean().optional(),
+  showSafetyScore: z.boolean().optional(),
 });
 export type SettingsInput = z.infer<typeof SettingsInput>;
 

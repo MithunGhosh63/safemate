@@ -26,7 +26,7 @@ export const en = {
 
   errors: {
     network_error: "No internet connection. Check your connection and try again.",
-    invalid_phone: "Enter a Bangladeshi mobile number, like 01712-345678.",
+    invalid_phone: "Enter a Bangladeshi mobile number: 11 digits, starting with 01.",
     password_too_short: "Use at least 8 characters.",
     required: "Fill this in.",
     too_long: "This is too long.",
@@ -45,7 +45,7 @@ export const en = {
     alert_closed: "This alert has already ended.",
     login_required: "Please log in again.",
     wrong_pin: "Wrong PIN.",
-    sms_name_letters: "Use English letters only, like Farha Islam.",
+    sms_name_letters: "Use English letters only.",
     wrong_code: "That code is not right, or it has expired. Ask for a new one.",
     code_format: "The code has 6 digits.",
     sms_unavailable: "SMS is not set up on this server yet.",
@@ -147,7 +147,6 @@ export const en = {
     noteLabel: "Where are you going? (optional)",
     notePlaceholder: "Home from campus",
     vehicleLabel: "Vehicle number (optional)",
-    vehiclePlaceholder: "Dhaka Metro Ga 11-2233",
     vehicleHint: "Your people see it only during the trip.",
     platePhoto: "Photo of the number plate",
     platePhotoChange: "Change photo",
@@ -179,8 +178,9 @@ export const en = {
   },
 
   check: {
-    title: "Safety check",
-    progress: "{done} of {total} ready",
+    title: "Safety score",
+    progress: "{left} left to do",
+    progressOne: "1 thing left to do",
     allSet: "All set. Your alerts will reach your people.",
     showAll: "Show all",
     hide: "Hide",
@@ -673,7 +673,7 @@ export const en = {
     title: "Settings",
     profile: "Profile",
     smsName: "Name in SMS (English letters)",
-    smsNameHint: "Used in SMS from your SafeMate Guard and your phone, e.g. Farha. Leave empty to use your name.",
+    smsNameHint: "Used in SMS from your SafeMate Guard and your phone. Leave empty to use your name.",
     smsNameNeeded: "Your name is in Bangla letters. SMS from your device can only show English letters: add a name here.",
     phoneVerified: "Your number is confirmed.",
     phoneNotVerified: "Confirm your number, so your people can always call you back.",
@@ -687,8 +687,12 @@ export const en = {
     myNotifications: "Tell me when someone is coming",
     turnOn: "Turn on",
     on: "On",
+    off: "Off",
     turnOff: "Turn off",
     audioTitle: "Sound recording",
+    scoreTitle: "Safety score on Home",
+    scoreBody:
+      "Shows how ready SafeMate is to reach your people, and what to do next. It measures your setup, not how safe a place is.",
     audioBody:
       "During an alert, your phone records sound in 30-second clips and sends them right away. Your people can listen while the alert is on, and you keep them in History as evidence. Deleted after 30 days. Not recorded during a secret (duress) alert.",
     audioLabel: "Record sound during an alert",
@@ -826,7 +830,7 @@ export const bn: Strings = {
 
   errors: {
     network_error: "ইন্টারনেট সংযোগ নেই। সংযোগ দেখে আবার চেষ্টা করুন।",
-    invalid_phone: "বাংলাদেশি মোবাইল নম্বর দিন, যেমন 01712-345678।",
+    invalid_phone: "বাংলাদেশি মোবাইল নম্বর দিন: ০১ দিয়ে শুরু, ১১ সংখ্যার।",
     password_too_short: "কমপক্ষে ৮ অক্ষর দিন।",
     required: "এটি পূরণ করুন।",
     too_long: "এটি অনেক লম্বা।",
@@ -845,7 +849,7 @@ export const bn: Strings = {
     alert_closed: "এই অ্যালার্ট শেষ হয়ে গেছে।",
     login_required: "আবার লগ ইন করুন।",
     wrong_pin: "পিন ভুল।",
-    sms_name_letters: "শুধু ইংরেজি অক্ষর দিন, যেমন Farha Islam।",
+    sms_name_letters: "শুধু ইংরেজি অক্ষর দিন।",
     wrong_code: "কোডটি সঠিক নয়, অথবা মেয়াদ শেষ। নতুন কোড চান।",
     code_format: "কোডে ৬টি সংখ্যা আছে।",
     sms_unavailable: "এই সার্ভারে এখনো এসএমএস চালু করা হয়নি।",
@@ -947,7 +951,6 @@ export const bn: Strings = {
     noteLabel: "কোথায় যাচ্ছেন? (ঐচ্ছিক)",
     notePlaceholder: "ক্যাম্পাস থেকে বাসায়",
     vehicleLabel: "গাড়ির নম্বর (ইচ্ছা হলে)",
-    vehiclePlaceholder: "ঢাকা মেট্রো গ ১১-২২৩৩",
     vehicleHint: "শুধু যাত্রা চলার সময় আপনার প্রিয়জনরা এটি দেখবে।",
     platePhoto: "নম্বর প্লেটের ছবি",
     platePhotoChange: "ছবি বদলান",
@@ -979,8 +982,9 @@ export const bn: Strings = {
   },
 
   check: {
-    title: "নিরাপত্তা চেক",
-    progress: "{total}টির মধ্যে {done}টি ঠিক আছে",
+    title: "সেফটি স্কোর",
+    progress: "আরো {left}টি কাজ বাকি",
+    progressOne: "আর ১টি কাজ বাকি",
     allSet: "সব ঠিক আছে। আপনার অ্যালার্ট প্রিয়জনদের কাছে পৌঁছাবে।",
     showAll: "সব দেখুন",
     hide: "লুকান",
@@ -1469,7 +1473,7 @@ export const bn: Strings = {
     title: "সেটিংস",
     profile: "প্রোফাইল",
     smsName: "এসএমএসে নাম (ইংরেজি অক্ষরে)",
-    smsNameHint: "SafeMate ডিভাইস ও আপনার ফোনের এসএমএসে এই নাম যাবে, যেমন Farha। খালি রাখলে আপনার নামই যাবে।",
+    smsNameHint: "SafeMate ডিভাইস ও আপনার ফোনের এসএমএসে এই নাম যাবে। খালি রাখলে আপনার নাম যাবে।",
     smsNameNeeded: "আপনার নাম বাংলা অক্ষরে। ডিভাইসের এসএমএস শুধু ইংরেজি অক্ষর দেখাতে পারে: এখানে একটি নাম দিন।",
     phoneVerified: "আপনার নম্বর নিশ্চিত করা হয়েছে।",
     phoneNotVerified: "আপনার নম্বর নিশ্চিত করুন, যেন প্রিয়জনরা সবসময় আপনাকে ফোন করতে পারে।",
@@ -1483,8 +1487,12 @@ export const bn: Strings = {
     myNotifications: "কেউ রওনা দিলে আমাকে জানাও",
     turnOn: "চালু করুন",
     on: "চালু",
+    off: "বন্ধ",
     turnOff: "বন্ধ করুন",
     audioTitle: "শব্দ রেকর্ডিং",
+    scoreTitle: "Home-এ সেফটি স্কোর",
+    scoreBody:
+      "SafeMate আপনার প্রিয়জনদের কাছে পৌঁছাতে কতটা তৈরি, আর এরপর কী করতে হবে, তা দেখায়। এটা আপনার সেটআপ মাপে, কোনো জায়গা কতটা নিরাপদ তা নয়।",
     audioBody:
       "অ্যালার্টের সময় আপনার ফোন ৩০ সেকেন্ডের ক্লিপে শব্দ রেকর্ড করে সঙ্গে সঙ্গে পাঠিয়ে দেয়। অ্যালার্ট চলাকালীন প্রিয়জনরা শুনতে পারে, আর প্রমাণ হিসেবে আপনি ইতিহাসে রেখে দিতে পারেন। ৩০ দিন পর মুছে যায়। গোপন (ডিউরেস) অ্যালার্টে রেকর্ড হয় না।",
     audioLabel: "অ্যালার্টের সময় শব্দ রেকর্ড করুন",

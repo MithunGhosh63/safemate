@@ -133,7 +133,6 @@ export function Register() {
           type="tel"
           inputMode="tel"
           autoComplete="tel"
-          placeholder="01712-345678"
           value={form.phone}
           onChange={(e) => setForm({ ...form, phone: e.target.value })}
           error={fieldError(i, err, "phone")}
@@ -186,7 +185,6 @@ export function Login() {
           type="tel"
           inputMode="tel"
           autoComplete="username"
-          placeholder="01712-345678"
           value={form.phone}
           onChange={(e) => setForm({ ...form, phone: e.target.value })}
           error={fieldError(i, err, "phone")}
@@ -291,7 +289,6 @@ export function Reset() {
             type="tel"
             inputMode="tel"
             autoComplete="username"
-            placeholder="01712-345678"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             error={fieldError(i, request.error, "phone")}
@@ -384,7 +381,6 @@ function RecoverForm() {
         type="tel"
         inputMode="tel"
         autoComplete="username"
-        placeholder="01712-345678"
         value={form.phone}
         onChange={(e) => setForm({ ...form, phone: e.target.value })}
         error={fieldError(i, m.error, "phone")}

@@ -75,6 +75,7 @@ export function Settings() {
         escalateAfterSec: number;
         initialNotifyCount: number;
         recordAudio: boolean;
+        showSafetyScore: boolean;
       }>,
     ) => patch<{ me: Me }>("/me", body),
     onSuccess: (d) => qc.setQueryData(keys.me, d.me),
@@ -162,7 +163,7 @@ export function Settings() {
           <Field
             label={s.settings.smsName}
             value={smsName}
-            placeholder={smsNameFor(me.name, null) || "Farha"}
+            placeholder={smsNameFor(me.name, null) || undefined}
             autoComplete="off"
             onChange={(e) => setSmsName(e.target.value)}
             error={fieldError(i, update.variables?.smsName !== undefined ? update.error : null, "smsName")}
@@ -225,6 +226,23 @@ export function Settings() {
             <Notice tone="warn">{s.invite.notConfigured}</Notice>
           </div>
         ) : null}
+      </Section>
+
+      <Section title={s.settings.scoreTitle}>
+        <p className="text-[15px] text-ink-2">{s.settings.scoreBody}</p>
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <p className="text-[15px] font-medium">
+            {me.settings.showSafetyScore ? <span className="font-semibold text-leaf-ink">{s.settings.on}</span> : s.settings.off}
+          </p>
+          <Button
+            size="sm"
+            tone="outline"
+            disabled={update.isPending}
+            onClick={() => update.mutate({ showSafetyScore: !me.settings.showSafetyScore })}
+          >
+            {me.settings.showSafetyScore ? s.settings.turnOff : s.settings.turnOn}
+          </Button>
+        </div>
       </Section>
 
       <Section title={s.settings.audioTitle}>

@@ -35,6 +35,7 @@ interface UserRow {
   sms_name: string | null;
   phone_verified_at: string | null;
   record_audio: boolean;
+  show_safety_score: boolean;
   created_at: string;
   has_push?: boolean;
   last_test_at?: string | null;
@@ -51,7 +52,7 @@ export function toMe(u: UserRow, keys: Keys): Me {
     name: u.name,
     phone: keys.openPhone(u.phone_enc),
     language: u.language,
-    settings: { escalateAfterSec: u.escalate_after_sec, initialNotifyCount: u.initial_notify_count, recordAudio: u.record_audio },
+    settings: { escalateAfterSec: u.escalate_after_sec, initialNotifyCount: u.initial_notify_count, recordAudio: u.record_audio, showSafetyScore: u.show_safety_score },
     pinSet: u.safe_pin_hash !== null,
     smsName: u.sms_name,
     phoneVerified: u.phone_verified_at !== null,

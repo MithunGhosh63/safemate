@@ -150,7 +150,6 @@ function StartTrip({ canStart }: { canStart: boolean }) {
           <div>
             <Field
               label={s.trip.vehicleLabel}
-              placeholder={s.trip.vehiclePlaceholder}
               hint={s.trip.vehicleHint}
               maxLength={40}
               autoComplete="off"

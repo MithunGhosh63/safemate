@@ -42,6 +42,10 @@ describe("sound recording during an alert", () => {
     expect(res.statusCode).toBe(403);
     expect(json(res).error).toBe("audio_off");
     expect(json(await c.patch("/api/me", { recordAudio: true })).me.settings.recordAudio).toBe(true);
+    // Another setting on the same screen: the safety score on Home is on until she hides it.
+    expect(json(await c.get("/api/me")).me.settings.showSafetyScore).toBe(true);
+    expect(json(await c.patch("/api/me", { showSafetyScore: false })).me.settings.showSafetyScore).toBe(false);
+    expect(json(await c.patch("/api/me", { recordAudio: true })).me.settings.showSafetyScore).toBe(false);
   });
 
   it("stores clips encrypted, once each, and only real audio", async () => {
