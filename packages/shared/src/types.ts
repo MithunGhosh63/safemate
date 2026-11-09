@@ -53,6 +53,14 @@ export interface UserSettings {
   recordAudio: boolean;
   /** show the safety score on Home (on unless she hides it) */
   showSafetyScore: boolean;
+  /** who "I've arrived" tells with one tap (empty until she picks) */
+  arrivedTo: string[];
+}
+
+/** "I've arrived": who got the notification, and who has none (her phone offers an SMS). */
+export interface ArrivedResult {
+  told: string[];
+  sms: { name: string; phone: string }[];
 }
 
 /** A sound clip her phone recorded during an alert. */

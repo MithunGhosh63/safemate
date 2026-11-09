@@ -1,11 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { get } from "../lib/api";
 import { useLocationSharing } from "../lib/geo";
 import { useI18n } from "../lib/i18n";
 import { useHasPendingSos } from "../lib/offline";
 import { quickExit, useQuickExit } from "../lib/quickExit";
+import { useShakeDetector, useShakeSos } from "../lib/shake";
 import { keys, useActiveAlert } from "../lib/queries";
 import { setSilentAlert, useSilentAlert } from "../lib/silent";
 import { useEventStream } from "../lib/stream";
@@ -71,6 +72,9 @@ export function Shell() {
   const focus = loc.pathname === "/" && (!!active.data || pendingSos);
   const online = useOnline();
   const exitOn = useQuickExit();
+  const navigate = useNavigate();
+  // Shake to send SOS: the same 5-second countdown as the SOS shortcut, on Home.
+  useShakeDetector(useShakeSos() && !active.data && !pendingSos, () => navigate("/?do=sos"));
 
   useEventStream("/api/stream", () => {
     void qc.invalidateQueries({ queryKey: keys.alerts });

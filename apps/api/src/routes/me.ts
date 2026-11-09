@@ -1,4 +1,12 @@
-import { PasswordConfirmInput, PinSetInput, PushSubscriptionInput, SettingsInput, VerifyConfirmInput } from "@safemate/shared";
+import {
+  ArrivedInput,
+  PasswordConfirmInput,
+  PinSetInput,
+  PushSubscriptionInput,
+  SettingsInput,
+  VerifyConfirmInput,
+} from "@safemate/shared";
+import { sendArrived } from "../services/arrived.ts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { Ctx } from "../ctx.ts";
@@ -164,6 +172,13 @@ export async function meRoutes(app: FastifyInstance, ctx: Ctx) {
    * Safe places near her (police, hospitals, pharmacies), for her own map. Her location is
    * rounded to about 1 km before it leaves the server (see services/nearby.ts).
    */
+  /** "I've arrived": one tap tells the people she chose (D57). A few times an hour at most. */
+  app.post("/me/arrived", { config: { rateLimit: { max: 5, timeWindow: "10 minutes" } } }, async (req) => {
+    const user = requireUser(req);
+    const input = parse(ArrivedInput, req.body);
+    return sendArrived(ctx, user.id, input.to, input.remember);
+  });
+
   app.get("/nearby", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req, reply) => {
     noStore(reply);
     requireUser(req);

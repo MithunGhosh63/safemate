@@ -407,3 +407,23 @@ describe("live location sharing", () => {
     expect(json(await follow(trip.followers[0].url)).view.status).toBe("cancelled");
   });
 });
+
+describe("I've arrived", () => {
+  it("one tap tells the chosen people; those without notifications come back for an SMS; the choice is remembered", async () => {
+    const { c, ids } = await owner("01711400401", "Mim");
+    expect(json(await c.get("/api/me")).me.settings.arrivedTo).toEqual([]);
+    expect((await c.post("/api/me/arrived", { to: [] })).statusCode).toBe(400);
+    env.ctx.push.sent.length = 0;
+
+    const r = json(await c.post("/api/me/arrived", { to: ids, remember: true }));
+    expect(r.told).toEqual(["Rima"]);
+    expect(r.sms).toEqual([{ name: "Hasan", phone: expect.stringMatching(/^\+8801713/) }]);
+    const p = env.ctx.push.sent.find((x) => x.target === `contact:${ids[0]}`);
+    expect(p?.msg.title).toBe("✅ Mim reached safely");
+    expect(json(await c.get("/api/me")).me.settings.arrivedTo).toEqual(ids);
+
+    // someone else's contact is never told
+    const other = await owner("01711400402", "Other");
+    expect((await c.post("/api/me/arrived", { to: [other.ids[0]] })).statusCode).toBe(400);
+  });
+});

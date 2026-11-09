@@ -320,3 +320,9 @@ export const FeedReportInput = z.union([z.object({ postId: z.uuid() }), z.object
 export const FeedRejectInput = z.object({
   reason: z.enum(FEED_REJECT_REASONS),
 });
+
+/** "I've arrived": tell these people; remember them for next time when asked. */
+export const ArrivedInput = z.object({
+  to: z.array(z.uuid()).min(1).max(10),
+  remember: z.boolean().default(false),
+});

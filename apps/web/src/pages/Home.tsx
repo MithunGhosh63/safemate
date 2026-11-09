@@ -12,6 +12,7 @@ import { SafeTrip, SaferRideTile, ShareLocationTile } from "../components/SafeTr
 import { CheckinCard } from "../components/Checkin";
 import { SafetyCheck } from "../components/SafetyCheck";
 import { SosButton } from "../components/SosButton";
+import { ArrivedButton } from "../components/Arrived";
 import { Button, buttonClasses, Initials, Notice, Spinner } from "../components/ui";
 import { post } from "../lib/api";
 import { readBattery } from "../lib/battery";
@@ -87,7 +88,11 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
   // Long-press shortcuts on the app icon (manifest): /?do=sos | siren | fakecall.
   useEffect(() => {
     const what = params.get("do");
-    if (!what || handled.current) return;
+    if (!what) {
+      handled.current = false; // ready for the next shortcut or shake
+      return;
+    }
+    if (handled.current) return;
     handled.current = true;
     setParams({}, { replace: true });
     if (what === "sos") setCountdown(SOS_COUNTDOWN);
@@ -95,6 +100,7 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
     else if (what === "fakecall") setSheet("fake");
   }, [params, setParams]);
 
+  const trip = useActiveTrip();
   const people = contacts.data ?? [];
   const device = devices.data?.devices[0];
   const firstRound = Math.min(me.settings.initialNotifyCount, people.length);
@@ -200,6 +206,10 @@ function Ready({ onOffline }: { onOffline: (p: Omit<PendingSos, "smsContactIds" 
               {s.helplines.button}
             </button>
           </div>
+          {/* "I've arrived" is the trip card's job while a safe trip is on. */}
+          {people.length && !trip.data ? (
+            <ArrivedButton people={people} saved={me.settings.arrivedTo} firstRound={firstRound} />
+          ) : null}
           <FakeCallSheet open={sheet === "fake"} onClose={() => setSheet(null)} />
           {countdown !== null ? (
             <SosCountdown

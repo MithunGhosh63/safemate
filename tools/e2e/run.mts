@@ -84,7 +84,7 @@ const phoneDevice = { ...devices["Pixel 5"], locale: "bn-BD" };
 const owner = await browser.newContext({
   ...phoneDevice,
   geolocation: { latitude: 23.8151, longitude: 90.4255, accuracy: 12 },
-  permissions: ["geolocation", "microphone"],
+  permissions: ["geolocation", "microphone", "accelerometer", "gyroscope"],
 });
 const page = await owner.newPage();
 const errors: string[] = [];
@@ -584,6 +584,50 @@ step("safer ride: camera at once, ride type, one tap to start");
   await page.getByRole("dialog", { name: "Enter your alert PIN" }).getByLabel("PIN").fill("2468");
   await page.getByRole("dialog").getByRole("button", { name: "I'm here" }).click();
   await page.getByRole("button", { name: /Safe trip/ }).waitFor();
+}
+
+step("I've arrived: pick once, then one tap with 3 seconds to undo");
+{
+  await page.getByRole("button", { name: /I've arrived safely/ }).click();
+  const pick = page.getByRole("dialog", { name: "Who should know you arrived?" });
+  assert(await pick.getByRole("checkbox", { name: "Rima Akter" }).isChecked(), "first people ticked");
+  await pick.getByRole("button", { name: "Tell them" }).click();
+  await page
+    .getByText(/^Told Rima Akter|send an SMS/)
+    .first()
+    .waitFor();
+  await shot(page, "22a-arrived");
+  await page.getByRole("button", { name: /I've arrived safely.*Rima Akter/ }).click();
+  await page.getByText(/Telling them in \d/).waitFor();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: /I've arrived safely/ }).waitFor();
+}
+
+step("shake to send SOS: off until she turns it on; a shake starts the countdown");
+{
+  await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
+  const shake = page.locator("section").filter({ has: page.getByRole("heading", { name: "Shake to send SOS" }) });
+  await shake.getByRole("button", { name: "Turn on" }).click();
+  await shake.getByText("Try it once", { exact: false }).waitFor();
+  await page.getByRole("navigation").getByRole("link", { name: "Home" }).click();
+  await page.getByText("Hello, Farha").waitFor();
+  await page.evaluate(async () => {
+    for (let i = 0; i < 5; i++) {
+      window.dispatchEvent(
+        new DeviceMotionEvent("devicemotion", { accelerationIncludingGravity: { x: i % 2 ? -30 : 30, y: 0, z: 9.81 }, interval: 16 }),
+      );
+      await new Promise((r) => setTimeout(r, 180));
+    }
+  });
+  const cd = page.getByRole("alertdialog", { name: "Sending SOS" });
+  await cd.waitFor();
+  await cd.getByRole("button", { name: "Cancel" }).click();
+  await cd.waitFor({ state: "detached" });
+  // Off again: the rest of the run uses the phone normally.
+  await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
+  await shake.getByRole("button", { name: "Turn off" }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "Home" }).click();
+  await page.getByText("Hello, Farha").waitFor();
 }
 
 step("share live location: chosen people see it, she stops it");

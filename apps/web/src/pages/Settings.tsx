@@ -15,6 +15,7 @@ import { fieldError, useDateTime, useI18n } from "../lib/i18n";
 import { clearOffline } from "../lib/offline";
 import { pushSupport, subscribeToPush } from "../lib/push";
 import { setQuickExit, useQuickExit } from "../lib/quickExit";
+import { askMotionPermission, motionSupported, setShakeSos, useShakeSos } from "../lib/shake";
 import { keys, useMe, usePublicConfig } from "../lib/queries";
 import { CheckinSettings } from "../components/Checkin";
 
@@ -333,6 +334,7 @@ export function Settings() {
 
       <PinSection me={me} />
 
+      <ShakeSection />
       <QuickExitSection />
 
       <CheckinSettings me={me} Section={Section} />
@@ -631,6 +633,48 @@ function VerifyPhone({ me }: { me: Me }) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Shake to send SOS: about this phone (its motion sensor), so it is kept on the phone. */
+function ShakeSection() {
+  const { s } = useI18n();
+  const on = useShakeSos();
+  const [denied, setDenied] = useState(false);
+  if (!motionSupported()) return null;
+  return (
+    <Section title={s.shake.title}>
+      <p className="text-[15px] text-ink-2">{s.shake.body}</p>
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <p className="text-[15px] font-medium">{s.shake.label}</p>
+        {on ? (
+          <span className="flex items-center gap-3">
+            <span className="font-semibold text-leaf-ink">{s.settings.on}</span>
+            <Button size="sm" tone="outline" onClick={() => setShakeSos(false)}>
+              {s.settings.turnOff}
+            </Button>
+          </span>
+        ) : (
+          <Button
+            size="sm"
+            tone="outline"
+            onClick={async () => {
+              const ok = await askMotionPermission();
+              setDenied(!ok);
+              if (ok) setShakeSos(true);
+            }}
+          >
+            {s.settings.turnOn}
+          </Button>
+        )}
+      </div>
+      {denied ? (
+        <div className="mt-3">
+          <Notice tone="warn">{s.shake.denied}</Notice>
+        </div>
+      ) : null}
+      <p className="mt-3 text-[13.5px] text-muted">{on ? s.shake.tryIt : s.shake.note}</p>
+    </Section>
   );
 }
 
